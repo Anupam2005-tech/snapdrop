@@ -1,6 +1,6 @@
 # SnapDrop
 
-A Manifest V3 Chrome extension that captures a screenshot of your active browser tab, converts it to your chosen image format, uploads it directly to your Google Drive (creating nested folders automatically), and copies the Drive URL. Captures are private by default. You can enable link sharing for an individual capture.
+SnapDrop opens a visible-tab screenshot in a local editor. Crop it, add annotations, then download the image or save it to Google Drive. Record Screen opens a separate recorder for local WebM videos.
 
 Screenshot processing runs in the browser and uploads go directly to your Drive via OAuth 2.0. The optional Gemini report prototype sends the notes you select through a local developer gateway. See [the privacy policy](screenshare-ext/store/PRIVACY.md).
 
@@ -12,7 +12,7 @@ Screenshot processing runs in the browser and uploads go directly to your Drive 
 - **Google Drive Auto-Upload & Folder Creation**: Defaults to `snapdrop/photos`, supports nested paths (e.g. `Work/Screenshots/2026`), and auto-creates missing folders.
 - **Folder Autocomplete**: Suggests existing folders from your Google Drive as you type.
 - **Format selection.** Supports WebP (default), PNG and JPEG.
-- **Drive access.** The shortcut saves privately. In the popup, select “Let anyone with the link view this capture” to grant read access by link for that upload.
+- **Drive access.** The shortcut saves privately. In the editor, select “Let anyone with the link view this capture” to grant read access by link for that upload.
 - **Local capture history.** Search the last 10 captures by filename, folder or date and copy their links again.
 - **Synced Settings**: Saves your default folder and format in `chrome.storage.sync`.
 
@@ -31,7 +31,7 @@ chrome_Extension/
     ├── offscreen.js           # Offscreen clipboard & image helpers
     ├── popup/
     │   ├── popup.html         # Popup UI (onboarding, capture, history, settings)
-    │   ├── popup.js           # Popup logic & Drive autocomplete
+    │   ├── popup.js           # Capture, recorder, report and history entry points
     │   └── popup.css          # Popup styling
     ├── icons/                 # Pre-generated extension icons (16, 32, 48, 128) & master_icon.png
     ├── generate-icons.js      # Node script to regenerate PNG icons from master_icon.png
@@ -155,13 +155,13 @@ Follow the instructions for your operating system below. **Always select the `sc
 
 ---
 
-### Step 4: Connect Google Drive & Capture
+### Step 4: Capture, edit or record
 
-1. Click the pinned **SnapDrop** icon in the Chrome toolbar.
-2. Click **Connect Google Drive** and approve the requested Drive permissions in the Google account picker.
-3. Choose a destination folder (default: `snapdrop/photos`) and image format (default: `WebP`).
-4. Click **Capture Screenshot** (or press `Enter` inside the popup, or use the global shortcut `Ctrl+Shift+S` / `Cmd+Shift+S`).
-5. SnapDrop captures the active tab, uploads it to Drive, and copies the link. For private captures, pick a folder without other viewers because files can inherit folder access. Use the popup’s sharing checkbox when you want a link anyone can open.
+1. Open SnapDrop on a regular webpage and click **Capture Screenshot**. The screenshot opens in an editor tab.
+2. Drag with **Crop** to keep an area, or use **Draw**, **Arrow**, **Text** and **Cover** to annotate it. Undo and redo work across crops and annotations.
+3. Choose PNG, JPEG or WebP. **Download image** saves locally. **Save to Drive** asks for sign-in if needed and uploads the edited image to your chosen folder. Use a private folder unless you explicitly want link sharing.
+4. For video, choose **Record Screen** in the popup. Click **Start recording**, select a source in the Chrome picker, then stop and download the silent WebM.
+5. The global shortcut (`Ctrl+Shift+S` or `Cmd+Shift+S`) still quick-saves privately to Drive using your configured defaults.
 
 ### Optional Gemini report prototype
 
@@ -200,7 +200,7 @@ SNAPDROP_CHROMIUM_PATH=/usr/bin/chromium node --test tests/*.test.mjs
 
 If Playwright is missing, run `npm install --no-save --package-lock=false playwright` from the repository root. Set `SNAPDROP_CHROMIUM_PATH` to your Chromium binary. If you install the bundled browser with `npx playwright install chromium`, omit that variable.
 
-The browser suite drives the real popup and report editor in headless Chromium using mock extension APIs. Worker tests exercise the capture and clipboard message handlers with mock Chrome and Drive responses. Gateway tests start the actual HTTP server with a fake Gemini provider on an available local port. All suites run without API keys or a Google account.
+The browser suite drives the real popup, screenshot editor, recorder and report editor in headless Chromium using mock extension APIs. Worker tests exercise the capture and clipboard message handlers with mock Chrome and Drive responses. Gateway tests start the actual HTTP server with a fake Gemini provider on an available local port. All suites run without API keys or a Google account.
 
 ### Website
 

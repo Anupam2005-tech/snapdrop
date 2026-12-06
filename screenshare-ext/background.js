@@ -1,3 +1,5 @@
+import { clearExpired, stageImage, takeImage } from './studio/transfers.js';
+
 
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
 
@@ -223,13 +225,22 @@ async function saveCaptureToHistory(capture) {
   await chrome.storage.local.set({ captures });
 }
 
-async function handleCapture({ format, folder = DEFAULT_FOLDER, audience = 'private' }) {
+async function openEditor() {
+  const key = await stageImage(await captureVisibleTab());
+  try {
+    await chrome.tabs.create({ url: chrome.runtime.getURL(`studio/editor.html#${key}`) });
+  } catch (error) {
+    await takeImage(key);
+    throw error;
+  }
+}
+
+async function handleCapture({ format, folder = DEFAULT_FOLDER, audience = 'private' }, editedImage) {
   if (captureInProgress) throw new Error('A capture is already in progress.');
   captureInProgress = true;
   const emit = (step) => chrome.runtime.sendMessage({ type: 'CAPTURE_PROGRESS', step }).catch(() => {});
   try {
-    emit('capturing');
-    const screenshot = await captureVisibleTab();
+    const screenshot = editedImage ?? await captureVisibleTab();
     emit('converting');
     const requestedFormat = format === 'image/jpg' ? 'image/jpeg' : format;
     const blob = await convertFormat(screenshot, SUPPORTED_FORMATS.includes(requestedFormat)
@@ -321,8 +332,17 @@ function handleMessage(message, sender, sendResponse) {
       })();
       return true;
 
-    case 'CAPTURE_SCREENSHOT':
-      handleCapture(message.data)
+    case 'OPEN_EDITOR':
+      openEditor()
+        .then(() => sendResponse({ success: true }))
+        .catch(error => sendResponse({ success: false, error: error.message }));
+      return true;
+
+    case 'SAVE_EDITED_IMAGE':
+      takeImage(message.key).then(async blob => {
+        await getAuthToken(true);
+        return handleCapture(message.data, blob);
+      })
         .then((capture) => sendResponse({ success: true, capture }))
         .catch((error) => sendResponse({ success: false, error: error.message }));
       return true;
@@ -355,6 +375,7 @@ function handleMessage(message, sender, sendResponse) {
 }
 
 chrome.runtime.onMessage.addListener(handleMessage);
+chrome.runtime.onStartup.addListener(() => clearExpired().catch(() => {}));
 
 chrome.commands.onCommand.addListener(async (command) => {
   if (command !== 'capture') return;

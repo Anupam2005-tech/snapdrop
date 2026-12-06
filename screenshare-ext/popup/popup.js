@@ -61,8 +61,6 @@ async function loadSettings() {
   const settings = await getSettings();
   const format = settings.defaultFormat === 'image/jpg' ? 'image/jpeg' : settings.defaultFormat;
   const supportedFormat = ['image/png', 'image/jpeg', 'image/webp'].includes(format) ? format : 'image/png';
-  $('#input-folder').value = settings.defaultFolder;
-  $('#select-format').value = supportedFormat;
   $('#setting-folder') && ($('#setting-folder').value = settings.defaultFolder);
   $('#setting-format').value = supportedFormat;
 }
@@ -135,186 +133,28 @@ function renderHistory() {
 
 
 
-function setProgress(step, steps) {
-  const bar = $('#progress-bar');
-  bar.classList.remove('hidden');
-  $$('.progress-step').forEach((el) => {
-    const s = el.dataset.step;
-    el.classList.remove('active', 'done');
-    if (steps.includes(s)) {
-      const idx = steps.indexOf(s);
-      const currentIdx = steps.indexOf(step);
-      if (idx < currentIdx) el.classList.add('done');
-      else if (idx === currentIdx) el.classList.add('active');
-    }
-  });
-}
-
-function hideProgress() {
-  $('#progress-bar').classList.add('hidden');
-}
-
-let resultTimer;
-function showResult(capture) {
-  const banner = $('#result-banner');
-  $('#result-link').textContent = capture.link;
-  $('#result-title').textContent = {
-    private: 'Saved privately',
-    anyone: 'Anyone with the link can view',
-    folder: 'Saved. Check access in Drive',
-  }[capture.audience] || 'Saved to Drive';
-  banner.classList.remove('hidden');
-  clearTimeout(resultTimer);
-  resultTimer = setTimeout(() => {
-    banner.classList.add('hidden');
-  }, 8000);
-}
-
-let progressListener = null;
-
-function addProgressListener() {
-  removeProgressListener();
-  progressListener = function (msg) {
-    if (msg.type === 'CAPTURE_PROGRESS') {
-      setProgress(msg.step, ['capturing', 'converting', 'uploading', 'sharing']);
-    }
-    if (msg.type === 'CAPTURE_ERROR') {
-      removeProgressListener();
-      const btn = $('#btn-capture');
-      btn.dataset.loading = 'false';
-      btn.querySelector('.btn-content').classList.remove('hidden');
-      btn.querySelector('.btn-spinner').classList.add('hidden');
-      hideProgress();
-      showToast(msg.error, 'error');
-    }
-  };
-  chrome.runtime.onMessage.addListener(progressListener);
-}
-
-function removeProgressListener() {
-  if (progressListener) {
-    chrome.runtime.onMessage.removeListener(progressListener);
-    progressListener = null;
-  }
-}
-
-function resetCaptureButton() {
-  const btn = $('#btn-capture');
-  btn.dataset.loading = 'false';
-  btn.querySelector('.btn-content').classList.remove('hidden');
-  btn.querySelector('.btn-spinner').classList.add('hidden');
-}
-
 async function startCapture() {
-  const btn = $('#btn-capture');
-  const banner = $('#result-banner');
-  if (btn.dataset.loading === 'true') return;
-
-  const format = $('#select-format').value;
-  const folder = $('#input-folder').value.trim() || 'snapdrop/photos';
-  const share = $('#share-anyone');
-  const audience = share.checked ? 'anyone' : 'private';
-  share.checked = false;
-
-  btn.dataset.loading = 'true';
-  btn.querySelector('.btn-content').classList.add('hidden');
-  btn.querySelector('.btn-spinner').classList.remove('hidden');
-  banner.classList.add('hidden');
-  hideProgress();
-  addProgressListener();
-
+  const buttons = $$('[data-capture]');
+  if (buttons[0].disabled) return;
+  buttons.forEach(button => { button.disabled = true; });
   try {
-    // Standard screenshot mode
-    const res = await chrome.runtime.sendMessage({
-      type: 'CAPTURE_SCREENSHOT',
-      data: { format, folder, audience },
-    });
-
-    removeProgressListener();
-
-    if (res.success) {
-      showResult(res.capture);
-      let copied = res.capture.copied;
-      if (!copied) {
-        try {
-          await navigator.clipboard.writeText(res.capture.link);
-          copied = true;
-        } catch {}
-      }
-      showToast(res.capture.warning || (copied ? 'Drive link copied.' : 'Saved to Drive. Use Copy link.'), res.capture.warning ? 'error' : 'success');
-      loadHistory();
-    } else {
-      showToast(res.error || 'Capture failed', 'error');
-    }
-  } catch (err) {
-    removeProgressListener();
-    showToast(err.message || 'Capture failed', 'error');
+    const result = await chrome.runtime.sendMessage({ type: 'OPEN_EDITOR' });
+    if (!result.success) throw new Error(result.error || 'Capture failed. Try a regular browser tab.');
+  } catch (error) {
+    showToast(error.message, 'error');
   } finally {
-    resetCaptureButton();
-    hideProgress();
+    buttons.forEach(button => { button.disabled = false; });
   }
 }
 
-
-
-// ---- Autocomplete ----
-let autocompleteTimeout;
-
-$('#input-folder').addEventListener('input', () => {
-  clearTimeout(autocompleteTimeout);
-  const query = $('#input-folder').value.trim();
-  const dropdown = $('#folder-suggestions');
-
-  if (!query || query.length < 2) {
-    dropdown.classList.add('hidden');
-    return;
-  }
-
-  autocompleteTimeout = setTimeout(async () => {
-    const res = await chrome.runtime.sendMessage({ type: 'LIST_FOLDERS', query });
-    if (res.success && res.folders.length) {
-      dropdown.innerHTML = res.folders.map((f) =>
-        `<div class="suggestion-item" data-name="${escapeHtml(f.name)}">
-          <span>${escapeHtml(f.name)}</span>
-          <span class="suggestion-path">/${escapeHtml(f.name)}</span>
-        </div>`
-      ).join('');
-      dropdown.classList.remove('hidden');
-
-      dropdown.querySelectorAll('.suggestion-item').forEach((el) => {
-        el.addEventListener('click', () => {
-          const current = $('#input-folder').value;
-          const parts = current.split('/');
-          parts[parts.length - 1] = el.dataset.name;
-          $('#input-folder').value = parts.join('/');
-          dropdown.classList.add('hidden');
-        });
-      });
-    } else {
-      dropdown.classList.add('hidden');
-    }
-  }, 200);
-});
-
-$('#input-folder').addEventListener('blur', () => {
-  setTimeout(() => $('#folder-suggestions').classList.add('hidden'), 200);
-});
-
-
-
-// ---- Capture button ----
-$('#btn-capture').addEventListener('click', startCapture);
-
-// ---- Copy result link ----
-$('#btn-copy-link').addEventListener('click', async () => {
-  const link = $('#result-link').textContent;
+$$('[data-capture]').forEach(button => button.addEventListener('click', startCapture));
+$$('[data-record]').forEach(button => button.addEventListener('click', async () => {
   try {
-    await navigator.clipboard.writeText(link);
-    showToast('Link copied to clipboard');
-  } catch {
-    showToast('Failed to copy link', 'error');
+    await chrome.tabs.create({ url: chrome.runtime.getURL('studio/recorder.html') });
+  } catch (error) {
+    showToast(error.message, 'error');
   }
-});
+}));
 
 // ---- Connect button (shows Google account picker) ----
 $('#btn-connect').addEventListener('click', async () => {

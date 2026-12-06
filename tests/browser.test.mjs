@@ -8,7 +8,7 @@ import { after, before, test } from 'node:test';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const repo = new URL('../', import.meta.url);
 const mime = { html: 'text/html', css: 'text/css', js: 'text/javascript', png: 'image/png' };
-const asset = /^\/screenshare-ext\/(popup|report|icons)\/[a-z0-9-]+\.(html|js|css|png)$/;
+const asset = /^\/screenshare-ext\/(popup|report|studio|icons)\/[a-z0-9-]+\.(html|js|css|png)$/;
 const website = process.env.SNAPDROP_WEB_URL;
 let server;
 let browser;
@@ -16,7 +16,7 @@ let origin;
 
 before(async () => {
   server = createServer(async (request, response) => {
-    const path = request.url;
+    const path = request.url.split('?')[0];
     const matched = asset.exec(path);
     if (matched) {
       try {
@@ -89,7 +89,24 @@ async function mockExtension(context, authenticated = true) {
             case 'CHECK_AUTH': return { authenticated };
             case 'GET_SETTINGS': return { success: true, settings: { defaultFolder: 'QA/Checkout', defaultFormat: 'image/jpg' } };
             case 'GET_HISTORY': return { success: true, captures };
-            case 'CAPTURE_SCREENSHOT': {
+            case 'OPEN_EDITOR': {
+              const { stageImage } = await import('/screenshare-ext/studio/transfers.js');
+              const canvas = document.createElement('canvas');
+              canvas.width = 240;
+              canvas.height = 160;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = 'white';
+              ctx.fillRect(0, 0, 240, 160);
+              const id = await stageImage(await new Promise(resolve => canvas.toBlob(resolve)));
+              chrome.tabs.create({ url: chrome.runtime.getURL('studio/editor.html#' + id) });
+              return { success: true };
+            }
+            case 'SAVE_EDITED_IMAGE': {
+              const { takeImage } = await import('/screenshare-ext/studio/transfers.js');
+              const bitmap = await createImageBitmap(await takeImage(message.key));
+              state.uploadedSize = [bitmap.width, bitmap.height];
+              bitmap.close();
+              if (state.rejectSave) return { success: false, error: 'This Drive folder is shared.' };
               const { audience, format, folder } = message.data;
               for (const listener of listeners) listener({ type: 'CAPTURE_PROGRESS', step: 'uploading' });
               const capture = {
@@ -114,28 +131,113 @@ async function mockExtension(context, authenticated = true) {
   }, { authenticated });
 }
 
-test('popup keeps sharing private unless selected and clears the public choice after capture', async (t) => {
-  const { page, context } = await open(t);
-  await mockExtension(context);
+test('capture opens a local editor with crop, annotation, undo and explicit export', async (t) => {
+  const { page, context } = await open(t, { width: 1100, height: 800 });
+  await mockExtension(context, false);
   await page.goto(`${origin}/screenshare-ext/popup/popup.html`);
-  const capture = page.getByRole('button', { name: 'Capture Screenshot' });
-  const share = page.getByRole('checkbox', { name: /anyone with the link/ });
-  await capture.waitFor();
-  assert.equal(await share.isChecked(), false);
-  await capture.click();
-  await page.getByText('Saved privately', { exact: true }).waitFor();
-  assert.equal(await page.evaluate(() => fixture.clipboard), 'https://drive.google.com/open?id=new');
-  await share.check();
-  await capture.click();
-  await page.getByText('Anyone with the link can view', { exact: true }).waitFor();
-  assert.equal(await share.isChecked(), false);
-  assert.deepEqual(
-    await page.evaluate(() => fixture.requests.filter((request) => request.type === 'CAPTURE_SCREENSHOT').map((request) => request.data)),
-    [
-      { audience: 'private', format: 'image/jpeg', folder: 'QA/Checkout' },
-      { audience: 'anyone', format: 'image/jpeg', folder: 'QA/Checkout' },
-    ],
-  );
+  const opened = page.waitForEvent('popup');
+  await page.getByRole('button', { name: 'Capture Screenshot' }).click();
+  const editor = await opened;
+  const image = editor.locator('#image');
+  await image.waitFor();
+  const box = await image.boundingBox();
+  const drag = async (x, y, dx, dy) => {
+    await editor.mouse.move(box.x + x, box.y + y);
+    await editor.mouse.down();
+    await editor.mouse.move(box.x + x + dx, box.y + y + dy);
+    await editor.mouse.up();
+  };
+  const inkPixels = () => image.evaluate(el => {
+    const { data } = el.getContext('2d').getImageData(0, 0, el.width, el.height);
+    let pixels = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i] < 200) pixels++;
+    return pixels;
+  });
+  for (const name of ['Draw', 'Arrow', 'Text']) {
+    await editor.getByRole('button', { name, exact: true }).click();
+    if (name === 'Text') await editor.getByLabel('Annotation', { exact: true }).fill('Check');
+    await drag(20, 20, 60, 30);
+    assert.ok(await inkPixels() > 0, name + ' adds ink to the image');
+    await editor.getByRole('button', { name: 'Undo' }).click();
+    assert.equal(await inkPixels(), 0);
+  }
+  await editor.getByRole('button', { name: 'Cover', exact: true }).click();
+  await drag(15, 15, 60, 30);
+  assert.equal(await image.evaluate(el => el.getContext('2d').getImageData(20, 20, 1, 1).data[0]), 0);
+  await editor.getByRole('button', { name: 'Crop', exact: true }).click();
+  await drag(10, 10, 120, 80);
+  assert.equal(await image.evaluate(el => el.width), 120);
+  await editor.getByText('Undo', { exact: true }).click();
+  assert.equal(await image.evaluate(el => el.width), 240);
+  await editor.getByText('Redo', { exact: true }).click();
+  const downloaded = editor.waitForEvent('download');
+  await editor.getByText('Download image', { exact: true }).click();
+  assert.match((await downloaded).suggestedFilename(), /\.jpeg$/);
+  assert.equal(await editor.evaluate(() => fixture.requests.some(m => m.type === 'SAVE_EDITED_IMAGE')), false);
+  await editor.evaluate(() => { fixture.rejectSave = true; });
+  const save = editor.getByText('Save to Drive', { exact: true });
+  await save.click();
+  await editor.getByText('This Drive folder is shared.').waitFor();
+  assert.equal(await editor.getByRole('checkbox').isChecked(), false);
+  await editor.getByRole('checkbox').check();
+  await editor.evaluate(() => { fixture.rejectSave = false; });
+  await save.click();
+  await editor.getByText('Anyone with the link can view.', { exact: true }).waitFor();
+  assert.deepEqual(await editor.evaluate(() => fixture.uploadedSize), [120, 80]);
+  assert.deepEqual(await editor.evaluate(() => fixture.requests.filter(m => m.type === 'SAVE_EDITED_IMAGE').map(m => m.data.audience)), ['private', 'anyone']);
+  assert.equal(await editor.getByRole('checkbox').isChecked(), false);
+});
+
+test('recorder handles picker cancellation, pause, resume and a downloadable WebM', async (t) => {
+  const { page, context } = await open(t, { width: 1000, height: 800 });
+  await mockExtension(context);
+  await context.addInitScript(() => {
+    let attempts = 0;
+    const NativeRecorder = window.MediaRecorder;
+    window.MediaRecorder = class extends NativeRecorder {
+      constructor(...args) {
+        super(...args);
+        this.addEventListener('dataavailable', event => {
+          if (event.data.size) window.fixture.encoded = true;
+        });
+      }
+    };
+    navigator.mediaDevices.getDisplayMedia = async () => {
+      if (!attempts++) throw new DOMException('Cancelled', 'NotAllowedError');
+      const source = document.createElement('canvas');
+      const stream = source.captureStream(15);
+      const ctx = source.getContext('2d');
+      let frame = 0;
+      const timer = setInterval(() => {
+        ctx.fillStyle = (++frame % 2) ? 'red' : 'blue';
+        ctx.fillRect(0, 0, 20, 20);
+      }, 50);
+      window.fixture.track = stream.getVideoTracks()[0];
+      window.addEventListener('pagehide', () => clearInterval(timer));
+      return stream;
+    };
+  });
+  await page.goto(`${origin}/screenshare-ext/popup/popup.html`);
+  const opened = page.waitForEvent('popup');
+  await page.getByRole('button', { name: 'Record Screen' }).click();
+  const recorder = await opened;
+  const start = recorder.getByRole('button', { name: 'Start recording' });
+  await start.click();
+  await recorder.getByText(/selection cancelled/).waitFor();
+  await start.click();
+  await recorder.waitForFunction(() => window.fixture.encoded, null, { timeout: 8000 });
+  await recorder.getByRole('button', { name: 'Pause' }).click();
+  await recorder.getByText('Recording paused.').waitFor();
+  await recorder.getByRole('button', { name: 'Resume' }).click();
+  await recorder.getByRole('button', { name: 'Stop recording' }).click();
+  const link = recorder.getByRole('link', { name: 'Download recording' });
+  await link.waitFor();
+  const downloaded = recorder.waitForEvent('download');
+  await link.click();
+  assert.match((await downloaded).suggestedFilename(), /\.webm$/);
+  assert.equal(await recorder.evaluate(() => fixture.track.readyState), 'ended');
+  const header = await link.evaluate(async el => [...new Uint8Array(await (await fetch(el.href)).arrayBuffer()).slice(0, 4)]);
+  assert.deepEqual(header, [0x1a, 0x45, 0xdf, 0xa3]);
 });
 
 test('history searches legacy captures by filename, folder and date and copies their links', async (t) => {

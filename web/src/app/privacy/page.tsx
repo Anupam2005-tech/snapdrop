@@ -21,7 +21,7 @@ export default function PrivacyPage() {
     <>
       <section className="section-block">
         <Breadcrumbs items={[{ label: 'Privacy Policy', href: '/privacy' }]} />
-        <span className="eyebrow">Last Updated: June 2026</span>
+        <span className="eyebrow">Last Updated: December 2026</span>
         <h1 className="page-title">Privacy Policy.</h1>
         <p className="section-lead">
           SnapDrop is a Chrome extension that captures screenshots and uploads
@@ -41,8 +41,7 @@ export default function PrivacyPage() {
             <span className="card-badge">SCREENSHOTS &amp; DRIVE</span>
             <h3>Direct browser-to-Drive uploads</h3>
             <p>
-              Captured images are processed locally in Chrome and uploaded
-              directly to your Google Drive account. SnapDrop only writes to{' '}
+              The editor processes screenshots locally. Save to Drive and the quick-save shortcut upload images to your Google Drive account. Screen recordings stay in the recorder tab until you download them. SnapDrop only writes to{' '}
               <code>snapdrop/</code> or folders you specify. SnapDrop uses a
               read-only metadata scope to find folders and check destination
               access. That scope does not grant access to file contents.

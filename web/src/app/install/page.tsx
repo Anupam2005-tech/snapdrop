@@ -50,8 +50,8 @@ export default function InstallPage() {
       {
         '@type': 'HowToStep',
         position: 4,
-        name: 'Connect Google Drive & capture',
-        text: 'Pin SnapDrop in the Chrome toolbar, click Connect Google Drive, pick your folder and format, and capture any regular webpage.',
+        name: 'Open the screenshot editor',
+        text: 'Pin SnapDrop, open it on a regular webpage and click Capture Screenshot. Crop or annotate the image, then download it or choose Save to Drive.',
         url: `${SITE_URL}/docs/oauth`,
       },
     ],

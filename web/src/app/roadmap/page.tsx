@@ -7,7 +7,7 @@ import { buildPageMetadata } from '@/lib/seo';
 export const metadata = buildPageMetadata({
   title: 'Product Roadmap',
   description:
-    'Upcoming SnapDrop releases: Mark it up (in-browser annotations), Roll tape (tab video walkthroughs & frame extraction), and Write it up (AI bug reports).',
+    'SnapDrop screenshot editing, WebM recording and upcoming clip editing features.',
   path: '/roadmap',
   keywords: ['SnapDrop roadmap', 'Chrome screenshot annotation', 'AI bug report'],
 });
@@ -21,7 +21,7 @@ export default function RoadmapPage() {
         <h1 className="page-title">On the drawing board.</h1>
         <p className="section-lead">
           SnapDrop stays focused on fast capture-to-Drive workflows. Here is
-          what is planned for the next releases—without bloating the extension.
+          what you can use now and what is planned for future releases.
         </p>
       </section>
 
@@ -36,9 +36,8 @@ export default function RoadmapPage() {
             Local first. Private by default.
           </h2>
           <p className="section-lead">
-            Every upcoming feature—image markup, clip trimming, and AI bug
-            report drafting—keeps raw media processing inside your browser and
-            writes straight to your personal Google Drive.
+            Edit screenshots and record video inside Chrome. Choose Save to
+            Drive in the screenshot editor when you want to upload your work.
           </p>
           <div className="button-row">
             <Link href="/features" className="button">

@@ -38,3 +38,6 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+.studio-note { margin: 8px 0 16px; color: var(--text-muted); font-size: 13px; text-align: center; }
+.record-button, .record-button:hover { background: #e5dcff; }
+.onboarding-content > .btn-primary { margin-top: 12px; }

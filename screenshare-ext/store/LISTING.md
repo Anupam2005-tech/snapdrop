@@ -17,12 +17,13 @@ SnapDrop captures your browser tabs and uploads screenshots directly to your Goo
 ### How It Works
 
 1. Open the tab you want to capture.
-2. Pick PNG, JPEG or WebP.
+2. Click Capture Screenshot, crop or annotate the image, then pick PNG, JPEG or WebP.
 3. **Set your folder** — defaults to `snapdrop/photos`; custom paths supported
-4. Capture the tab and copy its Drive link. Use the sharing checkbox to let anyone with that link view it.
+4. Download the edited image or click Save to Drive. Use the sharing checkbox to let anyone with that link view it.
 
 ### Key Features
 
+- **Screen recording**. Choose Record Screen, pick a source and download a silent WebM.
 - **Tab screenshots**. Capture the visible part of your active tab.
 - **Image formats**. Save as PNG, JPEG or WebP.
 - **Smart Autocomplete**: Folder suggestions from your Drive as you type

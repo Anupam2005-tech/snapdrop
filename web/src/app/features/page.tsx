@@ -8,7 +8,7 @@ import { buildPageMetadata } from '@/lib/seo';
 export const metadata = buildPageMetadata({
   title: 'Features & Shortcuts',
   description:
-    'Explore SnapDrop features: instant Chrome tab capture, nested Google Drive folder creation, WebP/PNG/JPEG conversion, private-by-default uploads, local history, and optional Gemini bug reports.',
+    'Explore SnapDrop features: screenshot cropping and annotation, screen recording, nested Google Drive folder creation, WebP/PNG/JPEG conversion, private-by-default uploads, local history, and optional Gemini bug reports.',
   path: '/features',
   keywords: ['Chrome capture shortcuts', 'Google Drive folder autocomplete', 'WebP screenshot'],
 });
@@ -21,9 +21,8 @@ export default function FeaturesPage() {
         <span className="eyebrow">Extension Capabilities</span>
         <h1 className="page-title">Everything SnapDrop ships today.</h1>
         <p className="section-lead">
-          SnapDrop is a lightweight Manifest V3 Chrome extension engineered to
-          turn active browser tabs into clean, organized Google Drive files in
-          one action.
+          Crop and annotate a screenshot before choosing where to save it, or
+          record a tab, window or screen and download the video.
         </p>
       </section>
 

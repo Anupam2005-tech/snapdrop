@@ -50,11 +50,8 @@ export default function HomePage() {
             What is SnapDrop?
           </h2>
           <p className="section-lead">
-            SnapDrop captures the active Chrome tab locally in WebP, PNG, or
-            JPEG, uploads directly to your Google Drive folder (default{' '}
-            <code>snapdrop/photos</code>) via OAuth 2.0, and copies the link
-            automatically—staying private unless you opt into sharing per
-            capture.
+            Capture a Chrome tab, crop or annotate it, then download the image
+            or save it to Drive. Choose Record Screen for a local WebM video.
           </p>
         </div>
       </section>
@@ -122,9 +119,8 @@ export default function HomePage() {
               <code>screenshare-ext</code> folder.
             </li>
             <li>
-              Connect Drive and capture a regular webpage. The development
-              version saves privately by default and lets you enable link
-              sharing for each capture.
+              Click Capture Screenshot on a regular webpage to open the editor.
+              Connect Drive when you want to upload the edited image.
             </li>
           </ol>
           <p style={{ marginBottom: 0 }}>
@@ -145,7 +141,7 @@ export default function HomePage() {
           <div>
             <span className="eyebrow eyebrow-lilac">Roadmap</span>
             <h2 id="roadmap-heading">On the drawing board.</h2>
-            <p className="section-lead">Planned for the next releases.</p>
+            <p className="section-lead">Screenshot editing, screen recording and upcoming releases.</p>
           </div>
           <Link className="button-secondary" href="/roadmap">
             Detailed roadmap →

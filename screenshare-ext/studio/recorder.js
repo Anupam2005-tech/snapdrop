@@ -1,0 +1,77 @@
+const $ = id => document.getElementById(id);
+let stream;
+let recorder;
+let clipUrl;
+
+function releaseStream() {
+  stream?.getTracks().forEach(track => track.stop());
+  stream = null;
+}
+
+function stopRecording() {
+  if (!recorder || recorder.state === 'inactive') return;
+  $('pause').disabled = $('stop').disabled = true;
+  recorder.stop();
+  releaseStream();
+}
+
+$('start').onclick = async () => {
+  $('start').disabled = true;
+  $('status').textContent = 'Choose what to record in the browser picker.';
+  try {
+    stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+    const mimeType = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(type => MediaRecorder.isTypeSupported(type));
+    if (!mimeType) throw new Error('This browser cannot record WebM video.');
+    recorder = new MediaRecorder(stream, { mimeType });
+    const chunks = [];
+    let failed = false;
+    recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+    recorder.onerror = () => {
+      failed = true;
+      $('status').textContent = 'Recording interrupted. Try recording again.';
+      releaseStream();
+    };
+    recorder.onstop = () => {
+      releaseStream();
+      $('start').disabled = false;
+      $('pause').disabled = $('stop').disabled = true;
+      if (!failed && chunks.length) {
+        if (clipUrl) URL.revokeObjectURL(clipUrl);
+        clipUrl = URL.createObjectURL(new Blob(chunks, { type: mimeType }));
+        $('preview').src = $('download').href = clipUrl;
+        $('download').download = 'SnapDrop-' + Date.now() + '.webm';
+        $('preview').hidden = $('download').hidden = false;
+        $('status').textContent = 'Recording ready. Preview or download your WebM.';
+      } else if (!failed) {
+        $('status').textContent = 'No video was recorded. Try again.';
+      }
+      recorder = null;
+    };
+    stream.getVideoTracks()[0].addEventListener('ended', stopRecording, { once: true });
+    recorder.start(1000);
+    $('pause').disabled = $('stop').disabled = false;
+    $('pause').textContent = 'Pause';
+    $('status').textContent = 'Recording video.';
+  } catch (error) {
+    releaseStream();
+    $('start').disabled = false;
+    $('status').textContent = error.name === 'NotAllowedError' ? 'Screen selection cancelled or permission denied.' : error.message;
+  }
+};
+$('stop').onclick = stopRecording;
+$('pause').onclick = () => {
+  if (recorder.state === 'recording') {
+    recorder.pause();
+    $('pause').textContent = 'Resume';
+    $('status').textContent = 'Recording paused.';
+  } else if (recorder.state === 'paused') {
+    recorder.resume();
+    $('pause').textContent = 'Pause';
+    $('status').textContent = 'Recording video.';
+  }
+};
+window.addEventListener('pagehide', releaseStream);
+if (!navigator.mediaDevices?.getDisplayMedia || typeof MediaRecorder === 'undefined') {
+  $('start').disabled = true;
+  $('status').textContent = 'Screen recording is unavailable in this browser.';
+}

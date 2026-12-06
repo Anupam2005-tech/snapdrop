@@ -11,7 +11,7 @@ export const SITE_META = {
   shortDescription:
     'Capture screenshots from Chrome tabs, save to Google Drive, and copy a link.',
   githubRepo: 'https://github.com/Anupam2005-tech/snapdrop',
-  version: '1.0.0',
+  version: '1.1.0',
   defaultFolder: 'snapdrop/photos',
   shortcuts: {
     mac: 'Cmd + Shift + S',
@@ -68,7 +68,7 @@ export const FEATURES = [
     badge: '01 / CAPTURE',
     title: 'Capture your visible tab.',
     description:
-      'Capture what you see on a regular Chrome page using the popup or Ctrl+Shift+S (Cmd+Shift+S on macOS).',
+      'Click Capture Screenshot to crop, draw, add arrows or text, and cover sensitive details. Download the edited image or save it to Drive.',
     tone: 'white' as const,
   },
   {
@@ -92,7 +92,7 @@ export const FEATURES = [
     badge: '04 / PRIVACY',
     title: 'Private by default.',
     description:
-      'Keyboard shortcuts always upload privately. Toggle link sharing per capture in the popup only when you want anyone with the link to view.',
+      'Keyboard shortcuts always upload privately. Toggle link sharing per capture in the editor only when you want anyone with the link to view.',
     tone: 'white' as const,
   },
   {
@@ -111,6 +111,14 @@ export const FEATURES = [
       'Turn typed notes into an editable Markdown bug report template—or connect the local Gemini developer gateway for automated drafting.',
     tone: 'lime' as const,
   },
+  {
+    id: 'screen-recording',
+    badge: '07 / VIDEO',
+    title: 'Record your screen.',
+    description:
+      'Choose Record Screen in the popup, select a tab, window or screen, then pause, resume and download a silent WebM video.',
+    tone: 'white' as const,
+  },
 ];
 
 export const WORKFLOW_STEPS = [
@@ -118,19 +126,19 @@ export const WORKFLOW_STEPS = [
     step: '01',
     title: 'Trigger capture',
     detail:
-      'Click the SnapDrop toolbar icon or press Ctrl+Shift+S / Cmd+Shift+S on any regular webpage.',
+      'Open the toolbar popup on a regular webpage and choose Capture Screenshot.',
   },
   {
     step: '02',
     title: 'Process locally',
     detail:
-      'SnapDrop converts the screenshot to WebP, PNG, or JPEG locally in Chrome before uploading.',
+      'Crop or annotate the screenshot, then choose WebP, PNG or JPEG. Download the image locally or continue to Drive.',
   },
   {
     step: '03',
     title: 'Upload to Drive',
     detail:
-      'SnapDrop resolves or creates your nested destination folder via Google Drive API v3 using Chrome OAuth 2.0.',
+      'Choose a folder and click Save to Drive to upload your edited image.',
   },
   {
     step: '04',
@@ -143,27 +151,27 @@ export const WORKFLOW_STEPS = [
 export const ROADMAP_ITEMS = [
   {
     id: 'markup',
-    release: 'v1.1 · In design',
+    release: 'Screenshot editor available',
     title: 'Mark it up.',
     summary:
       'Crop the evidence, draw an arrow and add a note exactly where it belongs.',
     bullets: [
-      'Precision crop & highlight boxes before upload',
-      'Callout arrows and blurred redaction rectangles',
-      'Zero-latency canvas overlay inside the extension',
+      'Crop and cover sensitive details before export',
+      'Freehand drawing, arrows and text annotations',
+      'Undo and redo in the local editor',
     ],
     tone: 'white' as const,
   },
   {
     id: 'video',
-    release: 'v1.2 · Planned',
+    release: 'Recorder available · Clip editing planned',
     title: 'Roll tape.',
     summary:
-      'Record a walkthrough, trim the clip and pull out the frame that tells the story.',
+      'Record a walkthrough and download it as WebM. Clip trimming and frame extraction are planned.',
     bullets: [
-      'Tab & desktop capture via Chrome desktopCapture API',
-      'In-browser trim bar with frame-accurate still extraction',
-      'Direct WebM/MP4 upload to your chosen Drive folder',
+      'Tab, window or screen recording with the browser picker',
+      'Planned: trim clips and extract still frames',
+      'Planned: upload video to Drive',
     ],
     tone: 'lilac' as const,
   },
@@ -186,12 +194,12 @@ export const FAQ_ITEMS = [
   {
     question: 'What is SnapDrop and how does it work?',
     answer:
-      'SnapDrop is a Manifest V3 Chrome extension that captures a screenshot of your active browser tab, converts it locally to WebP, PNG, or JPEG, uploads it directly to your Google Drive folder (creating nested paths automatically), and copies the Drive URL to your clipboard.',
+      'SnapDrop is a Manifest V3 Chrome extension that captures a screenshot of your active browser tab, opens it in a crop and annotation editor, and lets you download it or save it to Drive. Record Screen creates a local WebM video.',
   },
   {
     question: 'Are SnapDrop screenshots public by default?',
     answer:
-      'No. All captures uploaded via keyboard shortcuts or default settings are private to your Google Drive account. You can optionally check "Let anyone with the link view this capture" in the extension popup for an individual upload.',
+      'No. All captures uploaded via keyboard shortcuts or default settings are private to your Google Drive account. You can optionally check "Let anyone with the link view this capture" in the screenshot editor for an individual upload.',
   },
   {
     question: 'Does SnapDrop store my screenshots or OAuth tokens on external servers?',

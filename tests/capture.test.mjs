@@ -33,7 +33,17 @@ function captureFixture(options = {}) {
       },
     },
   });
-  runInNewContext(workerSource, {
+  const drafts = new Map();
+  const edited = new Blob(['edited'], { type: 'image/png' });
+  runInNewContext(workerSource.replace(/^import .*?;\n/, ''), {
+    stageImage: async blob => { drafts.set('draft', blob); return 'draft'; },
+    takeImage: async key => {
+      if (key === 'edited') return edited;
+      const blob = drafts.get(key);
+      if (!blob) throw new Error('Missing image');
+      drafts.delete(key);
+      return blob;
+    },
     Blob, URLSearchParams, crypto, btoa,
     createImageBitmap: async () => ({ width: 1600, height: 900, close() {} }),
     OffscreenCanvas: class {
@@ -71,7 +81,7 @@ function captureFixture(options = {}) {
       throw new Error(`Unexpected request: ${pathname}`);
     },
     chrome: {
-      tabs: { captureVisibleTab: async () => { calls.captures++; return screenshot; } },
+      tabs: { create: async ({ url }) => { calls.editor = url; }, captureVisibleTab: async () => { calls.captures++; return screenshot; } },
       identity: {
         getAuthToken: (_settings, callback) => callback(token),
         removeCachedAuthToken: ({ token: expired }, callback) => {
@@ -82,6 +92,7 @@ function captureFixture(options = {}) {
       },
       offscreen: { Reason: {}, createDocument: async () => {} },
       runtime: {
+        onStartup: { addListener() {} }, getURL: path => path,
         onMessage: { addListener: (fn) => { captureMessage = fn; } },
         sendMessage: async (msg) => {
           if (msg.target === 'offscreen') return new Promise((resolve) => offscreenMessage(msg, {}, resolve));
@@ -102,7 +113,8 @@ function captureFixture(options = {}) {
     calls,
     history: () => history,
     shortcut: () => command('capture'),
-    capture: (data = {}) => new Promise((resolve) => captureMessage({ type: 'CAPTURE_SCREENSHOT', data }, {}, resolve)),
+    openEditor: () => new Promise(resolve => captureMessage({ type: 'OPEN_EDITOR' }, {}, resolve)),
+    capture: (data = {}) => new Promise(resolve => captureMessage({ type: 'SAVE_EDITED_IMAGE', key: 'edited', data }, {}, resolve)),
   };
 }
 
@@ -161,6 +173,22 @@ test('overlapping capture requests do not start a second upload', async () => {
   assert.equal(first.success, true);
   assert.equal(second.success, false);
   assert.match(second.error, /already in progress/);
-  assert.equal(fixture.calls.captures, 1);
+  assert.equal(fixture.calls.captures, 0);
   assert.equal(fixture.calls.uploads.length, 1);
+});
+
+test('popup capture opens the editor without uploading or changing history', async () => {
+  const fixture = captureFixture();
+  assert.equal((await fixture.openEditor()).success, true);
+  assert.equal(fixture.calls.editor, 'studio/editor.html#draft');
+  assert.equal(fixture.calls.captures, 1);
+  assert.equal(fixture.calls.uploads.length, 0);
+  assert.equal(fixture.history().length, 0);
+});
+
+test('explicit save uploads the edited pixels without recapturing the tab', async () => {
+  const fixture = captureFixture();
+  assert.equal((await fixture.capture({ format: 'image/png' })).success, true);
+  assert.match(fixture.calls.uploads[0].body, /edited/);
+  assert.equal(fixture.calls.captures, 0);
 });

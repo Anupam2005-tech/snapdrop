@@ -18,7 +18,7 @@ export function Navbar() {
           aria-label={`${SITE_META.name} home`}
           onClick={() => setMenuOpen(false)}
         >
-          <span aria-hidden="true">◩</span> {SITE_META.name}
+          <img className="brand-mark" src="/icon.svg" width="32" height="32" alt="" /> {SITE_META.name}
         </Link>
 
         <nav className="nav-desktop" aria-label="Primary">

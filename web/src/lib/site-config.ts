@@ -7,7 +7,7 @@ export const SITE_META = {
   titleDefault: 'SnapDrop — Screenshots to Google Drive',
   titleTemplate: '%s — SnapDrop',
   description:
-    'Capture your Chrome tab in WebP, PNG, or JPEG, save it directly to nested Google Drive folders, and copy a shareable link in one click.',
+    'Capture the visible part of a Chrome tab, save it to Google Drive in WebP, PNG, or JPEG, and copy the link. Files are private by default.',
   shortDescription:
     'Capture screenshots from Chrome tabs, save to Google Drive, and copy a link.',
   githubRepo: 'https://github.com/Anupam2005-tech/snapdrop',
@@ -49,7 +49,6 @@ export const FOOTER_COLUMNS = [
       { label: 'Google Drive OAuth', href: '/docs/oauth' },
       { label: 'FAQ & Troubleshooting', href: '/faq' },
       { label: 'Privacy Policy', href: '/privacy' },
-      { label: 'LLMs Index', href: '/llms.txt' },
     ],
   },
   {
@@ -67,9 +66,9 @@ export const FEATURES = [
   {
     id: 'capture',
     badge: '01 / CAPTURE',
-    title: 'Instant tab & area capture.',
+    title: 'Capture your visible tab.',
     description:
-      'Snap the visible viewport of any normal browser tab from the popup or press Ctrl+Shift+S (Cmd+Shift+S on macOS).',
+      'Capture what you see on a regular Chrome page using the popup or Ctrl+Shift+S (Cmd+Shift+S on macOS).',
     tone: 'white' as const,
   },
   {
@@ -125,7 +124,7 @@ export const WORKFLOW_STEPS = [
     step: '02',
     title: 'Process locally',
     detail:
-      'Chrome converts the visible tab image into WebP, PNG, or JPEG locally in an offscreen document—no third-party image servers.',
+      'SnapDrop converts the screenshot to WebP, PNG, or JPEG locally in Chrome before uploading.',
   },
   {
     step: '03',
@@ -173,11 +172,11 @@ export const ROADMAP_ITEMS = [
     release: 'v1.3 · Prototype live',
     title: 'Write it up.',
     summary:
-      'Turn selected frames and typed notes into an editable AI bug report.',
+      'Write an editable Markdown bug report from typed notes. Selected frame support is planned.',
     bullets: [
       'Structured Markdown bug report composer (live prototype)',
       'Optional local Gemini gateway for draft generation',
-      'One-click copy to clipboard with attached Drive evidence links',
+      'Copy editable Markdown to the clipboard',
     ],
     tone: 'lime' as const,
   },
@@ -202,12 +201,17 @@ export const FAQ_ITEMS = [
   {
     question: 'Which Google Drive permissions (OAuth scopes) does SnapDrop require?',
     answer:
-      'SnapDrop requests two minimal scopes: https://www.googleapis.com/auth/drive.file (to create folders and files opened or created by SnapDrop) and https://www.googleapis.com/auth/drive.metadata.readonly (for folder path autocomplete). It cannot read or modify unrelated Drive files.',
+      'SnapDrop requests drive.file to create and manage files the app can access, and drive.metadata.readonly to find folders by name. The metadata scope does not grant access to file contents.',
   },
   {
-    question: 'Why do I need Google Chrome instead of unbranded Chromium or Brave?',
+    question: 'Does SnapDrop work in Edge, Brave, Opera, or Firefox?',
     answer:
-      'SnapDrop authenticates using chrome.identity.getAuthToken(), which relies on Google Chrome’s built-in Google account integration. Unbranded Chromium builds or forks without Google OAuth client support cannot complete that flow.',
+      'The current extension targets desktop Google Chrome. Edge, Brave and Opera share many Chrome extension APIs, but SnapDrop’s Google Drive sign-in depends on Chrome account integration. Firefox also needs a different background setup. These browsers are not currently supported.',
+  },
+  {
+    question: 'Do I need an API key to write a bug report?',
+    answer:
+      'You can write and copy a Markdown report from the built-in template without credentials. Gemini generation requires a Google Gemini API key configured on the local developer gateway. The report editor asks for a separate gateway access token. Only the typed notes you submit are sent to Gemini.',
   },
   {
     question: 'Can I configure my own Google Cloud OAuth Client ID?',

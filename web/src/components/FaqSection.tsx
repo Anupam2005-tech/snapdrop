@@ -35,7 +35,6 @@ export function FaqSection({
       {includeSchema && <JsonLd data={faqSchema} />}
       <div className="section-header">
         <div>
-          <span className="eyebrow">AEO / DIRECT ANSWERS</span>
           <h2>{heading}</h2>
         </div>
       </div>

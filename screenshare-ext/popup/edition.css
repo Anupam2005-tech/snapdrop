@@ -17,6 +17,8 @@
   letter-spacing: -.055em;
 }
 .onboarding-title { font-size: 40px; }
+.logo-mark { animation: none; }
+.logo-mark img { display: block; }
 .top-bar { background: #e5dcff; border-bottom: 2px solid var(--accent); }
 .btn-primary, .btn-primary:hover {
   background: #d6ff65;

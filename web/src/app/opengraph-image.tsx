@@ -1,10 +1,14 @@
 import { ImageResponse } from 'next/og';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 
 export const alt = 'SnapDrop — Capture Chrome tabs and save straight to Google Drive';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
-export default function OpenGraphImage() {
+export default async function OpenGraphImage() {
+  const logo = await readFile(join(process.cwd(), 'public/snapdrop-logo.png'));
+  const logoSrc = `data:image/png;base64,${logo.toString('base64')}`;
   return new ImageResponse(
     (
       <div
@@ -31,10 +35,7 @@ export default function OpenGraphImage() {
           }}
         >
           <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <svg width="32" height="32" viewBox="0 0 64 64">
-              <rect x="4" y="4" width="56" height="56" fill="#d6ff65" stroke="#231e26" strokeWidth="6" />
-              <polygon points="10,10 54,10 54,54" fill="#231e26" />
-            </svg>
+            <img src={logoSrc} width={44} height={44} alt="" />
             <span>SnapDrop</span>
           </span>
           <span
@@ -67,7 +68,7 @@ export default function OpenGraphImage() {
               Drop it.
             </div>
             <div style={{ fontSize: 28, marginTop: 24, lineHeight: 1.35 }}>
-              Capture any Chrome tab as WebP, PNG, or JPEG and copy the Google Drive link automatically.
+              Capture the visible part of a Chrome tab and copy its Google Drive link.
             </div>
           </div>
 
@@ -97,7 +98,8 @@ export default function OpenGraphImage() {
             <div
               style={{
                 display: 'flex',
-                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
                 backgroundColor: '#c6afff',
                 padding: '28px',
                 fontSize: 64,
@@ -105,8 +107,7 @@ export default function OpenGraphImage() {
                 lineHeight: 0.92,
               }}
             >
-              <span>SNAP</span>
-              <span>SHOT.</span>
+              <img src={logoSrc} width={178} height={178} alt="" />
             </div>
           </div>
         </div>

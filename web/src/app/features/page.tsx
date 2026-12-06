@@ -118,8 +118,10 @@ export default function FeaturesPage() {
             Open <strong>Write a bug report</strong> from the popup to turn
             typed QA notes into an editable Markdown template. When running the
             local developer gateway (<code>node server/gemini.mjs</code> bound
-            to <code>127.0.0.1:8787</code>), you can draft structured reports
-            with Gemini and review every word before sharing.
+            to <code>127.0.0.1:8787</code>), you can generate a draft with
+            Gemini. The gateway needs a Gemini API key. In the extension,
+            enter the separate gateway access token and review the notes
+            you choose to send to Google.
           </p>
           <div className="button-row">
             <Link href="/install" className="button">

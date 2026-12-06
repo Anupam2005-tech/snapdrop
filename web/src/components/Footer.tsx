@@ -9,10 +9,9 @@ export function Footer() {
         <div className="footer-grid">
           <div className="footer-brand">
             <Link className="wordmark" href="/">
-              <span aria-hidden="true">◩</span> {SITE_META.name}
+              <img className="brand-mark" src="/icon.svg" width="32" height="32" alt="" /> {SITE_META.name}
             </Link>
             <p>{SITE_META.shortDescription}</p>
-            <span className="meta-pill">MV3 · v{SITE_META.version} · Private by default</span>
           </div>
 
           {FOOTER_COLUMNS.map((col) => (
@@ -41,14 +40,8 @@ export function Footer() {
         </div>
 
         <div className="footer-bottom">
-          <span>
-            © 2026 {SITE_META.name}. Built for Chrome &amp; Google Drive.
-          </span>
-          <span>
-            <Link href="/privacy">Privacy Policy</Link> ·{' '}
-            <Link href="/sitemap.xml">Sitemap</Link> ·{' '}
-            <Link href="/llms.txt">llms.txt</Link>
-          </span>
+          <span>© 2026 {SITE_META.name}</span>
+          <p className="footer-credit">Made with love and passion by <strong>Anupam</strong>.</p>
         </div>
       </div>
     </footer>

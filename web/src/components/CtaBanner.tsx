@@ -11,7 +11,7 @@ interface CtaBannerProps {
 
 export function CtaBanner({
   title = 'Ready to drop your first screenshot?',
-  description = 'Install SnapDrop in under two minutes, connect Google Drive via OAuth 2.0, and copy your first shareable link.',
+  description = 'Load SnapDrop in Chrome, connect your Google Drive account, and copy your first screenshot link.',
   primaryLabel = 'Install SnapDrop',
   primaryHref = '/install',
   secondaryLabel = 'OAuth Setup Guide',

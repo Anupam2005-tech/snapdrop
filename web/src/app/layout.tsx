@@ -1,24 +1,13 @@
 import type { Metadata, Viewport } from 'next';
-import { Archivo_Black, DM_Sans } from 'next/font/google';
+import '@fontsource/archivo-black/latin-400.css';
+import '@fontsource/dm-sans/latin-400.css';
+import '@fontsource/dm-sans/latin-500.css';
+import '@fontsource/dm-sans/latin-700.css';
 import './globals.css';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { JsonLd } from '@/components/JsonLd';
 import { SITE_META, SITE_URL } from '@/lib/site-config';
-
-const dmSans = DM_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '700'],
-  variable: '--font-dm-sans',
-  display: 'swap',
-});
-
-const archivoBlack = Archivo_Black({
-  subsets: ['latin'],
-  weight: '400',
-  variable: '--font-archivo-black',
-  display: 'swap',
-});
 
 export const viewport: Viewport = {
   themeColor: '#faf6ea',
@@ -38,9 +27,6 @@ export const metadata: Metadata = {
   creator: 'SnapDrop',
   publisher: 'SnapDrop',
   category: 'Productivity',
-  alternates: {
-    canonical: SITE_URL,
-  },
   robots: {
     index: true,
     follow: true,
@@ -90,6 +76,9 @@ export default function RootLayout({
       softwareVersion: SITE_META.version,
       url: SITE_URL,
       downloadUrl: `${SITE_URL}/install`,
+      image: `${SITE_URL}/snapdrop-logo.png`,
+      browserRequirements: 'Desktop Google Chrome',
+      author: { '@type': 'Person', name: 'Anupam' },
       description: SITE_META.description,
       offers: {
         '@type': 'Offer',
@@ -102,16 +91,13 @@ export default function RootLayout({
         'WebP, PNG, and JPEG encoding',
         'Private by default with optional link sharing',
         'Local capture history search',
-        'Optional Gemini Markdown bug report generator',
+        'Editable Markdown bug report template',
       ],
     },
   ];
 
   return (
-    <html
-      lang="en"
-      className={`${dmSans.variable} ${archivoBlack.variable}`}
-    >
+    <html lang="en">
       <body>
         <JsonLd id="global-schema" data={globalSchema} />
         <a href="#main-content" className="skip-link">

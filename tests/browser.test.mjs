@@ -7,20 +7,21 @@ import { after, before, test } from 'node:test';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const repo = new URL('../', import.meta.url);
-const mime = { html: 'text/html', css: 'text/css', js: 'text/javascript' };
-const asset = /^(\/site|\/screenshare-ext\/(popup|report))\/[a-z0-9-]+\.(html|js|css)$/;
+const mime = { html: 'text/html', css: 'text/css', js: 'text/javascript', png: 'image/png' };
+const asset = /^\/screenshare-ext\/(popup|report|icons)\/[a-z0-9-]+\.(html|js|css|png)$/;
+const website = process.env.SNAPDROP_WEB_URL;
 let server;
 let browser;
 let origin;
 
 before(async () => {
   server = createServer(async (request, response) => {
-    const path = request.url === '/' ? '/site/index.html' : request.url;
+    const path = request.url;
     const matched = asset.exec(path);
     if (matched) {
       try {
         const file = await readFile(new URL(path.slice(1), repo));
-        response.writeHead(200, { 'Content-Type': mime[matched[3]] });
+        response.writeHead(200, { 'Content-Type': mime[matched[2]] });
         response.end(file);
         return;
       } catch (error) {
@@ -220,20 +221,24 @@ test('report respects permission denial, submits only notes, and preserves draft
   assert.equal(calls, 2);
 });
 
-test('landing page loads its stylesheet and exposes install and roadmap on mobile and desktop', async (t) => {
-  const { page } = await open(t, { width: 320, height: 740 });
-  const stylesheet = page.waitForResponse((response) => response.url().endsWith('/site/style.css'));
-  await page.goto(`${origin}/site/index.html`);
-  assert.equal((await stylesheet).status(), 200);
-  for (const width of [320, 1280]) {
+test('production website shows the brand and navigates on mobile and desktop', {
+  skip: !website && 'Set SNAPDROP_WEB_URL to a running Next.js site',
+}, async (t) => {
+  const { page } = await open(t);
+  for (const width of [320, 980, 981, 1280]) {
     await page.setViewportSize({ width, height: 740 });
+    await page.goto(website);
+    await page.locator('.hero h1').waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-    await page.getByRole('link', { name: /Get SnapDrop/ }).click();
-    assert.equal(new URL(page.url()).hash, '#install');
-    await page.getByRole('heading', { name: 'Load it in Chrome.' }).waitFor();
-    await page.getByRole('link', { name: 'Roadmap' }).click();
-    assert.equal(new URL(page.url()).hash, '#next');
-    await page.getByText('Planned for the next releases').waitFor();
+    assert.equal(await page.locator('header img.brand-mark').evaluate((image) => image.complete && image.naturalWidth > 0), true);
+    const footer = page.getByRole('contentinfo');
+    await footer.getByText(/Made with love and passion by Anupam/).waitFor();
+    assert.equal(await footer.locator('a[href="/llms.txt"], a[href="/sitemap.xml"]').count(), 0);
+    await page.locator('.hero').getByRole('link', { name: /Get SnapDrop/ }).click();
+    await page.waitForURL('**/install');
+    if (width <= 980) await page.getByRole('button', { name: /Menu/ }).click();
+    await page.getByRole('navigation', { name: width <= 980 ? 'Mobile navigation' : 'Primary', exact: true })
+      .getByRole('link', { name: 'Roadmap' }).click();
+    await page.waitForURL('**/roadmap');
   }
-  assert.match(await page.getByRole('link', { name: /Privacy policy/ }).getAttribute('href'), /PRIVACY\.md$/);
 });

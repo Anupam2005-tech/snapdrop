@@ -174,6 +174,16 @@ Open **Write a bug report** from the popup to turn typed notes into an editable 
 
 The local gateway is for development. Public access needs a hosted HTTPS gateway with user authentication and durable quotas. Gemini output is an editable draft. Review it for accuracy before sharing.
 
+### Browser compatibility without a paid backend
+
+Desktop Google Chrome is the current target. Brave, Opera, and Edge can load many Chromium extensions, but SnapDrop depends on Chrome account integration for `chrome.identity.getAuthToken()`. Loading successfully is only the first check. Verify screenshot capture, Google sign-in, Drive upload, sharing permissions, clipboard and shortcuts in each browser.
+
+1. Start with a local download mode. The capture and conversion flow can work without Drive sign-in or Gemini. Use the same capture and UI code on Chromium browsers. Add a browser adapter for clipboard, permissions and capture availability where the APIs differ.
+2. Port Firefox separately with a Firefox manifest, background scripts in place of Chrome's extension service worker, and a normal extension document for clipboard work in place of `chrome.offscreen`. Test locally with Mozilla's `web-ext run` or Firefox's temporary add-on loader. Release Firefox builds need Mozilla signing, including builds distributed outside AMO. See the [MDN manifest reference](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/background) and [extension signing guide](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
+3. To share Drive sign-in across browsers, prototype `identity.launchWebAuthFlow()` with a Google-supported OAuth client and a verified HTTPS callback. Check Google’s redirect and verification rules for each store build before relying on this approach. If using a web application OAuth client, exchange codes on the server and keep its client secret there. Review Google’s verification requirements for Drive metadata access, or redesign folder selection around narrower access. Local download is the path that avoids hosting and OAuth verification entirely.
+
+Local development and manual browser testing can be done for free. Official store publishing, verified OAuth, and hosted services have separate terms and limits. Check the current requirements before promising free distribution or Drive support in every browser.
+
 ## Automated testing
 
 From the repository root, run the Node 22+ tests for the capture worker and Gemini gateway:
@@ -190,7 +200,13 @@ SNAPDROP_CHROMIUM_PATH=/usr/bin/chromium node --test tests/*.test.mjs
 
 If Playwright is missing, run `npm install --no-save --package-lock=false playwright` from the repository root. Set `SNAPDROP_CHROMIUM_PATH` to your Chromium binary. If you install the bundled browser with `npx playwright install chromium`, omit that variable.
 
-The browser suite drives the real popup, report editor and landing page in headless Chromium using mock extension APIs. Worker tests exercise the capture and clipboard message handlers with mock Chrome and Drive responses. Gateway tests start the actual HTTP server with a fake Gemini provider on an available local port. All suites run without API keys or a Google account.
+The browser suite drives the real popup and report editor in headless Chromium using mock extension APIs. Worker tests exercise the capture and clipboard message handlers with mock Chrome and Drive responses. Gateway tests start the actual HTTP server with a fake Gemini provider on an available local port. All suites run without API keys or a Google account.
+
+### Website
+
+The Next.js site is in `web/`. Run `npm ci` and `npm run dev` from that directory. Set `NEXT_PUBLIC_SITE_URL` to the verified production domain before building so canonical URLs, social links and the sitemap match the deployment. For production checks, run `npm run build`, `npm start`, then `node scripts/verify-live.mjs`. Set `SNAPDROP_WEB_URL=http://127.0.0.1:3000` when running the browser suite from the repo root to include production site navigation and logo checks.
+
+The sitemap stays discoverable in `robots.txt` and the optional `llms.txt` is available by direct URL. Search engines and answer engines decide which pages to crawl and cite. The site describes current capabilities directly and labels roadmap items separately.
 
 ---
 

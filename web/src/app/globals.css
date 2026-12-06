@@ -6,6 +6,8 @@
   --purple: #5c35ad;
   --focus: #5533bc;
   --white: #ffffff;
+  --font-dm-sans: "DM Sans";
+  --font-archivo-black: "Archivo Black";
   --container: min(92%, 72rem);
 }
 
@@ -214,13 +216,15 @@ pre code {
 .wordmark {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.55rem;
   text-decoration: none;
   font-size: 1.45rem;
   letter-spacing: -0.06em;
   font-weight: 900;
   white-space: nowrap;
 }
+
+.brand-mark { display: block; flex: none; }
 
 .nav-desktop {
   display: flex;
@@ -337,7 +341,7 @@ main {
 /* Hero (faithful to site/index.html) */
 .hero {
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   align-items: center;
   gap: 6%;
   padding: clamp(2.75rem, 7vw, 6.25rem) 0;
@@ -352,12 +356,12 @@ main {
 .hero-figure {
   position: relative;
   margin: 0;
-  padding: 2rem 1rem;
+  padding: 0.8rem 1rem 2rem;
 }
 
 .window {
   background: var(--white);
-  transform: rotate(3deg);
+  transform: rotate(2deg);
 }
 
 .chrome {
@@ -370,30 +374,36 @@ main {
 }
 
 .poster {
-  position: relative;
-  overflow: hidden;
   background: var(--lilac);
-  padding: 1.75rem;
-  font-size: clamp(3.6rem, 6.5vw, 6.8rem);
+  padding: clamp(0.8rem, 3vw, 1.4rem);
 }
 
-.poster i {
-  position: absolute;
-  top: -10%;
-  right: -9%;
-  width: 58%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: repeating-linear-gradient(
-    135deg,
-    var(--ink) 0 2px,
-    transparent 2px 9px
-  );
+.preview-brand { display: inline-flex; align-items: center; gap: 0.4rem; }
+
+.preview-art {
+  display: grid;
+  place-items: center;
+  min-height: clamp(8.5rem, 22vw, 15rem);
+  border: 2px solid var(--ink);
+  background: radial-gradient(#79649b 1px, transparent 1.5px) 0 0 / 14px 14px, #eee5ff;
 }
 
-.poster strong {
-  position: relative;
+.preview-art img { width: clamp(5rem, 14vw, 10rem); height: auto; transform: rotate(-8deg); }
+
+.preview-result {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+  padding: 0.65rem;
+  border: 2px solid var(--ink);
+  background: var(--white);
+  font: 700 0.95rem/1.35 var(--font-dm-sans), Arial, sans-serif;
 }
+
+.preview-result span { background: var(--lime); padding: 0.15rem 0.5rem; }
 
 .hero-figcaption {
   position: absolute;
@@ -639,6 +649,9 @@ table.brutal-table {
   font-weight: 700;
 }
 
+.footer-credit { margin: 0; font-weight: 500; }
+.footer-credit strong { color: var(--purple); }
+
 .meta-pill {
   display: inline-block;
   padding: 0.2rem 0.6rem;
@@ -658,7 +671,7 @@ table.brutal-table {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 980px) {
   .nav-desktop {
     display: none;
   }

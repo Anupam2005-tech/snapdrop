@@ -43,8 +43,9 @@ export default function PrivacyPage() {
             <p>
               Captured images are processed locally in Chrome and uploaded
               directly to your Google Drive account. SnapDrop only writes to{' '}
-              <code>snapdrop/</code> or folders you specify and cannot read,
-              modify, or delete unrelated files.
+              <code>snapdrop/</code> or folders you specify. SnapDrop uses a
+              read-only metadata scope to find folders and check destination
+              access. That scope does not grant access to file contents.
             </p>
           </article>
 
@@ -80,7 +81,7 @@ export default function PrivacyPage() {
               </tr>
               <tr>
                 <td><code>tabs</code></td>
-                <td>Identify the active tab for area capture overlays.</td>
+                <td>Identify the active browser tab.</td>
               </tr>
               <tr>
                 <td><code>identity</code></td>
@@ -100,11 +101,11 @@ export default function PrivacyPage() {
               </tr>
               <tr>
                 <td><code>offscreen</code></td>
-                <td>Run format conversion (WebP/PNG/JPEG) locally without UI clutter.</td>
+                <td>Copy Drive links after background captures.</td>
               </tr>
               <tr>
                 <td><code>desktopCapture</code></td>
-                <td>Support full-screen/monitor capture via <code>getDisplayMedia</code>.</td>
+                <td>Reserved for experimental capture code. The current popup captures the visible tab.</td>
               </tr>
               <tr>
                 <td><code>https://www.googleapis.com/*</code></td>

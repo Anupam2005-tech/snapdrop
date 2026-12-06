@@ -20,18 +20,16 @@ export default function HomePage() {
 
   return (
     <>
-      {/* Exact Hero preserved from site/index.html */}
       <section className="hero" aria-labelledby="hero-heading">
         <div className="hero-copy">
-          <span className="eyebrow">Chrome Extension · Manifest V3</span>
           <h1 id="hero-heading">
             Catch it.
             <br />
             <em>Drop it.</em>
           </h1>
           <p>
-            Turn the tab in front of you into a screenshot in your Google Drive.
-            Your shareable link lands on the clipboard.
+            Capture a Chrome tab, save it to Google Drive, and paste the link
+            wherever you need it. Your screenshots are private by default.
           </p>
           <div className="button-row">
             <Link className="button" href="/install">
@@ -48,9 +46,8 @@ export default function HomePage() {
       {/* AEO Direct-Answer Summary */}
       <section className="section-block section-divider" aria-labelledby="tldr-heading">
         <div className="callout-box tone-lime">
-          <span className="card-badge">TL;DR · WHAT IS SNAPDROP?</span>
-          <h2 id="tldr-heading" style={{ marginTop: '0.4rem' }}>
-            One shortcut from browser tab to Drive link.
+          <h2 id="tldr-heading">
+            What is SnapDrop?
           </h2>
           <p className="section-lead">
             SnapDrop captures the active Chrome tab locally in WebP, PNG, or
@@ -159,7 +156,7 @@ export default function HomePage() {
 
       {/* AEO FAQ Section */}
       <section className="section-block section-divider" aria-label="Frequently asked questions">
-        <FaqSection items={FAQ_ITEMS.slice(0, 5)} />
+        <FaqSection items={FAQ_ITEMS.slice(0, 6)} includeSchema={false} />
         <div className="button-row">
           <Link href="/faq" className="button-secondary">
             View all questions &amp; troubleshooting →

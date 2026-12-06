@@ -1,8 +1,8 @@
 # SnapDrop
 
-A Manifest V3 Chrome extension that captures a screenshot of your active browser tab, converts it to your chosen image format, uploads it directly to your Google Drive (creating nested folders automatically), sets link sharing to *"Anyone with the link can view"*, and copies the shareable Google Drive URL straight to your clipboard.
+A Manifest V3 Chrome extension that captures a screenshot of your active browser tab, converts it to your chosen image format, uploads it directly to your Google Drive (creating nested folders automatically), and copies the Drive URL. Captures are private by default. You can enable link sharing for an individual capture.
 
-> **Privacy first:** SnapDrop has no backend server. All image processing happens locally in your browser, and screenshots upload directly from Chrome to your own Google Drive via OAuth 2.0. See [screenshare-ext/store/PRIVACY.md](screenshare-ext/store/PRIVACY.md) for details.
+Screenshot processing runs in the browser and uploads go directly to your Drive via OAuth 2.0. The optional Gemini report prototype sends the notes you select through a local developer gateway. See [the privacy policy](screenshare-ext/store/PRIVACY.md).
 
 ---
 
@@ -11,9 +11,9 @@ A Manifest V3 Chrome extension that captures a screenshot of your active browser
 - **Instant Tab Capture**: Capture the visible viewport of the active tab from the popup or via keyboard shortcut.
 - **Google Drive Auto-Upload & Folder Creation**: Defaults to `snapdrop/photos`, supports nested paths (e.g. `Work/Screenshots/2026`), and auto-creates missing folders.
 - **Folder Autocomplete**: Suggests existing folders from your Google Drive as you type.
-- **Format Selection**: Supports WebP (default), PNG, and JPEG (with PNG/JPEG/WebP conversion via `OffscreenCanvas`; other listed options fall back to PNG).
-- **Automatic Public Link & Clipboard Copy**: Sets Drive file permissions to public read-only (`anyone` / `reader`) and copies the `webViewLink` to your clipboard.
-- **Local Capture History**: Stores the last 10 captures locally in `chrome.storage.local` with thumbnails and one-click link re-copy.
+- **Format selection.** Supports WebP (default), PNG and JPEG.
+- **Drive access.** The shortcut saves privately. In the popup, select “Let anyone with the link view this capture” to grant read access by link for that upload.
+- **Local capture history.** Search the last 10 captures by filename, folder or date and copy their links again.
 - **Synced Settings**: Saves your default folder and format in `chrome.storage.sync`.
 
 ---
@@ -161,7 +161,36 @@ Follow the instructions for your operating system below. **Always select the `sc
 2. Click **Connect Google Drive** and approve the requested Drive permissions in the Google account picker.
 3. Choose a destination folder (default: `snapdrop/photos`) and image format (default: `WebP`).
 4. Click **Capture Screenshot** (or press `Enter` inside the popup, or use the global shortcut `Ctrl+Shift+S` / `Cmd+Shift+S`).
-5. SnapDrop captures the active tab, uploads it to Google Drive, enables public link sharing, and copies the link to your clipboard.
+5. SnapDrop captures the active tab, uploads it to Drive, and copies the link. For private captures, pick a folder without other viewers because files can inherit folder access. Use the popup’s sharing checkbox when you want a link anyone can open.
+
+### Optional Gemini report prototype
+
+Open **Write a bug report** from the popup to turn typed notes into an editable Markdown template. To test generation with Gemini, run the developer gateway on the same machine as Chrome:
+
+1. Set `GEMINI_API_KEY` through your local secret manager or shell environment and set `GEMINI_MODEL` to a supported Gemini Pro model ID available to your API project. Check the model's pricing and quota before testing.
+2. Generate a local access token with `openssl rand -hex 24` and set it as `SNAPDROP_GATEWAY_TOKEN`. Keep the Gemini key and access token out of source control.
+3. Run `node server/gemini.mjs` with Node 22 or newer from the repository root. The service binds to `127.0.0.1:8787`. Set `SNAPDROP_REQUEST_LIMIT` to cap Gemini requests per server run (default 20).
+4. Enter notes, review them, expand **Draft with Gemini**, paste the local access token, and select **Generate draft**. Allow Chrome's connection request for the local gateway.
+
+The local gateway is for development. Public access needs a hosted HTTPS gateway with user authentication and durable quotas. Gemini output is an editable draft. Review it for accuracy before sharing.
+
+## Automated testing
+
+From the repository root, run the Node 22+ tests for the capture worker and Gemini gateway:
+
+```sh
+node --test tests/capture.test.mjs tests/gateway.test.mjs
+```
+
+Run the full suite with Playwright and Chromium available:
+
+```sh
+SNAPDROP_CHROMIUM_PATH=/usr/bin/chromium node --test tests/*.test.mjs
+```
+
+If Playwright is missing, run `npm install --no-save --package-lock=false playwright` from the repository root. Set `SNAPDROP_CHROMIUM_PATH` to your Chromium binary. If you install the bundled browser with `npx playwright install chromium`, omit that variable.
+
+The browser suite drives the real popup, report editor and landing page in headless Chromium using mock extension APIs. Worker tests exercise the capture and clipboard message handlers with mock Chrome and Drive responses. Gateway tests start the actual HTTP server with a fake Gemini provider on an available local port. All suites run without API keys or a Google account.
 
 ---
 

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SnapDrop",
   "version": "1.0.0",
-  "description": "Capture any tab as a screenshot \u2192 choose your format \u2192 auto-save to snapdrop/photos on Google Drive \u2192 get a public share link copied to your clipboard instantly.",
+  "description": "Capture, save to Google Drive with private access by default, and draft bug reports from your notes.",
   "permissions": [
     "activeTab",
     "tabs",
@@ -16,6 +16,9 @@
   ],
   "host_permissions": [
     "https://www.googleapis.com/*"
+  ],
+  "optional_host_permissions": [
+    "http://127.0.0.1/*"
   ],
   "oauth2": {
     "client_id": "1042446215359-15a4oe87d43st84gn9fvi2cheboppij6.apps.googleusercontent.com",

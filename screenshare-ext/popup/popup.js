@@ -20,7 +20,10 @@ function showToast(message, type = 'success') {
   const icon = type === 'success'
     ? '<svg class="toast-icon" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 8l3 3 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
     : '<svg class="toast-icon" width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M8 5v3M8 10.5v.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-  toast.innerHTML = `${icon}<span>${message}</span>`;
+  toast.innerHTML = icon;
+  const label = document.createElement('span');
+  label.textContent = message;
+  toast.append(label);
   container.appendChild(toast);
   setTimeout(() => {
     toast.classList.add('leaving');
@@ -56,10 +59,12 @@ async function getSettings() {
 
 async function loadSettings() {
   const settings = await getSettings();
+  const format = settings.defaultFormat === 'image/jpg' ? 'image/jpeg' : settings.defaultFormat;
+  const supportedFormat = ['image/png', 'image/jpeg', 'image/webp'].includes(format) ? format : 'image/png';
   $('#input-folder').value = settings.defaultFolder;
-  $('#select-format').value = settings.defaultFormat;
+  $('#select-format').value = supportedFormat;
   $('#setting-folder') && ($('#setting-folder').value = settings.defaultFolder);
-  $('#setting-format') && ($('#setting-format').value = settings.defaultFormat);
+  $('#setting-format').value = supportedFormat;
 }
 
 async function loadHistory() {
@@ -70,32 +75,44 @@ async function loadHistory() {
   }
 }
 
+function escapeHtml(value) {
+  const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  return String(value ?? '').replace(/[&<>"']/g, (character) => entities[character]);
+}
+
 function renderHistory() {
   const list = $('#history-list');
-  if (!state.history.length) {
+  const query = $('#history-search').value.trim().toLowerCase();
+  const captures = state.history.filter((capture) => {
+    const date = new Date(capture.timestamp);
+    const isoDate = Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
+    return [capture.fileName, capture.folder, date.toLocaleDateString(), isoDate]
+      .some((value) => String(value ?? '').toLowerCase().includes(query));
+  });
+  if (!captures.length) {
     list.innerHTML = `
       <div class="history-empty">
         <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="12" stroke="#d1d5db" stroke-width="2"/><path d="M16 10v6l4 2" stroke="#d1d5db" stroke-width="2" stroke-linecap="round"/></svg>
-        <span>No captures yet</span>
+        <span>${query ? 'No matching captures' : 'No captures yet'}</span>
       </div>`;
     return;
   }
-  list.innerHTML = state.history.map((c) => {
+  list.innerHTML = captures.map((c) => {
     const date = new Date(c.timestamp);
     const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const fmt = c.format.replace('image/', '').toUpperCase();
+    const fmt = (c.format || '').replace('image/', '').toUpperCase();
     return `
-      <div class="history-item" data-id="${c.id}">
-        <img class="history-thumb" src="${c.thumbDataUrl}" alt="thumbnail" loading="lazy">
+      <div class="history-item">
+        <img class="history-thumb" src="${escapeHtml(c.thumbDataUrl)}" alt="" loading="lazy">
         <div class="history-info">
-          <div class="history-filename">${c.fileName || 'Screenshot'}</div>
+          <div class="history-filename">${escapeHtml(c.fileName || 'Screenshot')}</div>
           <div class="history-meta">
-            <span>${timeStr}</span>
-            <span class="history-badge">${fmt}</span>
+            <span>${escapeHtml(date.toLocaleDateString())} ${escapeHtml(timeStr)}</span>
+            <span class="history-badge">${escapeHtml(fmt)}</span>
           </div>
         </div>
         <div class="history-actions">
-          <button class="btn-ghost-sm copy-history" data-link="${c.link}" title="Copy link">
+          <button class="btn-ghost-sm copy-history" data-link="${escapeHtml(c.link)}" title="Copy link">
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="4" width="8" height="9" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M4 4V2a1 1 0 011-1h6a1 1 0 011 1v7" stroke="currentColor" stroke-width="1.2"/></svg>
           </button>
         </div>
@@ -137,11 +154,18 @@ function hideProgress() {
   $('#progress-bar').classList.add('hidden');
 }
 
-function showResult(link) {
+let resultTimer;
+function showResult(capture) {
   const banner = $('#result-banner');
-  $('#result-link').textContent = link;
+  $('#result-link').textContent = capture.link;
+  $('#result-title').textContent = {
+    private: 'Saved privately',
+    anyone: 'Anyone with the link can view',
+    folder: 'Saved. Check access in Drive',
+  }[capture.audience] || 'Saved to Drive';
   banner.classList.remove('hidden');
-  setTimeout(() => {
+  clearTimeout(resultTimer);
+  resultTimer = setTimeout(() => {
     banner.classList.add('hidden');
   }, 8000);
 }
@@ -184,9 +208,13 @@ function resetCaptureButton() {
 async function startCapture() {
   const btn = $('#btn-capture');
   const banner = $('#result-banner');
+  if (btn.dataset.loading === 'true') return;
 
   const format = $('#select-format').value;
   const folder = $('#input-folder').value.trim() || 'snapdrop/photos';
+  const share = $('#share-anyone');
+  const audience = share.checked ? 'anyone' : 'private';
+  share.checked = false;
 
   btn.dataset.loading = 'true';
   btn.querySelector('.btn-content').classList.add('hidden');
@@ -199,15 +227,21 @@ async function startCapture() {
     // Standard screenshot mode
     const res = await chrome.runtime.sendMessage({
       type: 'CAPTURE_SCREENSHOT',
-      data: { mode: 'tab', format, folder },
+      data: { format, folder, audience },
     });
 
     removeProgressListener();
 
     if (res.success) {
-      try { await navigator.clipboard.writeText(res.capture.link); } catch {}
-      showResult(res.capture.link);
-      showToast('Link copied to clipboard!');
+      showResult(res.capture);
+      let copied = res.capture.copied;
+      if (!copied) {
+        try {
+          await navigator.clipboard.writeText(res.capture.link);
+          copied = true;
+        } catch {}
+      }
+      showToast(res.capture.warning || (copied ? 'Drive link copied.' : 'Saved to Drive. Use Copy link.'), res.capture.warning ? 'error' : 'success');
       loadHistory();
     } else {
       showToast(res.error || 'Capture failed', 'error');
@@ -240,9 +274,9 @@ $('#input-folder').addEventListener('input', () => {
     const res = await chrome.runtime.sendMessage({ type: 'LIST_FOLDERS', query });
     if (res.success && res.folders.length) {
       dropdown.innerHTML = res.folders.map((f) =>
-        `<div class="suggestion-item" data-name="${f.name}">
-          <span>${f.name}</span>
-          <span class="suggestion-path">/${f.name}</span>
+        `<div class="suggestion-item" data-name="${escapeHtml(f.name)}">
+          <span>${escapeHtml(f.name)}</span>
+          <span class="suggestion-path">/${escapeHtml(f.name)}</span>
         </div>`
       ).join('');
       dropdown.classList.remove('hidden');
@@ -339,18 +373,22 @@ $('#btn-settings').addEventListener('click', () => {
 
 $('#btn-back-main').addEventListener('click', () => showView('main'));
 $('#btn-back-main2').addEventListener('click', () => showView('main'));
+$('#history-search').addEventListener('input', renderHistory);
+for (const button of ['#btn-report-main', '#btn-report-onboarding']) {
+  $(button).addEventListener('click', () => chrome.tabs.create({ url: chrome.runtime.getURL('report/index.html') }));
+}
 
 // ---- Keyboard shortcut ----
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     const main = $('#view-main');
     if (main.classList.contains('hidden')) {
-      showView('main');
+      showView(state.authenticated ? 'main' : 'onboarding');
     }
   }
   if (e.key === 'Enter' && !$('#view-main').classList.contains('hidden')) {
     const active = document.activeElement;
-    if (active && (active.tagName === 'INPUT' || active.tagName === 'SELECT')) return;
+    if (active !== document.body) return;
     startCapture();
   }
 });

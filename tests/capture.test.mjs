@@ -1,0 +1,166 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
+
+const workerSource = readFileSync(new URL('../screenshare-ext/background.js', import.meta.url), 'utf8');
+const offscreenSource = readFileSync(new URL('../screenshare-ext/offscreen.js', import.meta.url), 'utf8');
+const screenshot = 'data:image/png;base64,aW1hZ2U=';
+const link = 'https://drive.google.com/open?id=test-file';
+
+function captureFixture(options = {}) {
+  const calls = { captures: 0, clipboard: [], uploads: [], writes: [], notifications: [], removedTokens: [], thumbnails: [] };
+  let history = options.history ?? [];
+  let token = 'first';
+  let captureMessage;
+  let command;
+  let offscreenMessage;
+  let clipboardField;
+
+  runInNewContext(offscreenSource, {
+    chrome: { runtime: { onMessage: { addListener: (fn) => { offscreenMessage = fn; } } } },
+    document: {
+      createElement() {
+        clipboardField = { select() {}, remove() {} };
+        return clipboardField;
+      },
+      body: { appendChild() {} },
+      execCommand(action) {
+        assert.equal(action, 'copy');
+        if (options.clipboardFails) return false;
+        calls.clipboard.push(clipboardField.value);
+        return true;
+      },
+    },
+  });
+  runInNewContext(workerSource, {
+    Blob, URLSearchParams, crypto, btoa,
+    createImageBitmap: async () => ({ width: 1600, height: 900, close() {} }),
+    OffscreenCanvas: class {
+      constructor(width, height) { calls.thumbnails.push({ width, height }); }
+      getContext() { return { drawImage() {} }; }
+      convertToBlob({ type }) { return new Blob(['image'], { type }); }
+    },
+    fetch: async (url, request = {}) => {
+      if (url === screenshot) return fetch(screenshot);
+      const { pathname, searchParams } = new URL(url);
+      if (pathname === '/drive/v3/files') {
+        if (options.expiredAuth && request.headers.Authorization === 'Bearer first') {
+          return new Response(null, { status: 401 });
+        }
+        return Response.json({ files: [{ id: 'folder' }] });
+      }
+      if (pathname === '/drive/v3/files/folder/permissions') {
+        if (options.unverifiableFolder) return Response.json({ permissions: [] });
+        if (searchParams.get('pageToken') === 'next') return Response.json({ permissions: [{ role: 'reader' }] });
+        return Response.json({
+          permissions: [{ role: 'owner' }],
+          nextPageToken: options.sharedFolder ? 'next' : undefined,
+        });
+      }
+      if (pathname === '/upload/drive/v3/files') {
+        calls.uploads.push({ type: request.headers['Content-Type'], body: await request.body.text() });
+        return Response.json({ id: 'test-file', name: 'capture.png' });
+      }
+      if (pathname === '/drive/v3/files/test-file/permissions') {
+        calls.writes.push(JSON.parse(request.body));
+        return options.sharingDenied
+          ? Response.json({ error: { message: 'Sharing disabled' } }, { status: 403 })
+          : Response.json({});
+      }
+      throw new Error(`Unexpected request: ${pathname}`);
+    },
+    chrome: {
+      tabs: { captureVisibleTab: async () => { calls.captures++; return screenshot; } },
+      identity: {
+        getAuthToken: (_settings, callback) => callback(token),
+        removeCachedAuthToken: ({ token: expired }, callback) => {
+          calls.removedTokens.push(expired);
+          token = 'refreshed';
+          callback();
+        },
+      },
+      offscreen: { Reason: {}, createDocument: async () => {} },
+      runtime: {
+        onMessage: { addListener: (fn) => { captureMessage = fn; } },
+        sendMessage: async (msg) => {
+          if (msg.target === 'offscreen') return new Promise((resolve) => offscreenMessage(msg, {}, resolve));
+        },
+      },
+      storage: {
+        local: {
+          get: async () => ({ captures: [...history] }),
+          set: async ({ captures }) => { history = captures; },
+        },
+        sync: { get: async (defaults) => defaults },
+      },
+      commands: { onCommand: { addListener: (fn) => { command = fn; } } },
+      notifications: { create: (notification) => calls.notifications.push(notification) },
+    },
+  });
+  return {
+    calls,
+    history: () => history,
+    shortcut: () => command('capture'),
+    capture: (data = {}) => new Promise((resolve) => captureMessage({ type: 'CAPTURE_SCREENSHOT', data }, {}, resolve)),
+  };
+}
+
+test('capture is private by default, refreshes expired auth and saves a bounded thumbnail', async () => {
+  const previous = { id: 'legacy', fileName: 'old.png' };
+  const fixture = captureFixture({ expiredAuth: true, history: [previous] });
+  const { success, capture } = await fixture.capture({ format: 'image/avif' });
+  assert.equal(success, true);
+  assert.equal(capture.audience, 'private');
+  assert.equal(capture.format, 'image/png');
+  assert.equal(capture.link, link);
+  assert.equal(capture.copied, true);
+  assert.deepEqual(fixture.calls.clipboard, [link]);
+  assert.deepEqual(fixture.calls.removedTokens, ['first']);
+  assert.deepEqual(fixture.calls.thumbnails, [{ width: 240, height: 135 }]);
+  assert.match(fixture.calls.uploads[0].type, /^multipart\/related; boundary=/);
+  assert.match(fixture.calls.uploads[0].body, /\.png","parents":\["folder"\]/);
+  assert.equal(fixture.calls.writes.length, 0);
+  assert.equal(fixture.history()[1], previous);
+});
+
+test('private uploads stop if a later permissions page is shared or access cannot be verified', async () => {
+  for (const options of [{ sharedFolder: true }, { unverifiableFolder: true }]) {
+    const fixture = captureFixture(options);
+    const result = await fixture.capture({ format: 'image/png' });
+    assert.equal(result.success, false);
+    assert.match(result.error, /folder is shared|verify that this Drive folder is private/);
+    assert.equal(fixture.calls.uploads.length, 0);
+    assert.equal(fixture.calls.writes.length, 0);
+  }
+});
+
+test('link sharing is explicit, read only, and does not affect subsequent shortcut captures', async () => {
+  const fixture = captureFixture();
+  const { capture } = await fixture.capture({ audience: 'anyone' });
+  assert.equal(capture.audience, 'anyone');
+  await fixture.shortcut();
+  assert.equal(fixture.history()[0].audience, 'private');
+  assert.deepEqual(fixture.calls.writes, [{ role: 'reader', type: 'anyone', allowFileDiscovery: false }]);
+  assert.match(fixture.calls.notifications[0].message, /Private Drive link copied/);
+});
+
+test('sharing or clipboard failure leaves the uploaded screenshot recoverable from history', async () => {
+  const fixture = captureFixture({ sharingDenied: true, clipboardFails: true });
+  const result = await fixture.capture({ audience: 'anyone' });
+  assert.equal(result.success, true);
+  assert.equal(result.capture.copied, false);
+  assert.match(result.capture.warning, /sharing could not be confirmed/);
+  assert.equal(fixture.history()[0].link, link);
+  assert.equal(fixture.calls.uploads.length, 1);
+});
+
+test('overlapping capture requests do not start a second upload', async () => {
+  const fixture = captureFixture();
+  const [first, second] = await Promise.all([fixture.capture(), fixture.capture()]);
+  assert.equal(first.success, true);
+  assert.equal(second.success, false);
+  assert.match(second.error, /already in progress/);
+  assert.equal(fixture.calls.captures, 1);
+  assert.equal(fixture.calls.uploads.length, 1);
+});

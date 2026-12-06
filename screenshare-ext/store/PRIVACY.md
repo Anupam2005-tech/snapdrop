@@ -8,7 +8,7 @@ SnapDrop is a Chrome extension that captures screenshots and uploads them direct
 
 ## Data Collection
 
-SnapDrop **does not collect, store, or transmit** any personal data to external servers. All operations occur locally within your browser and through Google's official APIs.
+SnapDrop processes screenshots in Chrome and sends them to Google Drive when you capture. The optional Gemini prototype sends typed notes to Google when you request a generated report.
 
 ### What We Access
 
@@ -16,7 +16,7 @@ SnapDrop **does not collect, store, or transmit** any personal data to external 
 - **Google Drive**: The extension requires permission to create files and folders in your Google Drive. It only writes to the `snapdrop/` folder or folders you specify. It cannot read, modify, or delete other files.
 - **Active Tab**: Used only to capture the visible portion of the current tab when you initiate a screenshot.
 - **Notifications**: Used to notify you when uploads are complete.
-- **Clipboard**: Used to copy public share links for your convenience.
+- **Clipboard**. Copies Drive links or report drafts when requested.
 
 ## Data Storage
 
@@ -26,16 +26,15 @@ SnapDrop **does not collect, store, or transmit** any personal data to external 
 
 ## Third-Party Services
 
-The only third-party service used is **Google Drive API**, which operates under Google's privacy policy. The extension sends:
-- Screenshot images you explicitly choose to upload
-- Folder creation and listing requests
-- Permission update requests (to make files publicly accessible when you capture)
+SnapDrop sends screenshot files and folder and permission requests to Google Drive. Link sharing is optional for each capture. Check the destination folder's access when saving private files.
+
+The local developer gateway sends your typed notes to the Gemini API only when you choose **Generate draft**. This workflow submits the text you enter in the notes field. Google handles that data under the [Gemini API terms](https://ai.google.dev/gemini-api/terms).
 
 ## Data Retention
 
 - **Uploaded images**: Remain in your Google Drive until you manually delete them.
 - **Local history**: Stores the last 10 captures. You can clear this at any time via Chrome's extension data management.
-- **No server-side retention**: There is no SnapDrop backend server.
+- **Reports**. Notes and drafts stay in the open report page unless you copy them or send notes for Gemini generation. The local gateway does not write requests or drafts to disk.
 
 ## Your Control
 

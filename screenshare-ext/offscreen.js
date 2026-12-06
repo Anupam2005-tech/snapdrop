@@ -122,18 +122,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     case 'COPY_TEXT':
       try {
         copyToClipboard(message.text);
-        chrome.runtime.sendMessage({
-          source: 'offscreen',
-          id: message.id,
-          result: true,
-        });
+        sendResponse({ success: true });
       } catch (error) {
-        chrome.runtime.sendMessage({
-          source: 'offscreen',
-          id: message.id,
-          error: error.message,
-        });
+        sendResponse({ success: false, error: error.message });
       }
-      return true;
+      return;
   }
 });

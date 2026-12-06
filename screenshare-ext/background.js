@@ -5,6 +5,10 @@ const DRIVE_API = 'https://www.googleapis.com/drive/v3';
 // Chrome allows only ONE offscreen doc at a time. We create it once with all
 // required reasons and reuse it. Only close it when explicitly needed.
 let _offscreenReady = false;
+const DEFAULT_FOLDER = 'snapdrop/photos';
+const DEFAULT_FORMAT = 'image/webp';
+const SUPPORTED_FORMATS = ['image/png', 'image/jpeg', 'image/webp'];
+let captureInProgress = false;
 
 async function ensureOffscreen() {
   if (_offscreenReady) return;
@@ -29,25 +33,6 @@ async function ensureOffscreen() {
   }
 }
 
-async function offscreenCall(action, data) {
-  await ensureOffscreen();
-  return new Promise((resolve, reject) => {
-    const handler = (msg) => {
-      if (msg.source !== 'offscreen' || msg.id !== data.id) return;
-      chrome.runtime.onMessage.removeListener(handler);
-      clearTimeout(timer);
-      if (msg.error) reject(new Error(msg.error));
-      else resolve(msg.result);
-    };
-    chrome.runtime.onMessage.addListener(handler);
-    chrome.runtime.sendMessage({ target: 'offscreen', action, ...data });
-    const timer = setTimeout(() => {
-      chrome.runtime.onMessage.removeListener(handler);
-      reject(new Error(`Offscreen action "${action}" timed out`));
-    }, 60000);
-  });
-}
-
 // ── Auth ──────────────────────────────────────────────────────────────────────
 async function getAuthToken(interactive = true) {
   return new Promise((resolve, reject) => {
@@ -64,9 +49,9 @@ async function getAuthToken(interactive = true) {
 
 
 // ── Drive API ─────────────────────────────────────────────────────────────────
-async function driveFetch(path, options = {}) {
+async function driveFetch(path, options = {}, base = DRIVE_API) {
   let token = await getAuthToken(false);
-  const url = `${DRIVE_API}${path}`;
+  const url = `${base}${path}`;
   const headers = { 'Authorization': `Bearer ${token}`, ...options.headers };
   let response = await fetch(url, { ...options, headers });
   
@@ -84,8 +69,12 @@ async function driveFetch(path, options = {}) {
   return response.json();
 }
 
+function escapeDriveQuery(value) {
+  return value.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
 async function findFolderByName(name, parentId = null) {
-  let query = `mimeType='application/vnd.google-apps.folder' and name='${name.replace(/'/g, "\\'")}' and trashed=false`;
+  let query = `mimeType='application/vnd.google-apps.folder' and name='${escapeDriveQuery(name)}' and trashed=false`;
   if (parentId) query += ` and '${parentId}' in parents`;
   const data = await driveFetch(`/files?q=${encodeURIComponent(query)}&fields=files(id,name)`, { method: 'GET' });
   return data.files?.[0] || null;
@@ -116,48 +105,51 @@ async function findOrCreateFolderPath(folderPath) {
 
 async function listFolders(query = '') {
   let q = `mimeType='application/vnd.google-apps.folder' and trashed=false`;
-  if (query) q += ` and name contains '${query.replace(/'/g, "\\'")}'`;
+  if (query) q += ` and name contains '${escapeDriveQuery(query)}'`;
   const data = await driveFetch(`/files?q=${encodeURIComponent(q)}&fields=files(id,name,parents)&pageSize=20&orderBy=name`, { method: 'GET' });
   return data.files || [];
 }
 
-async function uploadFile(blob, fileName, folderPath) {
-  const folderId = await findOrCreateFolderPath(folderPath);
-  let token = await getAuthToken(false);
+async function requirePrivateFolder(folderId) {
+  let pageToken;
+  let hasOwner = false;
+  do {
+    const params = new URLSearchParams({ fields: 'nextPageToken,permissions(role)', pageSize: '100' });
+    if (pageToken) params.set('pageToken', pageToken);
+    const page = await driveFetch(`/files/${encodeURIComponent(folderId)}/permissions?${params}`);
+    for (const permission of page.permissions || []) {
+      if (permission.role !== 'owner') {
+        throw new Error('This Drive folder is shared. Choose a private folder or explicitly enable link sharing.');
+      }
+      hasOwner = true;
+    }
+    pageToken = page.nextPageToken;
+  } while (pageToken);
+  if (!hasOwner) throw new Error('Could not verify that this Drive folder is private.');
+}
+
+async function uploadFile(blob, fileName, folderId) {
   const metadata = { name: fileName, parents: [folderId] };
-  const form = new FormData();
-  form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
-  form.append('file', blob, fileName);
-  
-  const uploadUrl = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink,mimeType';
-  let response = await fetch(uploadUrl, {
+  const boundary = crypto.randomUUID();
+  const body = new Blob([
+    `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n`,
+    JSON.stringify(metadata),
+    `\r\n--${boundary}\r\nContent-Type: ${blob.type}\r\n\r\n`,
+    blob,
+    `\r\n--${boundary}--\r\n`,
+  ]);
+  return driveFetch('/files?uploadType=multipart&fields=id,name,webViewLink', {
     method: 'POST',
-    headers: { 'Authorization': `Bearer ${token}` },
-    body: form,
-  });
-  
-  if (response.status === 401) {
-    await new Promise(r => chrome.identity.removeCachedAuthToken({ token }, r));
-    token = await getAuthToken(false);
-    response = await fetch(uploadUrl, {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${token}` },
-      body: form,
-    });
-  }
-  
-  if (!response.ok) {
-    const err = await response.json().catch(() => ({}));
-    throw new Error(err.error?.message || `Upload failed: ${response.status}`);
-  }
-  return response.json();
+    headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+    body,
+  }, 'https://www.googleapis.com/upload/drive/v3');
 }
 
 async function makePublic(fileId) {
   return driveFetch(`/files/${fileId}/permissions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ role: 'reader', type: 'anyone' }),
+    body: JSON.stringify({ role: 'reader', type: 'anyone', allowFileDiscovery: false }),
   });
 }
 
@@ -175,17 +167,20 @@ function getDefaultFileName(format) {
   return `SnapDrop_${ts}.${format.replace('image/', '')}`;
 }
 
-async function convertFormat(blob, format, quality = 0.92) {
-  if (blob.type === format) return blob;
+async function convertFormat(blob, format, quality = 0.92, maxEdge = Infinity) {
+  if (blob.type === format && maxEdge === Infinity) return blob;
   const bitmap = await createImageBitmap(blob);
-  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-  const ctx = canvas.getContext('2d');
-  ctx.drawImage(bitmap, 0, 0);
-  const SUPPORTED = ['image/png', 'image/jpeg', 'image/webp'];
-  const blobFormat = SUPPORTED.includes(format) ? format : 'image/png';
-  const out = await canvas.convertToBlob({ type: blobFormat, quality });
-  bitmap.close();
-  return out;
+  try {
+    const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+    const canvas = new OffscreenCanvas(
+      Math.max(1, Math.round(bitmap.width * scale)),
+      Math.max(1, Math.round(bitmap.height * scale)),
+    );
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return await canvas.convertToBlob({ type: format, quality });
+  } finally {
+    bitmap.close();
+  }
 }
 
 async function captureVisibleTab() {
@@ -195,19 +190,20 @@ async function captureVisibleTab() {
 }
 
 async function blobToDataUrl(blob) {
-  const reader = new FileReader();
-  return new Promise((resolve) => {
-    reader.onload = () => resolve(reader.result);
-    reader.readAsDataURL(blob);
-  });
+  // Thumbnails are bounded before encoding. FileReader is unavailable in a service worker.
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return `data:${blob.type};base64,${btoa(binary)}`;
 }
 
 // ── Offscreen operations (all share the single document) ──────────────────────
 
 
 async function copyToClipboard(text) {
-  const id = Date.now().toString(36) + Math.random().toString(36).slice(2);
-  return offscreenCall('COPY_TEXT', { id, text });
+  await ensureOffscreen();
+  const response = await chrome.runtime.sendMessage({ target: 'offscreen', action: 'COPY_TEXT', text });
+  if (!response?.success) throw new Error(response?.error || 'Clipboard copy failed.');
 }
 
 // ── Capture pipeline ──────────────────────────────────────────────────────────
@@ -221,53 +217,63 @@ async function saveCaptureToHistory(capture) {
     timestamp: Date.now(),
     folder: capture.folder,
     fileName: capture.fileName,
+    audience: capture.audience,
   });
   if (captures.length > 10) captures.length = 10;
   await chrome.storage.local.set({ captures });
 }
 
-async function uploadAndShare(blob, format, folder) {
-  const fileName = getDefaultFileName(format);
+async function handleCapture({ format, folder = DEFAULT_FOLDER, audience = 'private' }) {
+  if (captureInProgress) throw new Error('A capture is already in progress.');
+  captureInProgress = true;
   const emit = (step) => chrome.runtime.sendMessage({ type: 'CAPTURE_PROGRESS', step }).catch(() => {});
+  try {
+    emit('capturing');
+    const screenshot = await captureVisibleTab();
+    emit('converting');
+    const requestedFormat = format === 'image/jpg' ? 'image/jpeg' : format;
+    const blob = await convertFormat(screenshot, SUPPORTED_FORMATS.includes(requestedFormat)
+      ? requestedFormat : 'image/png');
+    const thumbDataUrl = await blobToDataUrl(await convertFormat(blob, 'image/jpeg', 0.65, 240));
+    const folderId = await findOrCreateFolderPath(folder);
+    const wantsLinkSharing = audience === 'anyone';
+    if (!wantsLinkSharing) await requirePrivateFolder(folderId);
 
-  emit('converting');
-  if (blob.type !== format) {
-    blob = await convertFormat(blob, format);
+    emit('uploading');
+    const file = await uploadFile(blob, getDefaultFileName(blob.type), folderId);
+    const capture = {
+      id: file.id,
+      thumbDataUrl,
+      link: file.webViewLink || `https://drive.google.com/open?id=${encodeURIComponent(file.id)}`,
+      format: blob.type,
+      folder,
+      fileName: file.name,
+      audience: wantsLinkSharing ? 'folder' : 'private',
+    };
+    const warnings = [];
+    if (wantsLinkSharing) {
+      emit('sharing');
+      try {
+        await makePublic(file.id);
+        capture.audience = 'anyone';
+      } catch {
+        warnings.push('Uploaded. Link sharing could not be confirmed. Check access on the existing file in Drive.');
+      }
+    }
+    try {
+      await saveCaptureToHistory(capture);
+    } catch {
+      warnings.push('Uploaded. Local history could not be saved.');
+    }
+    let copied = false;
+    try {
+      await copyToClipboard(capture.link);
+      copied = true;
+    } catch {}
+    return { ...capture, copied, warning: warnings.join(' ') };
+  } finally {
+    captureInProgress = false;
   }
-
-  const thumbBlob = await convertFormat(blob, 'image/jpeg', 0.4);
-  const thumbDataUrl = await blobToDataUrl(thumbBlob);
-
-  emit('uploading');
-  const file = await uploadFile(blob, fileName, folder || 'snapdrop/photos');
-
-  emit('sharing');
-  await makePublic(file.id);
-
-  const captureId = Date.now().toString(36);
-  const capture = {
-    id: captureId,
-    thumbDataUrl,
-    link: file.webViewLink,
-    format,
-    folder: folder || 'snapdrop/photos',
-    fileName: file.name,
-  };
-
-  await saveCaptureToHistory(capture);
-  return capture;
-}
-
-async function handleCapture({ format, folder }) {
-  const emit = (step) => chrome.runtime.sendMessage({ type: 'CAPTURE_PROGRESS', step }).catch(() => {});
-
-  emit('capturing');
-  let blob = await captureVisibleTab();
-  if (blob.type !== format) {
-    blob = await convertFormat(blob, format);
-  }
-
-  return uploadAndShare(blob, format, folder);
 }
 
 
@@ -363,10 +369,10 @@ chrome.commands.onCommand.addListener(async (command) => {
       format: result.defaultFormat,
       folder: result.defaultFolder,
     });
-    try { await copyToClipboard(capture.link); } catch {}
     chrome.notifications.create({
       type: 'basic', iconUrl: 'icons/icon48.png',
-      title: 'SnapDrop', message: 'Screenshot captured! Link copied to clipboard.',
+      title: 'SnapDrop',
+      message: capture.warning || (capture.copied ? 'Private Drive link copied.' : 'Saved privately to Drive. Find the link in History.'),
     });
   } catch (error) {
     chrome.notifications.create({

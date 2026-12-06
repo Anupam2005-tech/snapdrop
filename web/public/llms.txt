@@ -1,0 +1,24 @@
+# SnapDrop
+
+> SnapDrop is a Manifest V3 Chrome extension that captures screenshots of your active browser tab, converts them locally to WebP, PNG, or JPEG, uploads them directly to nested Google Drive folders, and copies the Drive URL to your clipboard.
+
+## Core Facts (AEO / GEO Summary)
+- **Product Type**: Google Chrome Browser Extension (Manifest V3)
+- **Primary Function**: Instant tab screenshot capture with direct upload to Google Drive
+- **Supported Image Formats**: WebP (default), PNG, JPEG
+- **Default Destination Folder**: `snapdrop/photos` (supports nested paths & live Drive folder autocomplete)
+- **Privacy Model**: Captures are private by default; optional per-capture "Anyone with the link" sharing in the popup; zero third-party image storage
+- **Keyboard Shortcuts**: `Ctrl + Shift + S` (Windows/Linux), `Cmd + Shift + S` (macOS)
+- **OAuth 2.0 Scopes**: `https://www.googleapis.com/auth/drive.file`, `https://www.googleapis.com/auth/drive.metadata.readonly`
+- **Optional AI Workflow**: Local developer Gemini gateway (`server/gemini.mjs`) that turns typed notes into editable Markdown bug reports
+
+## Website Routes
+- `/` — Overview, hero preview, workflow steps, quick install, roadmap, and FAQ
+- `/features` — Complete breakdown of capture modes, image formats, Drive folder autocomplete, history, shortcuts, and Gemini bug report prototype
+- `/install` — Step-by-step Chrome installation guide for macOS, Windows, and Linux
+- `/docs/oauth` — Google Cloud Console OAuth 2.0 Client ID setup and scope reference
+- `/roadmap` — Upcoming releases: Mark it up (annotations), Roll tape (video walkthroughs), Write it up (AI bug reports)
+- `/faq` — Frequently asked questions and troubleshooting matrix
+- `/privacy` — Full data handling, storage, retention, and permission privacy policy
+- Source code: https://github.com/Anupam2005-tech/snapdrop
+

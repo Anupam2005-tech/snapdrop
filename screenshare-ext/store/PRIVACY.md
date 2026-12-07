@@ -8,7 +8,7 @@ SnapDrop is a Chrome extension that captures screenshots and uploads them direct
 
 ## Data Collection
 
-SnapDrop processes screenshots in Chrome and sends them to Google Drive when you click Save to Drive. The hosted report form uses Cloudflare Workers AI when you request edits and Cloudflare Email Sending when you submit a report.
+SnapDrop processes screenshots in Chrome and sends them to Google Drive when you click Save to Drive. The hosted report form uses Cloudflare Workers AI when you request edits and Formspree when you submit a report.
 
 ### What We Access
 
@@ -30,7 +30,7 @@ The editor transfers screenshot blobs through extension-local IndexedDB and dele
 
 SnapDrop sends screenshot files and folder and permission requests to Google Drive. Link sharing is optional for each capture. Check the destination folder's access when saving private files.
 
-The report form sends only the text you enter to Cloudflare Workers AI when you choose to polish it. Cloudflare Email Sending processes the report when you choose to send it.
+The report form sends the text you enter to Cloudflare Workers AI when you choose to polish it. Formspree processes your report and emails it to the maintainers when you choose to send it. Upstash Redis stores short-lived rate-limit counters keyed by a hashed IP. It receives no report text.
 
 ## Data Retention
 

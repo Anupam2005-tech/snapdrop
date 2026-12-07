@@ -2,7 +2,7 @@
 
 SnapDrop opens a visible-tab screenshot in a local editor. Crop it, add annotations, then download the image or save it to Google Drive. Record Screen opens a separate recorder for local WebM videos.
 
-Screenshot processing runs in the browser and uploads go directly to your Drive via OAuth 2.0. The hosted report form uses Cloudflare for optional AI edits and email delivery. See [the privacy policy](screenshare-ext/store/PRIVACY.md).
+Screenshot processing runs in the browser and uploads go directly to your Drive via OAuth 2.0. The hosted report form uses Cloudflare Workers AI for optional edits and Formspree for email delivery. See [the privacy policy](screenshare-ext/store/PRIVACY.md).
 
 ---
 
@@ -263,15 +263,20 @@ For Drive outside Google Chrome, register a Google OAuth **Web application** cli
 
 After stopping a recording, expand Google Drive to choose a folder, set link access and upload the WebM. The private default requires a private destination folder.
 
-### Deploy the website to Cloudflare Workers
+### Deploy the website to Vercel
 
-The website uses OpenNext and Wrangler. The report editor runs GPT-OSS 120B through Workers AI and submits reports through Cloudflare Email Sending.
+Use the existing Vercel project with the Next.js preset, Root Directory `web`, and domain `snapdrop.runs-on.dev`. Set `NEXT_PUBLIC_SITE_URL` to `https://snapdrop.runs-on.dev`. The extension opens `/report` on that domain by default. Set `--report-site` when packaging for a different site.
 
-1. Set up Email Sending for a domain in your Cloudflare account. Add and verify the report inbox as a destination if your plan requires it. Use an address on the configured sending domain as the sender. [Cloudflare Email Sending setup](https://developers.cloudflare.com/email-service/get-started/send-emails/)
-2. Put `REPORT_FROM_EMAIL` and `REPORT_RECIPIENT_EMAIL` in a private `web/.dev.vars` file. Both values are Worker secrets. Authenticate Wrangler with `npx wrangler login` from `web`.
-3. From `web`, run `npm ci`, `npm run build:cloudflare`, then `npm run deploy -- --secrets-file .dev.vars`. Wrangler reports the deployed URL. Confirm the report form submits successfully and check the recipient inbox.
-4. The extension opens `https://snapdrop.runs-on.dev/report` by default. To use a different deployment URL, build the extension with `--report-site https://your-deployed-site`. Set `NEXT_PUBLIC_SITE_URL` at build time to match your public website URL.
+Add these server-only variables in **Vercel → Project Settings → Environment Variables**. For local development, set them in `web/.env.local`. Configure separate credentials for preview deployments that should send mail or consume AI quota.
 
-The report route checks the request origin, caps report size, and uses a Cloudflare rate limit per client IP and location. It returns submission status without exposing addresses. Workers AI authenticates through the Worker binding.
+| Variable | Where to get it |
+| --- | --- |
+| `FORMSPREE_FORM_ID` | Create a Formspree form, set and verify the notification inbox, and copy the ID at the end of `https://formspree.io/f/<id>`. The inbox is configured in Formspree. |
+| `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` | Create an Upstash Redis database and copy its REST URL and standard REST token. The rate limiter needs write access. |
+| `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` | Copy the Cloudflare account ID and create a scoped Workers AI API token for that account. The Vercel server calls `@cf/openai/gpt-oss-20b` over HTTPS. [Workers AI REST API setup](https://developers.cloudflare.com/workers-ai/get-started/rest-api/) |
 
-The configured Worker custom domain is `snapdrop.runs-on.dev`. This route requires the deploying Cloudflare account to manage its parent zone, `runs-on.dev`. If an external provider gave you the subdomain, arrange the website mapping with that provider and use a separate domain you control for Email Sending.
+Set Formspree and Redis first to enable report delivery. Keep the Workers AI account on the free plan if you want Cloudflare to enforce its free quota. SnapDrop also limits polishing to 60 attempts per UTC day across instances. Sending and polishing have separate per-visitor limits, and sending works independently of the AI configuration and quota.
+
+Redeploy after setting the environment variables. On `/report`, submit a sample report and check the notification inbox. Then polish a sample draft and verify that the form preserves the original for undo. Check the provider dashboards if delivery or polishing fails. The hosted form only sends the report text and subject to Formspree and uses short-lived rate-limit counters keyed by a hashed IP in Redis.
+
+Before public store submission, run `python3 scripts/package-extension.py --out /tmp/snapdrop-release`. Upload the Chromium ZIP to Chrome Web Store, Microsoft Edge Add-ons and Opera Add-ons. Upload the Firefox ZIP to Mozilla Add-ons. Validate the published Chrome listing in Brave and Ulaa, and verify Drive sign-in with the production store IDs and a Google account outside the OAuth test list.

@@ -124,8 +124,15 @@ export default function PrivacyPage() {
             </li>
             <li>
               <strong>Cloudflare:</strong> Workers AI reads your report text when
-              you choose to polish it. Cloudflare Email Sending delivers the
-              report when you choose to submit it.
+              you choose to polish it.
+            </li>
+            <li>
+              <strong>Formspree:</strong> Receives your report when you submit it
+              and emails it to the SnapDrop maintainers.
+            </li>
+            <li>
+              <strong>Upstash Redis:</strong> Stores short-lived rate-limit counters
+              keyed by a hashed IP. It receives no report text.
             </li>
             <li>
               <strong>Revoke anytime:</strong> Disconnect Drive inside SnapDrop

@@ -332,7 +332,9 @@ test('production website shows the brand and navigates on mobile and desktop', {
     await page.waitForURL('**/install');
     if (width <= 980) await page.getByRole('button', { name: /Menu/ }).click();
     await page.getByRole('navigation', { name: width <= 980 ? 'Mobile navigation' : 'Primary', exact: true })
-      .getByRole('link', { name: 'Roadmap' }).click();
+      .getByRole('link', { name: 'Our Journey' }).click();
+    await page.waitForURL('**/journey');
+    await footer.getByRole('link', { name: 'Roadmap' }).click();
     await page.waitForURL('**/roadmap');
   }
 });

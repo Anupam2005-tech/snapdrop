@@ -261,3 +261,11 @@ npm run icons
 | **Keyboard shortcut (`Ctrl+Shift+S` / `Cmd+Shift+S`) does nothing** | Check `chrome://extensions/shortcuts` to confirm no OS or extension shortcut conflict exists, and ensure the active tab is a normal webpage (Chrome blocks extensions from capturing restricted pages like `chrome://*` or the Chrome Web Store). |
 | **Capture fails on `chrome://` or blank pages** | Chrome's security model prevents `captureVisibleTab` on internal `chrome://` pages, `chrome-extension://` pages, and the Chrome Web Store. Test on any regular `https://` webpage. |
 
+
+### SnapDrop 1.3 browser packages
+
+Run `python3 scripts/package-extension.py --out /tmp/snapdrop-builds`. Extract the Chromium package and load its folder with developer mode in Chrome, Brave, Edge, Opera or Ulaa. For Firefox 140 or newer, extract the Firefox package and select its manifest in about:debugging → This Firefox → Load Temporary Add-on. A permanent Firefox installation requires Mozilla signing.
+
+For Drive outside Google Chrome, register a Google OAuth **Web application** client with the exact URL returned by `chrome.identity.getRedirectURL()` in each installed extension's background console. Enable the Drive API and authorize your test accounts on the Google consent screen. Rebuild with `--web-client-id YOUR_PUBLIC_CLIENT_ID` and reload the extension. The client ID is public. The browser keeps the access token in session storage. Local image and video downloads require no account.
+
+After stopping a recording, expand Google Drive to choose a folder, set link access and upload the WebM. The private default requires a private destination folder.

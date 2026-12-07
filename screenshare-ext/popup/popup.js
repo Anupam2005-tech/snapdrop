@@ -63,6 +63,7 @@ async function loadSettings() {
   const supportedFormat = ['image/png', 'image/jpeg', 'image/webp'].includes(format) ? format : 'image/png';
   $('#setting-folder') && ($('#setting-folder').value = settings.defaultFolder);
   $('#setting-format').value = supportedFormat;
+  $('#setting-format').dispatchEvent(new Event('format-loaded'));
 }
 
 async function loadHistory() {

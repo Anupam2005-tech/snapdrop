@@ -1,3 +1,4 @@
+import { stageImage } from './transfers.js';
 import { notifyPanel } from './panel.js';
 
 notifyPanel('SNAPDROP_READY');
@@ -51,6 +52,9 @@ $('start').onclick = async () => {
       if (!failed && chunks.length) {
         if (clipUrl) URL.revokeObjectURL(clipUrl);
         unsavedClip = true;
+        $('drive').hidden = false;
+        $('drive-link').hidden = true;
+        $('share').checked = false;
         clipUrl = URL.createObjectURL(new Blob(chunks, { type: mimeType }));
         $('preview').src = $('download').href = clipUrl;
         $('download').download = 'SnapDrop-' + Date.now() + '.webm';
@@ -97,3 +101,25 @@ if (!navigator.mediaDevices?.getDisplayMedia || typeof MediaRecorder === 'undefi
   $('start').disabled = true;
   $('status').textContent = 'Screen recording is unavailable in this browser.';
 }
+
+$('upload').onclick = async () => {
+  const url = clipUrl;
+  const folder = $('folder').value.trim() || 'snapdrop/recordings';
+  const share = $('share').checked;
+  $('upload').disabled = true;
+  $('status').textContent = 'Saving recording to Drive…';
+  try {
+    const key = await stageImage(await (await fetch(url)).blob());
+    const result = await chrome.runtime.sendMessage({ type: 'SAVE_RECORDING', key, folder, share });
+    if (!result.success) throw new Error(result.error);
+    if (url !== clipUrl) return;
+    $('drive-link').href = result.link;
+    $('drive-link').hidden = false;
+    $('share').checked = false;
+    unsavedClip = false;
+    updatePanel();
+    $('status').textContent = result.status;
+  } catch (error) {
+    if (url === clipUrl) $('status').textContent = error.message;
+  } finally { $('upload').disabled = false; }
+};

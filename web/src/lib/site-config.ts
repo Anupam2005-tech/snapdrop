@@ -11,7 +11,7 @@ export const SITE_META = {
   shortDescription:
     'Capture screenshots from Chrome tabs, save to Google Drive, and copy a link.',
   githubRepo: 'https://github.com/Anupam2005-tech/snapdrop',
-  version: '1.2.1',
+  version: '1.3.0',
   defaultFolder: 'snapdrop/photos',
   shortcuts: {
     mac: 'Cmd + Shift + S',
@@ -171,7 +171,7 @@ export const ROADMAP_ITEMS = [
     bullets: [
       'Tab, window or screen recording with the browser picker',
       'Planned: trim clips and extract still frames',
-      'Planned: upload video to Drive',
+      'Upload WebM recordings to Drive',
     ],
     tone: 'lilac' as const,
   },
@@ -214,7 +214,7 @@ export const FAQ_ITEMS = [
   {
     question: 'Does SnapDrop work in Edge, Brave, Opera, or Firefox?',
     answer:
-      'The current extension targets desktop Google Chrome. Edge, Brave and Opera share many Chrome extension APIs, but SnapDrop’s Google Drive sign-in depends on Chrome account integration. Firefox also needs a different background setup. These browsers are not currently supported.',
+      'SnapDrop provides Chromium and Firefox packages. Chrome can use native Google sign-in. Drive on other browsers requires a build configured with a Google web OAuth client. Local capture and downloads work independently of sign-in.',
   },
   {
     question: 'Do I need an API key to write a bug report?',

@@ -20,9 +20,9 @@ SnapDrop processes screenshots in Chrome and sends them to Google Drive when you
 
 ## Data Storage
 
-The editor transfers screenshot blobs through extension-local IndexedDB and deletes each blob when received. Interrupted transfers are cleaned up on a later transfer or browser startup once five minutes old. Screen recordings stay in the recorder panel until downloaded or discarded.
+The editor transfers screenshot blobs through extension-local IndexedDB and deletes each blob when received. Interrupted transfers are cleaned up on a later transfer or browser startup once five minutes old. Recording downloads stay local. Save to Drive transfers the WebM through the same temporary storage and uploads it directly to your chosen Google Drive folder. Link sharing requires an explicit selection.
 
-- **OAuth Tokens**: Managed entirely by Chrome's `identity` API. The extension never sees or stores your passwords or tokens.
+- **OAuth Tokens**: Chrome manages tokens for native sign-in. Builds configured for web sign-in keep the short-lived access token in extension session storage until expiry or disconnect.
 - **Settings** (folder path, format preference, capture mode): Stored locally using `chrome.storage.sync`, synced across your Chrome browsers via your Google account.
 - **Capture History** (thumbnail data URLs, filenames, timestamps, links): Stored locally using `chrome.storage.local`. This data never leaves your browser.
 

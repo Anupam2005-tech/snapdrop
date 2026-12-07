@@ -239,6 +239,7 @@ try {
     const format = settings.defaultFormat === 'image/jpg' ? 'image/jpeg' : settings.defaultFormat;
     if (Array.from($('format').options).some(option => option.value === format)) $('format').value = format;
   }
+  $('format').dispatchEvent(new Event('format-loaded'));
   rebuild();
   canvas.hidden = false;
   $('export').disabled = $('tools').disabled = false;

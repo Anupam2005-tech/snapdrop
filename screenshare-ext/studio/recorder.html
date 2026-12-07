@@ -1,10 +1,15 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Screen recorder · SnapDrop</title><link rel="stylesheet" href="studio.css"></head><body>
+<title>Screen recorder · SnapDrop</title><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="../studio/controls.css"><script defer src="../studio/controls.js"></script></head><body>
 <main>
 <fieldset aria-label="Recording controls">
 <button id="start" class="primary">Start recording</button><button id="pause" disabled>Pause</button>
 <button id="stop" disabled>Stop recording</button></fieldset>
 <p id="status" role="status">Start recording to choose a tab, window or screen.</p>
 <video id="preview" controls playsinline hidden></video><a class="action" id="download" hidden>Download recording</a>
+<details id="drive" hidden><summary>Google Drive</summary><div class="drive-options">
+<label>Drive folder <input id="folder" value="snapdrop/recordings"></label>
+<label><input type="checkbox" id="share"> Anyone with the link can view</label>
+<button id="upload">Save to Drive</button></div></details>
+<a id="drive-link" hidden target="_blank" rel="noopener">Open recording in Drive ↗</a>
 </main><script type="module" src="recorder.js"></script></body></html>

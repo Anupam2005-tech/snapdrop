@@ -1,0 +1,41 @@
+"""Build unpacked-compatible Chromium and Firefox extension ZIPs."""
+import argparse
+import json
+from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile
+
+parser = argparse.ArgumentParser()
+parser.add_argument('--out', type=Path, required=True)
+parser.add_argument('--web-client-id', default='')
+args = parser.parse_args()
+root = Path(__file__).resolve().parents[1] / 'screenshare-ext'
+args.out.mkdir(parents=True, exist_ok=True)
+assets = [root / name for name in ('background.js', 'manifest.json', 'content.js', 'offscreen.js', 'offscreen.html')]
+for folder in ('popup', 'studio', 'report'):
+    assets.extend((root / folder).glob('*.*'))
+assets.extend((root / 'icons').glob('icon*.png'))
+for browser in ('chromium', 'firefox'):
+    manifest = json.loads((root / 'manifest.json').read_text())
+    if browser == 'firefox':
+        manifest['background'] = {'scripts': ['background.js'], 'type': 'module'}
+        manifest['browser_specific_settings'] = {'gecko': {
+            'id': 'snapdrop@anupam2005-tech.github.io', 'strict_min_version': '140.0',
+            'data_collection_permissions': {'required': ['none']},
+        }}
+        for key in ('key', 'oauth2'):
+            manifest.pop(key)
+        for perm in ('desktopCapture', 'offscreen'):
+            manifest['permissions'].remove(perm)
+    name = f"SnapDrop-{manifest['version']}-{browser}.zip"
+    with ZipFile(args.out / name, 'w', compression=ZIP_DEFLATED) as archive:
+        for path in assets:
+            if path.name == 'manifest.json':
+                data = json.dumps(manifest, indent=2).encode()
+            elif path.name == 'background.js':
+                data = path.read_text().replace("const WEB_OAUTH_CLIENT_ID = '';", 'const WEB_OAUTH_CLIENT_ID = ' + json.dumps(args.web_client_id) + ';').encode()
+            else:
+                data = path.read_bytes()
+            if browser == 'firefox' and path.suffix == '.js':
+                data = data.replace(b'chrome.', b'browser.')
+            archive.writestr(str(path.relative_to(root)), data)
+    print(args.out / name)

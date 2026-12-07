@@ -39,6 +39,7 @@ function captureFixture(options = {}) {
   runInNewContext(workerSource.replace(/^import .*?;\n/, ''), {
     stageImage: async blob => { drafts.set('draft', blob); return 'draft'; },
     takeImage: async key => {
+      if (key === 'video') return new Blob(['webm-content'], { type: 'video/webm' });
       if (key === 'edited') return edited;
       const blob = drafts.get(key);
       if (!blob) throw new Error('Missing image');
@@ -135,6 +136,7 @@ function captureFixture(options = {}) {
     calls,
     history: () => history,
     shortcut: () => command('capture'),
+    record: share => new Promise(resolve => captureMessage({ type: 'SAVE_RECORDING', key: 'video', folder: 'recordings', share }, {}, resolve)),
     openPanel: (type = 'OPEN_EDITOR') => new Promise(resolve => captureMessage({ type }, {}, resolve)),
     capture: (data = {}) => new Promise(resolve => captureMessage({ type: 'SAVE_EDITED_IMAGE', key: 'edited', data }, {}, resolve)),
   };
@@ -235,4 +237,16 @@ test('restricted pages open a floating recorder or editor after capturing the or
     assert.equal(fixture.calls.captures, mode === 'editor' ? 1 : 0);
     assert.equal(fixture.calls.uploads.length, 0);
   }
+});
+
+test('recordings respect destination privacy and only share after explicit consent', async () => {
+  const privateFolder = captureFixture();
+  assert.equal((await privateFolder.record(false)).success, true);
+  assert.match(privateFolder.calls.uploads[0].body, /webm-content/);
+  assert.equal(privateFolder.calls.writes.length, 0);
+  const sharedFolder = captureFixture({ sharedFolder: true });
+  assert.equal((await sharedFolder.record(false)).success, false);
+  assert.equal(sharedFolder.calls.uploads.length, 0);
+  assert.equal((await sharedFolder.record(true)).success, true);
+  assert.equal(sharedFolder.calls.writes.length, 1);
 });

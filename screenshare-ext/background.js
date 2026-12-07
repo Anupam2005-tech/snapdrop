@@ -36,19 +36,42 @@ async function ensureOffscreen() {
 }
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
+// The package builder fills this public Google Web client ID when supplied.
+const WEB_OAUTH_CLIENT_ID = '';
+const DRIVE_SCOPES = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.metadata.readonly';
+
 async function getAuthToken(interactive = true) {
-  return new Promise((resolve, reject) => {
-    chrome.identity.getAuthToken({ interactive }, (token) => {
-      if (chrome.runtime.lastError) {
-        reject(new Error(chrome.runtime.lastError.message));
-      } else {
-        resolve(token);
-      }
+  if (!WEB_OAUTH_CLIENT_ID && chrome.identity?.getAuthToken) {
+    return new Promise((resolve, reject) => {
+      chrome.identity.getAuthToken({ interactive }, token => {
+        if (chrome.runtime.lastError) reject(new Error(chrome.runtime.lastError.message));
+        else if (token) resolve(token);
+        else reject(new Error('Sign in to Google Drive to upload.'));
+      });
     });
-  });
+  }
+  if (!WEB_OAUTH_CLIENT_ID) throw new Error('This build needs a Google web OAuth client for Drive on this browser. You can download locally.');
+  const { driveSession } = await chrome.storage.session.get('driveSession');
+  if (driveSession?.expires > Date.now() + 30000) return driveSession.token;
+  if (!interactive) throw new Error('Connect Google Drive to upload.');
+  const state = crypto.randomUUID();
+  const redirect = chrome.identity.getRedirectURL();
+  const auth = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+  auth.search = new URLSearchParams({ client_id: WEB_OAUTH_CLIENT_ID, response_type: 'token',
+    scope: DRIVE_SCOPES, redirect_uri: redirect, state }).toString();
+  const result = new URL(await chrome.identity.launchWebAuthFlow({ url: auth.href, interactive: true }));
+  const params = new URLSearchParams(result.hash.slice(1));
+  const token = params.get('access_token');
+  result.hash = '';
+  if (result.href !== redirect || params.get('state') !== state || !token) throw new Error('Google sign-in did not complete.');
+  await chrome.storage.session.set({ driveSession: { token, expires: Date.now() + Number(params.get('expires_in')) * 1000 } });
+  return token;
 }
 
-
+async function forgetToken(token) {
+  if (WEB_OAUTH_CLIENT_ID) await chrome.storage.session.remove('driveSession');
+  else await new Promise(resolve => chrome.identity.removeCachedAuthToken({ token }, resolve));
+}
 
 // ── Drive API ─────────────────────────────────────────────────────────────────
 async function driveFetch(path, options = {}, base = DRIVE_API) {
@@ -58,7 +81,7 @@ async function driveFetch(path, options = {}, base = DRIVE_API) {
   let response = await fetch(url, { ...options, headers });
   
   if (response.status === 401) {
-    await new Promise(r => chrome.identity.removeCachedAuthToken({ token }, r));
+    await forgetToken(token);
     token = await getAuthToken(false);
     headers['Authorization'] = `Bearer ${token}`;
     response = await fetch(url, { ...options, headers });
@@ -155,6 +178,25 @@ async function makePublic(fileId) {
   });
 }
 
+async function saveRecording({ key, folder, share }) {
+  const blob = await takeImage(key);
+  if (!blob.type.startsWith('video/webm')) throw new Error('A WebM recording is required.');
+  await getAuthToken(true);
+  const folderId = await findOrCreateFolderPath(folder);
+  if (share !== true) await requirePrivateFolder(folderId);
+  const file = await uploadFile(blob, 'SnapDrop-' + Date.now() + '.webm', folderId);
+  let status = 'Recording saved privately.';
+  if (share === true) {
+    try {
+      await makePublic(file.id);
+      status = 'Recording saved. Anyone with the link can view.';
+    } catch {
+      status = 'Recording saved. Check sharing permissions in Drive.';
+    }
+  }
+  return { success: true, link: file.webViewLink || 'https://drive.google.com/open?id=' + encodeURIComponent(file.id), status };
+}
+
 function getDefaultFileName(format) {
   const now = new Date();
   const ts = [
@@ -203,6 +245,7 @@ async function blobToDataUrl(blob) {
 
 
 async function copyToClipboard(text) {
+  if (!chrome.offscreen) return navigator.clipboard.writeText(text);
   await ensureOffscreen();
   const response = await chrome.runtime.sendMessage({ target: 'offscreen', action: 'COPY_TEXT', text });
   if (!response?.success) throw new Error(response?.error || 'Clipboard copy failed.');
@@ -360,8 +403,8 @@ function handleMessage(message, sender, sendResponse) {
         try {
           const token = await getAuthToken(false);
           if (token) {
-            await fetch(`https://accounts.google.com/o/oauth2/revoke?token=${token}`);
-            await new Promise(r => chrome.identity.removeCachedAuthToken({ token }, r));
+            await forgetToken(token);
+            await fetch('https://oauth2.googleapis.com/revoke', { method: 'POST', body: new URLSearchParams({ token }) });
           }
         } catch (e) {}
         sendResponse({ success: true });
@@ -372,6 +415,11 @@ function handleMessage(message, sender, sendResponse) {
     case 'OPEN_RECORDER':
       openPanel(message.type === 'OPEN_EDITOR' ? 'editor' : 'recorder')
         .then(() => sendResponse({ success: true }))
+        .catch(error => sendResponse({ success: false, error: error.message }));
+      return true;
+
+    case 'SAVE_RECORDING':
+      saveRecording(message).then(sendResponse)
         .catch(error => sendResponse({ success: false, error: error.message }));
       return true;
 

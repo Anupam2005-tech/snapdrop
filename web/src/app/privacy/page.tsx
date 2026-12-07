@@ -41,7 +41,7 @@ export default function PrivacyPage() {
             <span className="card-badge">SCREENSHOTS &amp; DRIVE</span>
             <h3>Direct browser-to-Drive uploads</h3>
             <p>
-              The editor processes screenshots locally. Save to Drive uploads images to your Google Drive account. Screen recordings stay in the recorder panel until you download them. SnapDrop only writes to{' '}
+              The editor processes screenshots locally. Save to Drive uploads images to your Google Drive account. Recordings stay local until you choose Save to Drive. Web sign-in stores the access token in extension session storage. SnapDrop only writes to{' '}
               <code>snapdrop/</code> or folders you specify. SnapDrop uses a
               read-only metadata scope to find folders and check destination
               access. That scope does not grant access to file contents.

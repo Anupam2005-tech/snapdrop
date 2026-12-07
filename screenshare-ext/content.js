@@ -9,7 +9,7 @@
     const isEditor = mode === 'editor';
     const title = isEditor ? 'Edit screenshot' : 'Screen recorder';
     const host = document.createElement('div');
-    host.style.cssText = 'all: initial !important; position: fixed !important; top: 12px !important; right: 12px !important; z-index: 2147483647 !important;';
+    host.style.cssText = 'all: initial !important; position: fixed !important; top: 12px !important; left: 50% !important; transform: translateX(-50%) !important; z-index: 2147483647 !important;';
     const shadow = host.attachShadow({ mode: 'closed' });
     shadow.innerHTML = `
       <style>
@@ -47,7 +47,7 @@
       <section role="region" aria-label="SnapDrop ${title}">
         <header>
           <img alt=""><strong>${title}</strong>
-          <button type="button" aria-expanded="true">Minimize</button>
+          <button type="button" aria-expanded="true" aria-label="Minimize" title="Minimize">−</button>
           <button type="button" class="close" aria-label="Close ${title}" title="Close">×</button>
         </header>
         <p class="confirm" role="alert" hidden>
@@ -76,7 +76,9 @@
     function setMinimized(minimized) {
       region.classList.toggle('minimized', minimized);
       frame.hidden = minimized || !ready;
-      toggle.textContent = minimized ? 'Restore' : 'Minimize';
+      toggle.title = minimized ? 'Restore' : 'Minimize';
+      toggle.setAttribute('aria-label', toggle.title);
+      toggle.textContent = minimized ? '□' : '−';
       toggle.setAttribute('aria-expanded', String(!minimized));
       heading.textContent = minimized && recording ? 'Recording' : title;
       toggle.focus();

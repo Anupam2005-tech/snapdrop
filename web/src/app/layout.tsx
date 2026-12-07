@@ -1,9 +1,20 @@
 import type { Metadata, Viewport } from 'next';
-import '@fontsource/archivo-black/latin-400.css';
-import '@fontsource/dm-sans/latin-400.css';
-import '@fontsource/dm-sans/latin-500.css';
-import '@fontsource/dm-sans/latin-700.css';
+import { Archivo_Black, DM_Sans } from 'next/font/google';
 import './globals.css';
+
+const dmSans = DM_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '700'],
+  variable: '--font-dm-sans',
+  display: 'swap',
+});
+
+const archivoBlack = Archivo_Black({
+  subsets: ['latin'],
+  weight: '400',
+  variable: '--font-archivo-black',
+  display: 'swap',
+});
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { JsonLd } from '@/components/JsonLd';
@@ -72,12 +83,14 @@ export default function RootLayout({
       '@type': 'SoftwareApplication',
       name: SITE_META.name,
       applicationCategory: 'BrowserApplication',
-      operatingSystem: 'Windows, macOS, Linux (Google Chrome)',
+      operatingSystem:
+        'Windows, macOS, Linux (Chrome, Edge, Opera, Ulaa, Brave, Firefox 140+)',
       softwareVersion: SITE_META.version,
       url: SITE_URL,
       downloadUrl: `${SITE_URL}/install`,
       image: `${SITE_URL}/snapdrop-logo.png`,
-      browserRequirements: 'Desktop Google Chrome',
+      browserRequirements:
+        'Google Chrome, Microsoft Edge, Opera, Ulaa, Brave, or Firefox 140+',
       author: { '@type': 'Person', name: 'Anupam' },
       description: SITE_META.description,
       offers: {
@@ -86,18 +99,22 @@ export default function RootLayout({
         priceCurrency: 'USD',
       },
       featureList: [
-        'Instant Chrome active tab capture',
-        'Direct Google Drive upload with nested folder creation',
-        'WebP, PNG, and JPEG encoding',
-        'Private by default with optional link sharing',
-        'Local capture history search',
-        'Editable Markdown bug report template',
+        'Instant tab capture with in-page crop, draw, arrow, text, and cover tools',
+        'Adjustable pen/brush stroke width and annotation text sizes',
+        'Microphone voiceover notes embedded with image or screen recording in a single WebM file',
+        'WebM screen recording with live mic, post-recording annotations, and PNG frame export',
+        'Multi-browser packages for Chrome, Edge, Opera, Ulaa, Brave, and Firefox 140+',
+        'Private-by-default Google Drive uploads with instant Saved state and copyable links',
+        'Editable Markdown and optional local Gemini bug report template',
       ],
     },
   ];
 
   return (
-    <html lang="en">
+    <html
+      lang="en"
+      className={`${dmSans.variable} ${archivoBlack.variable}`}
+    >
       <body>
         <JsonLd id="global-schema" data={globalSchema} />
         <a href="#main-content" className="skip-link">

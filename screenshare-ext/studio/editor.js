@@ -1,5 +1,12 @@
 import { stageImage, takeImage } from './transfers.js';
 import { notifyPanel } from './panel.js';
+import {
+  createVoiceController,
+  drawAnnotation,
+  embedVoiceWithCanvas,
+  formatDuration,
+  getActionBounds,
+} from './media-embed.js';
 
 notifyPanel('SNAPDROP_READY');
 
@@ -15,66 +22,87 @@ let tool = 'crop';
 let gesture;
 let pointer;
 let savedActions = [];
+let voiceDirty = false;
+
 const hints = {
   crop: 'Drag across the area you want to keep.',
-  pen: 'Drag to draw on the image.',
+  pen: 'Drag to draw on the image. Adjust Size above to change brush thickness.',
   arrow: 'Drag from the tail to the tip of the arrow.',
-  text: 'Enter an annotation, then click where the text should appear.',
+  text: 'Enter an annotation below, adjust Text size, then click where it should appear.',
   cover: 'Drag to cover part of the image with an opaque black box.',
 };
 
-function bounds(points) {
-  const a = points[0], b = points.at(-1);
-  const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
-  return { x, y, w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) };
+const voice = createVoiceController({
+  onStateChange: ({ state, voiceUrl, elapsed, errorMessage }) => {
+    const btn = $('mic-btn');
+    const label = $('mic-label');
+    btn.dataset.recording = String(state === 'recording');
+    btn.setAttribute('aria-pressed', String(state === 'recording' || state === 'ready'));
+    btn.disabled = state === 'requesting';
+
+    if (state === 'requesting') {
+      label.textContent = 'Allow mic…';
+    } else if (state === 'recording') {
+      label.textContent = `Stop (${formatDuration(elapsed)})`;
+      $('status').textContent = 'Recording voice note… Speak to explain what happened.';
+    } else if (state === 'ready') {
+      label.textContent = 'Re-record';
+      $('voice-preview').src = voiceUrl;
+      $('voice-bar').hidden = false;
+      voiceDirty = true;
+      updateDirty();
+      $('status').textContent = 'Voice note ready. It will be embedded into a single file on download or upload.';
+    } else if (state === 'error') {
+      label.textContent = 'Voice note';
+      $('voice-bar').hidden = true;
+      $('status').textContent = errorMessage;
+    } else {
+      label.textContent = 'Voice note';
+      $('voice-preview').removeAttribute('src');
+      $('voice-bar').hidden = true;
+      voiceDirty = false;
+      updateDirty();
+    }
+  },
+});
+
+$('mic-btn').onclick = () => voice.toggle();
+$('voice-clear').onclick = () => {
+  voice.clear();
+  $('status').textContent = 'Voice note removed.';
+};
+window.addEventListener('pagehide', () => voice.dispose());
+
+function clampSize(input, delta = 0) {
+  const min = Number(input.min);
+  const max = Number(input.max);
+  const step = Number(input.step) || 1;
+  const next = Math.min(max, Math.max(min, Number(input.value) + delta * step));
+  input.value = String(next);
+  return next;
 }
 
-function draw(context, action) {
-  const { points, color, size, tool } = action;
-  const a = points[0], b = points.at(-1);
-  context.save();
-  context.lineWidth = size;
-  context.lineCap = context.lineJoin = 'round';
-  context.strokeStyle = context.fillStyle = color;
-  if (tool === 'cover' || tool === 'crop') {
-    const { x, y, w, h } = bounds(points);
-    if (tool === 'cover') {
-      context.fillStyle = '#000';
-      context.fillRect(x, y, w, h);
-    } else {
-      context.setLineDash([size * 2, size]);
-      context.strokeRect(x, y, w, h);
-    }
-  } else if (tool === 'text') {
-    context.font = 'bold ' + size * 7 + 'px sans-serif';
-    context.textBaseline = 'top';
-    context.fillText(action.text, a.x, a.y);
-  } else {
-    context.beginPath();
-    context.moveTo(a.x, a.y);
-    for (const p of points) context.lineTo(p.x, p.y);
-    if (tool === 'arrow') {
-      const angle = Math.atan2(b.y - a.y, b.x - a.x);
-      const length = Math.min(size * 5, Math.hypot(b.x - a.x, b.y - a.y) / 2);
-      for (const side of [-0.55, 0.55]) {
-        context.moveTo(b.x, b.y);
-        context.lineTo(b.x - length * Math.cos(angle + side), b.y - length * Math.sin(angle + side));
-      }
-    }
-    context.stroke();
-  }
-  context.restore();
+function syncSizeReadouts() {
+  $('stroke-value').textContent = `${$('stroke-size').value}px`;
+  $('text-size-value').textContent = `${$('text-size').value}px`;
 }
+
+$('stroke-size').oninput = syncSizeReadouts;
+$('text-size').oninput = syncSizeReadouts;
+$('stroke-dec').onclick = () => { clampSize($('stroke-size'), -1); syncSizeReadouts(); };
+$('stroke-inc').onclick = () => { clampSize($('stroke-size'), 1); syncSizeReadouts(); };
+$('text-size-dec').onclick = () => { clampSize($('text-size'), -1); syncSizeReadouts(); };
+$('text-size-inc').onclick = () => { clampSize($('text-size'), 1); syncSizeReadouts(); };
 
 function preview() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(base, 0, 0);
-  if (gesture) draw(ctx, gesture);
+  if (gesture) drawAnnotation(ctx, gesture);
 }
 
 function apply(action) {
   if (action.tool === 'crop') {
-    const { x, y, w, h } = bounds(action.points);
+    const { x, y, w, h } = getActionBounds(action.points);
     const cropped = document.createElement('canvas');
     cropped.width = w;
     cropped.height = h;
@@ -83,7 +111,7 @@ function apply(action) {
     base.height = h;
     paint.drawImage(cropped, 0, 0);
   } else {
-    draw(paint, action);
+    drawAnnotation(paint, action);
   }
 }
 
@@ -97,7 +125,7 @@ function refresh() {
 }
 
 function updateDirty() {
-  const dirty = actions.length !== savedActions.length || actions.some((action, index) => action !== savedActions[index]);
+  const dirty = voiceDirty || actions.length !== savedActions.length || actions.some((action, index) => action !== savedActions[index]);
   notifyPanel('SNAPDROP_STATE', { dirty });
 }
 
@@ -120,11 +148,13 @@ function position(event) {
 for (const button of document.querySelectorAll('[data-tool]')) {
   button.onclick = () => {
     tool = button.dataset.tool;
-    document.querySelector('[aria-pressed=true]').setAttribute('aria-pressed', 'false');
+    document.querySelector('[aria-pressed=true][data-tool]')?.setAttribute('aria-pressed', 'false');
     button.setAttribute('aria-pressed', 'true');
     $('hint').textContent = hints[tool];
-    $('text-label').hidden = tool !== 'text';
-    if (tool === 'text') $('note').focus();
+    const isText = tool === 'text';
+    $('text-bar').hidden = !isText;
+    $('text-label').hidden = !isText;
+    if (isText) $('note').focus();
   };
 }
 
@@ -134,7 +164,8 @@ canvas.onpointerdown = event => {
   if (tool === 'text' && !text) { $('note').focus(); return; }
   pointer = event.pointerId;
   canvas.setPointerCapture(pointer);
-  gesture = { tool, text, color: $('ink').value, size: Math.max(2, Math.round(canvas.width / 480)), points: [position(event)] };
+  const size = tool === 'text' ? Number($('text-size').value) : Number($('stroke-size').value);
+  gesture = { tool, text, color: $('ink').value, size, points: [position(event)] };
   preview();
 };
 
@@ -142,23 +173,26 @@ function extend(event) {
   if (tool === 'pen') gesture.points.push(position(event));
   else gesture.points[1] = position(event);
 }
+
 canvas.onpointermove = event => {
   if (!gesture || event.pointerId !== pointer) return;
   extend(event);
   preview();
 };
+
 canvas.onpointerup = event => {
   if (!gesture || event.pointerId !== pointer) return;
   extend(event);
   const action = gesture;
   gesture = null;
-  const { w, h } = bounds(action.points);
+  const { w, h } = getActionBounds(action.points);
   if ((tool === 'crop' || tool === 'cover') && (!w || !h)) { preview(); return; }
   actions.push(action);
   future.length = 0;
   apply(action);
   refresh();
 };
+
 canvas.onlostpointercapture = () => { gesture = null; preview(); };
 $('undo').onclick = () => { future.push(actions.pop()); rebuild(); };
 $('redo').onclick = () => { const action = future.pop(); actions.push(action); apply(action); refresh(); };
@@ -170,16 +204,35 @@ function encodedImage() {
   }, $('format').value, 0.92));
 }
 
+function buildThumbnailDataUrl() {
+  const scale = Math.min(1, 240 / Math.max(base.width, base.height));
+  const thumb = document.createElement('canvas');
+  thumb.width = Math.max(1, Math.round(base.width * scale));
+  thumb.height = Math.max(1, Math.round(base.height * scale));
+  thumb.getContext('2d').drawImage(base, 0, 0, thumb.width, thumb.height);
+  return thumb.toDataURL('image/jpeg', 0.65);
+}
+
+async function prepareExportBlob() {
+  const voiceBlob = voice.getBlob();
+  if (!voiceBlob) return { blob: await encodedImage(), ext: null, thumbDataUrl: '' };
+  $('status').textContent = 'Embedding voice note with screenshot…';
+  const blob = await embedVoiceWithCanvas(base, voiceBlob);
+  return { blob, ext: 'webm', thumbDataUrl: buildThumbnailDataUrl() };
+}
+
 $('download').onclick = async () => {
   try {
     const exportedActions = [...actions];
-    const blob = await encodedImage();
+    const { blob, ext } = await prepareExportBlob();
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = 'SnapDrop-' + Date.now() + '.' + blob.type.split('/')[1];
+    link.download = 'SnapDrop-' + Date.now() + '.' + (ext || blob.type.split('/')[1]);
     link.click();
     savedActions = exportedActions;
+    voiceDirty = false;
     updateDirty();
+    $('status').textContent = ext ? 'Narrated screenshot downloaded as a single WebM file.' : 'Image downloaded.';
     setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
   } catch (error) { $('status').textContent = error.message; }
 };
@@ -206,20 +259,31 @@ $('upload').onclick = async () => {
   $('export').disabled = true;
   $('tools').disabled = true;
   canvas.inert = true;
-  $('status').textContent = 'Saving edited image to Drive…';
-  $('link').hidden = true;
-  const data = { folder: $('folder').value.trim() || 'snapdrop/photos', format: $('format').value,
-    audience: $('share').checked ? 'anyone' : 'private' };
+  $('status').textContent = voice.getBlob() ? 'Embedding voice note & saving single file to Drive…' : 'Saving edited image to Drive…';
+  $('link').removeAttribute('href');
+  $('saved-banner').hidden = true;
   try {
-    const key = await stageImage(await encodedImage());
+    const { blob, thumbDataUrl } = await prepareExportBlob();
+    const data = {
+      folder: $('folder').value.trim() || 'snapdrop/photos',
+      format: blob.type.startsWith('video/webm') ? 'video/webm' : $('format').value,
+      audience: $('share').checked ? 'anyone' : 'private',
+      thumbDataUrl,
+    };
+    const key = await stageImage(blob);
     const result = await chrome.runtime.sendMessage({ type: 'SAVE_EDITED_IMAGE', key, data });
     if (!result.success) throw new Error(result.error);
     $('share').checked = false;
     savedActions = [...actions];
+    voiceDirty = false;
     updateDirty();
     const { capture } = result;
     $('link').href = capture.link;
-    $('link').hidden = false;
+    $('saved-access-badge').textContent = capture.audience === 'anyone'
+      ? '✓ Saved · Anyone with link'
+      : '✓ Saved privately to Drive';
+    $('saved-meta').textContent = `${capture.fileName || 'Screenshot'} · ${data.folder}`;
+    $('saved-banner').hidden = false;
     const access = capture.audience === 'anyone' ? 'Anyone with the link can view.' : 'Saved privately.';
     $('status').textContent = capture.warning || (access + (capture.copied ? ' Drive link copied.' : ''));
   } catch (error) {
@@ -231,7 +295,18 @@ $('upload').onclick = async () => {
   }
 };
 
+$('copy-drive-link').onclick = async () => {
+  const href = $('link').href;
+  if (!href) return;
+  try {
+    await navigator.clipboard.writeText(href);
+    $('copy-drive-link').textContent = 'Copied!';
+    setTimeout(() => { $('copy-drive-link').textContent = 'Copy link'; }, 1800);
+  } catch { /* fallback if clipboard blocked */ }
+};
+
 try {
+  syncSizeReadouts();
   original = await createImageBitmap(await takeImage(location.hash.slice(1)));
   const { settings } = await chrome.runtime.sendMessage({ type: 'GET_SETTINGS' });
   if (settings) {

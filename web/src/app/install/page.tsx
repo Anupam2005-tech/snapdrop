@@ -1,17 +1,25 @@
 import Link from 'next/link';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
+import { BrowserMatrix } from '@/components/BrowserMatrix';
 import { JsonLd } from '@/components/JsonLd';
+import { Reveal } from '@/components/Reveal';
 import { CtaBanner } from '@/components/CtaBanner';
 import { buildPageMetadata } from '@/lib/seo';
 import { SITE_META, SITE_URL } from '@/lib/site-config';
 import { safeExternalLinkProps } from '@/lib/security';
 
 export const metadata = buildPageMetadata({
-  title: 'Install SnapDrop in Chrome',
+  title: 'Install SnapDrop Across Browsers',
   description:
-    'Step-by-step instructions to install SnapDrop on macOS, Windows, and Linux Chrome, load screenshare-ext unpacked, and connect Google Drive.',
+    'Install SnapDrop v1.3 on Google Chrome, Microsoft Edge, Brave, Opera, Ulaa, and Firefox 140+ using scripts/package-extension.py or unpacked loading.',
   path: '/install',
-  keywords: ['install Chrome extension', 'Load unpacked Chrome', 'SnapDrop setup'],
+  keywords: [
+    'install SnapDrop Edge',
+    'install SnapDrop Brave',
+    'install SnapDrop Opera',
+    'install SnapDrop Ulaa',
+    'install SnapDrop Firefox',
+  ],
 });
 
 export default function InstallPage() {
@@ -20,38 +28,38 @@ export default function InstallPage() {
   const howToSchema = {
     '@context': 'https://schema.org',
     '@type': 'HowTo',
-    name: 'How to install SnapDrop in Google Chrome',
+    name: 'How to install SnapDrop on Chrome, Edge, Opera, Ulaa, Brave, and Firefox 140+',
     description:
-      'Load the SnapDrop Manifest V3 Chrome extension unpacked and connect it to Google Drive.',
+      'Build the SnapDrop v1.3 Chromium and Firefox ZIP packages and load them into your browser.',
     totalTime: 'PT3M',
     tool: [
-      { '@type': 'HowToTool', name: 'Google Chrome' },
-      { '@type': 'HowToTool', name: 'Google Account' },
+      { '@type': 'HowToTool', name: 'Chrome, Edge, Opera, Ulaa, Brave, or Firefox 140+' },
+      { '@type': 'HowToTool', name: 'Python 3 (for package-extension.py)' },
     ],
     step: [
       {
         '@type': 'HowToStep',
         position: 1,
-        name: 'Get the extension files',
-        text: 'Clone or download the SnapDrop project and locate the screenshare-ext subfolder containing manifest.json.',
+        name: 'Build browser packages',
+        text: 'Run python3 scripts/package-extension.py --out /tmp/snapdrop-builds to generate SnapDrop-1.3.0-chromium.zip and SnapDrop-1.3.0-firefox.zip.',
       },
       {
         '@type': 'HowToStep',
         position: 2,
-        name: 'Enable Chrome Developer Mode',
-        text: 'Open chrome://extensions in Google Chrome and toggle Developer mode ON in the top-right corner.',
+        name: 'Load in Chromium browsers (Chrome, Edge, Opera, Ulaa, Brave)',
+        text: 'Extract SnapDrop-1.3.0-chromium.zip, open your browser extensions page, enable Developer mode, and click Load unpacked.',
       },
       {
         '@type': 'HowToStep',
         position: 3,
-        name: 'Load unpacked screenshare-ext folder',
-        text: 'Click Load unpacked and select the screenshare-ext directory—not the outer repository root.',
+        name: 'Load in Firefox 140+',
+        text: 'Extract SnapDrop-1.3.0-firefox.zip, open about:debugging → This Firefox → Load Temporary Add-on, and pick manifest.json.',
       },
       {
         '@type': 'HowToStep',
         position: 4,
-        name: 'Open the screenshot editor',
-        text: 'Pin SnapDrop, open it on a regular webpage and click Capture Screenshot. Crop or annotate the image, then download it or choose Save to Drive.',
+        name: 'Optional: Configure Drive OAuth for non-Chrome browsers',
+        text: 'Pass --web-client-id YOUR_PUBLIC_CLIENT_ID when packaging to enable Google Drive sign-in via launchWebAuthFlow on Edge, Opera, Ulaa, Brave, and Firefox.',
         url: `${SITE_URL}/docs/oauth`,
       },
     ],
@@ -63,140 +71,103 @@ export default function InstallPage() {
 
       <section className="section-block">
         <Breadcrumbs items={[{ label: 'Install', href: '/install' }]} />
-        <span className="eyebrow">Installation Guide</span>
-        <h1 className="page-title">Load SnapDrop in Chrome.</h1>
+        <span className="eyebrow">Multi-Browser Setup</span>
+        <h1 className="page-title">Get SnapDrop v1.3.</h1>
         <p className="section-lead">
-          Get running in under three minutes on macOS, Windows, or Linux. Always
-          select the <code>screenshare-ext</code> folder when loading unpacked.
+          Install on Google Chrome, Microsoft Edge, Brave, Opera, Ulaa, or
+          Firefox 140+. Local captures, annotations, screen recording, and
+          voiceover embedding work everywhere with zero account required.
         </p>
       </section>
 
-      <section className="section-block section-divider" aria-labelledby="prereq-heading">
-        <div className="callout-box tone-lime">
-          <span className="card-badge">PREREQUISITES</span>
-          <h2 id="prereq-heading" style={{ marginTop: '0.4rem' }}>
-            Before you start
-          </h2>
-          <ul className="card-list">
-            <li>
-              <strong>Google Chrome</strong> (official Chrome build recommended
-              so <code>chrome.identity.getAuthToken()</code> works seamlessly).
-            </li>
-            <li>
-              <strong>A Google Account</strong> signed into your Chrome profile.
-            </li>
-            <li>
-              <strong>Google Cloud OAuth Client ID</strong> if you are running
-              your own self-hosted build — see the{' '}
-              <Link href="/docs/oauth">OAuth Setup Guide</Link>.
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <section className="section-block section-divider" aria-labelledby="get-files-heading">
-        <span className="eyebrow eyebrow-lilac">Step 1</span>
-        <h2 id="get-files-heading">Download the extension package</h2>
-        <p className="section-lead">
-          Clone the project locally or extract the release archive, then confirm
-          the <code>screenshare-ext/manifest.json</code> file is present:
-        </p>
-        <pre>
-          <code>{`git clone ${SITE_META.githubRepo}.git
+      <section className="section-block section-divider" aria-labelledby="package-heading">
+        <Reveal>
+          <span className="eyebrow eyebrow-lilac">Step 1</span>
+          <h2 id="package-heading">Build the browser packages</h2>
+          <p className="section-lead">
+            Clone the <a {...repoLink}>SnapDrop repository ↗</a> and run the
+            cross-browser packager script to generate both ZIPs:
+          </p>
+          <pre>
+            <code>{`git clone ${SITE_META.githubRepo}.git
 cd snapdrop
-ls screenshare-ext/manifest.json`}</code>
-        </pre>
-        <p>
-          Prefer a ZIP download? Grab the archive from the{' '}
-          <a {...repoLink}>SnapDrop repository ↗</a> and unzip it before Step 2.
-        </p>
+python3 scripts/package-extension.py --out /tmp/snapdrop-builds`}</code>
+          </pre>
+          <p>
+            Need Google Drive uploads on Edge, Opera, Ulaa, Brave, or Firefox?
+            Pass <code>--web-client-id YOUR_PUBLIC_CLIENT_ID</code> — see the{' '}
+            <Link href="/docs/oauth">OAuth Setup Guide</Link>.
+          </p>
+        </Reveal>
       </section>
 
-      <section className="section-block section-divider" aria-labelledby="os-steps-heading">
-        <span className="eyebrow">Step 2</span>
-        <h2 id="os-steps-heading" style={{ marginBottom: '1.5rem' }}>
-          Load unpacked by operating system
-        </h2>
+      <section id="browsers" className="section-block section-divider" aria-labelledby="matrix-heading">
+        <Reveal>
+          <span className="eyebrow">Step 2</span>
+          <h2 id="matrix-heading" style={{ marginBottom: '1.5rem' }}>
+            Supported browsers &amp; loading steps
+          </h2>
+        </Reveal>
+        <BrowserMatrix />
+      </section>
 
-        <div className="cards-3">
-          <article className="brutal-card">
-            <span className="card-badge">MACOS</span>
-            <h3>macOS Chrome</h3>
-            <ol className="install-list">
-              <li>Sign into your Google account in Google Chrome.</li>
-              <li>
-                Open <code>chrome://extensions</code> and toggle{' '}
-                <strong>Developer mode</strong> ON.
-              </li>
-              <li>
-                Click <strong>Load unpacked</strong> and select{' '}
-                <code>snapdrop/screenshare-ext</code>.
-              </li>
-              <li>
-                Pin SnapDrop from the puzzle icon and allow Chrome notifications
-                in System Settings.
-              </li>
-            </ol>
-            <p>
-              Shortcut: <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd>
-            </p>
-          </article>
+      <section className="section-block section-divider" aria-labelledby="guide-details-heading">
+        <Reveal>
+          <h2 id="guide-details-heading" style={{ marginBottom: '1.25rem' }}>
+            Chromium vs. Firefox loading
+          </h2>
+          <div className="cards-2">
+            <article className="brutal-card">
+              <span className="card-badge">CHROMIUM · CHROME / EDGE / BRAVE / OPERA / ULAA</span>
+              <h3>Load unpacked</h3>
+              <ol className="install-list">
+                <li>
+                  Extract <code>SnapDrop-1.3.0-chromium.zip</code> (or use{' '}
+                  <code>screenshare-ext/</code> directly).
+                </li>
+                <li>
+                  Open <code>chrome://extensions</code>,{' '}
+                  <code>edge://extensions</code>, <code>brave://extensions</code>,{' '}
+                  <code>opera://extensions</code>, or{' '}
+                  <code>ulaa://extensions</code>.
+                </li>
+                <li>
+                  Enable <strong>Developer mode</strong>, click{' '}
+                  <strong>Load unpacked</strong>, and select the extracted
+                  folder.
+                </li>
+                <li>Pin SnapDrop to your toolbar and allow mic access when adding voiceovers.</li>
+              </ol>
+            </article>
 
-          <article className="brutal-card tone-lilac">
-            <span className="card-badge">WINDOWS</span>
-            <h3>Windows Chrome</h3>
-            <ol className="install-list">
-              <li>Sign into your Google account in Google Chrome.</li>
-              <li>
-                Open <code>chrome://extensions</code> and enable{' '}
-                <strong>Developer mode</strong>.
-              </li>
-              <li>
-                Click <strong>Load unpacked</strong> and select{' '}
-                <code>snapdrop\screenshare-ext</code>.
-              </li>
-              <li>
-                Enable notifications for Google Chrome in Windows System
-                Settings.
-              </li>
-            </ol>
-            <p>
-              Shortcut: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd>
-            </p>
-          </article>
-
-          <article className="brutal-card tone-lime">
-            <span className="card-badge">LINUX</span>
-            <h3>Linux Chrome</h3>
-            <ol className="install-list">
-              <li>
-                Use official Google Chrome (unbranded Chromium lacks Google
-                OAuth client support).
-              </li>
-              <li>
-                Open <code>chrome://extensions</code> and enable{' '}
-                <strong>Developer mode</strong>.
-              </li>
-              <li>
-                Click <strong>Load unpacked</strong> and open{' '}
-                <code>snapdrop/screenshare-ext</code>.
-              </li>
-              <li>
-                Pin SnapDrop and adjust shortcuts at{' '}
-                <code>chrome://extensions/shortcuts</code> if your WM uses{' '}
-                <code>Ctrl+Shift+S</code>.
-              </li>
-            </ol>
-            <p>
-              Shortcut: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd>
-            </p>
-          </article>
-        </div>
+            <article className="brutal-card tone-lilac">
+              <span className="card-badge">GECKO · FIREFOX 140+</span>
+              <h3>Temporary Add-on (or signed XPI)</h3>
+              <ol className="install-list">
+                <li>
+                  Extract <code>SnapDrop-1.3.0-firefox.zip</code>.
+                </li>
+                <li>
+                  Navigate to <code>about:debugging</code> and click{' '}
+                  <strong>This Firefox</strong>.
+                </li>
+                <li>
+                  Click <strong>Load Temporary Add-on…</strong> and select the
+                  extracted <code>manifest.json</code>.
+                </li>
+                <li>
+                  For permanent installation outside developer mode, sign the
+                  package through Mozilla Add-ons.
+                </li>
+              </ol>
+            </article>
+          </div>
+        </Reveal>
       </section>
 
       <CtaBanner
-        title="Need your own Google Drive OAuth Client ID?"
-        description="If your Google account isn't listed as a Test User on the default development client, configure your own Client ID in 2 minutes."
+        title="Setting up Google Drive on Edge, Opera, Ulaa, Brave, or Firefox?"
+        description="Learn how --web-client-id and chrome.identity.getRedirectURL() enable one-click Drive uploads across every browser."
         primaryLabel="Open OAuth Guide"
         primaryHref="/docs/oauth"
         secondaryLabel="Read FAQ"
@@ -205,4 +176,3 @@ ls screenshare-ext/manifest.json`}</code>
     </>
   );
 }
-

@@ -19,7 +19,8 @@
           box-shadow: 4px 4px 0 #251e2d, 0 12px 36px #251e2d36;
           font: 14px/1.4 system-ui, sans-serif; box-sizing: border-box;
         }
-        section.recorder { width: min(380px, calc(100vw - 24px)); }
+        section.recorder { width: min(560px, calc(100vw - 24px)); }
+        section.recorder.has-video { width: min(780px, calc(100vw - 24px)); }
         section.minimized { width: min(290px, calc(100vw - 24px)); }
         header {
           display: flex; align-items: center; gap: 6px; padding: 6px 8px;
@@ -38,8 +39,8 @@
           border: 0; border-top: 1px solid #251e2d; display: block; width: 100%;
           height: min(620px, calc(100dvh - 72px));
         }
-        .recorder iframe { height: min(186px, calc(100dvh - 72px)); }
-        .recorder.has-video iframe { height: min(370px, calc(100dvh - 72px)); }
+        .recorder iframe { height: min(195px, calc(100dvh - 72px)); }
+        .recorder.has-video iframe { height: min(620px, calc(100dvh - 72px)); }
         [hidden] { display: none; }
         p { margin: 0; padding: 8px; background: #faf6ea; }
         .confirm button { border-color: #251e2d; margin: 4px; }
@@ -66,7 +67,7 @@
     const heading = shadow.querySelector('strong');
     const frame = document.createElement('iframe');
     frame.title = title;
-    frame.allow = isEditor ? '' : "display-capture 'src'";
+    frame.allow = isEditor ? "microphone 'src'" : "display-capture 'src'; microphone 'src'";
     frame.src = chrome.runtime.getURL('studio/' + mode + '.html' + (key ? '#' + key : ''));
     region.append(frame);
     let dirty = false;

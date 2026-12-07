@@ -1,19 +1,30 @@
 import Link from 'next/link';
 import { HeroIllustration } from '@/components/HeroIllustration';
 import { FeatureGrid } from '@/components/FeatureGrid';
+import { BrowserMatrix } from '@/components/BrowserMatrix';
 import { WorkflowSteps } from '@/components/WorkflowSteps';
 import { RoadmapCards } from '@/components/RoadmapCards';
 import { FaqSection } from '@/components/FaqSection';
 import { CtaBanner } from '@/components/CtaBanner';
+import { Reveal } from '@/components/Reveal';
 import { buildPageMetadata } from '@/lib/seo';
 import { FAQ_ITEMS, SITE_META } from '@/lib/site-config';
 import { safeExternalLinkProps } from '@/lib/security';
 
 export const metadata = buildPageMetadata({
-  title: 'Screenshots to Google Drive',
+  title: 'Screenshots & Screen Recordings to Drive',
   description: SITE_META.description,
   path: '/',
 });
+
+const BROWSER_NAMES = [
+  'Chrome',
+  'Edge',
+  'Opera',
+  'Ulaa',
+  'Brave',
+  'Firefox 140+',
+];
 
 export default function HomePage() {
   const repoLink = safeExternalLinkProps(SITE_META.githubRepo);
@@ -22,21 +33,30 @@ export default function HomePage() {
     <>
       <section className="hero" aria-labelledby="hero-heading">
         <div className="hero-copy">
+          <span className="eyebrow">v1.3 · Screenshots, Video &amp; Voiceover</span>
           <h1 id="hero-heading">
             Catch it.
             <br />
             <em>Drop it.</em>
           </h1>
           <p>
-            Capture a Chrome tab, save it to Google Drive, and paste the link
-            wherever you need it. Your screenshots are private by default.
+            Capture a tab or record your screen, annotate with ink and text,
+            embed a mic voiceover into one single file, and save locally or to
+            Google Drive—private by default.
           </p>
+          <div className="browser-strip" aria-label="Supported browsers">
+            {BROWSER_NAMES.map((browser) => (
+              <span key={browser} className="browser-chip">
+                {browser}
+              </span>
+            ))}
+          </div>
           <div className="button-row">
             <Link className="button" href="/install">
               Get SnapDrop <span aria-hidden="true">↘</span>
             </Link>
-            <Link className="button-secondary" href="/features">
-              Explore features
+            <Link className="button-secondary" href="/journey">
+              Our Journey →
             </Link>
           </div>
         </div>
@@ -45,123 +65,180 @@ export default function HomePage() {
 
       {/* AEO Direct-Answer Summary */}
       <section className="section-block section-divider" aria-labelledby="tldr-heading">
-        <div className="callout-box tone-lime">
-          <h2 id="tldr-heading">
-            What is SnapDrop?
-          </h2>
-          <p className="section-lead">
-            Capture a Chrome tab, crop or annotate it, then download the image
-            or save it to Drive. Choose Record Screen for a local WebM video.
-          </p>
-        </div>
+        <Reveal>
+          <div className="callout-box tone-lime">
+            <h2 id="tldr-heading">What is SnapDrop?</h2>
+            <p className="section-lead">
+              A multi-browser extension for Chrome, Edge, Opera, Ulaa, Brave,
+              and Firefox 140+. Crop or annotate screenshots, record screen
+              walkthroughs, talk into your mic to embed a voice note directly
+              inside the same single file, and download locally or upload
+              privately to Google Drive.
+            </p>
+          </div>
+        </Reveal>
       </section>
 
       {/* Key Features */}
       <section className="section-block section-divider" aria-labelledby="features-heading">
-        <div className="section-header">
-          <div>
-            <span className="eyebrow eyebrow-lilac">Capabilities</span>
-            <h2 id="features-heading">Built for fast visual handoffs.</h2>
-            <p className="section-lead">
-              Local browser processing, smart Drive folder autocomplete, and
-              optional AI bug-report drafting.
-            </p>
+        <Reveal>
+          <div className="section-header">
+            <div>
+              <span className="eyebrow eyebrow-lilac">Capabilities</span>
+              <h2 id="features-heading">Built for fast visual handoffs.</h2>
+              <p className="section-lead">
+                Full annotation studio, single-file voiceover embedding, screen
+                recording, and private-by-default Google Drive sync.
+              </p>
+            </div>
+            <Link className="button-secondary" href="/features">
+              All features →
+            </Link>
           </div>
-          <Link className="button-secondary" href="/features">
-            All features →
-          </Link>
-        </div>
+        </Reveal>
         <FeatureGrid />
+      </section>
+
+      {/* Multi-Browser Support Matrix */}
+      <section className="section-block section-divider" aria-labelledby="browsers-heading">
+        <Reveal>
+          <div className="section-header">
+            <div>
+              <span className="eyebrow">Cross-Browser</span>
+              <h2 id="browsers-heading">Runs on your favorite browser.</h2>
+              <p className="section-lead">
+                Packaged for Chromium browsers (Chrome, Edge, Brave, Opera,
+                Ulaa) and Firefox 140+ from one unified codebase.
+              </p>
+            </div>
+            <Link className="button-secondary" href="/install#browsers">
+              Browser setup →
+            </Link>
+          </div>
+        </Reveal>
+        <BrowserMatrix />
       </section>
 
       {/* How It Works */}
       <section className="section-block section-divider" aria-labelledby="workflow-heading">
-        <div className="section-header">
-          <div>
-            <span className="eyebrow">Workflow</span>
-            <h2 id="workflow-heading">How SnapDrop works.</h2>
-            <p className="section-lead">
-              Four deterministic steps inside Chrome—zero intermediate image
-              storage servers.
-            </p>
+        <Reveal>
+          <div className="section-header">
+            <div>
+              <span className="eyebrow eyebrow-lilac">Workflow</span>
+              <h2 id="workflow-heading">How SnapDrop works.</h2>
+              <p className="section-lead">
+                Four deterministic steps inside your browser—zero third-party
+                media servers.
+              </p>
+            </div>
           </div>
-        </div>
+        </Reveal>
         <WorkflowSteps />
       </section>
 
-      {/* Load it in Chrome (matches site/index.html #install, routed natively!) */}
+      {/* Origin Story / Journey Teaser */}
+      <section className="section-block section-divider" aria-labelledby="journey-heading">
+        <Reveal>
+          <div className="callout-box tone-lilac">
+            <span className="card-badge">HOW IT STARTED</span>
+            <h2 id="journey-heading" style={{ marginTop: '0.4rem' }}>
+              From a screenshot shortcut to six browsers + voiceover.
+            </h2>
+            <p className="section-lead">
+              SnapDrop started to eliminate cluttered screenshot folders, evolved
+              into an in-browser annotation studio, and expanded in v1.3 with
+              WebM screen recording, single-file voiceover notes, and Firefox &amp;
+              Chromium browser packages.
+            </p>
+            <div className="button-row">
+              <Link className="button" href="/journey">
+                Read Our Journey <span aria-hidden="true">↘</span>
+              </Link>
+            </div>
+          </div>
+        </Reveal>
+      </section>
+
+      {/* Quick Install */}
       <section
         id="install"
         className="section-block section-divider"
         aria-labelledby="install-heading"
       >
-        <div className="section-header">
-          <div>
-            <span className="eyebrow">Quick Start</span>
-            <h2 id="install-heading">Load it in Chrome.</h2>
+        <Reveal>
+          <div className="section-header">
+            <div>
+              <span className="eyebrow">Quick Start</span>
+              <h2 id="install-heading">Load it in any supported browser.</h2>
+            </div>
+            <Link className="button" href="/install">
+              Full Browser Install Guide <span aria-hidden="true">↘</span>
+            </Link>
           </div>
-          <Link className="button" href="/install">
-            Full OS Install Guide <span aria-hidden="true">↘</span>
-          </Link>
-        </div>
 
-        <div className="callout-box">
-          <ol className="install-list">
-            <li>
-              Follow our{' '}
-              <Link href="/install">step-by-step installation guide</Link> (or
-              download the project from the{' '}
-              <a {...repoLink}>SnapDrop repository ↗</a>).
-            </li>
-            <li>
-              Open <code>chrome://extensions</code>, enable Developer mode, and
-              choose <strong>Load unpacked</strong>. Select the{' '}
-              <code>screenshare-ext</code> folder.
-            </li>
-            <li>
-              Click Capture Screenshot on a regular webpage to open the editor.
-              Connect Drive when you want to upload the edited image.
-            </li>
-          </ol>
-          <p style={{ marginBottom: 0 }}>
-            Drive sign-in requires an authorized Google account. Read our native{' '}
-            <Link href="/docs/oauth">Google Drive OAuth setup guide</Link> for
-            Client ID and scope instructions.
-          </p>
-        </div>
+          <div className="callout-box">
+            <ol className="install-list">
+              <li>
+                Build the Chromium &amp; Firefox packages with{' '}
+                <code>python3 scripts/package-extension.py --out /tmp/snapdrop-builds</code>{' '}
+                (or download from the <a {...repoLink}>SnapDrop repository ↗</a>).
+              </li>
+              <li>
+                For <strong>Chrome, Edge, Opera, Ulaa, or Brave</strong>: extract{' '}
+                <code>SnapDrop-1.3.0-chromium.zip</code> and load unpacked at{' '}
+                <code>chrome://extensions</code> (or your browser’s extensions
+                page).
+              </li>
+              <li>
+                For <strong>Firefox 140+</strong>: extract{' '}
+                <code>SnapDrop-1.3.0-firefox.zip</code> and load{' '}
+                <code>manifest.json</code> via <code>about:debugging</code> →{' '}
+                <strong>This Firefox</strong> → <strong>Load Temporary Add-on</strong>.
+              </li>
+            </ol>
+            <p style={{ marginBottom: 0 }}>
+              Local downloads work everywhere without sign-in. For Drive uploads
+              outside Chrome, see our{' '}
+              <Link href="/docs/oauth">Multi-Browser Drive OAuth guide</Link>.
+            </p>
+          </div>
+        </Reveal>
       </section>
 
-      {/* On the drawing board (exact cards preserved + link to /roadmap) */}
+      {/* Roadmap */}
       <section
         id="next"
         className="section-block section-divider"
         aria-labelledby="roadmap-heading"
       >
-        <div className="section-header">
-          <div>
-            <span className="eyebrow eyebrow-lilac">Roadmap</span>
-            <h2 id="roadmap-heading">On the drawing board.</h2>
-            <p className="section-lead">Screenshot editing, screen recording and upcoming releases.</p>
+        <Reveal>
+          <div className="section-header">
+            <div>
+              <span className="eyebrow eyebrow-lilac">Roadmap</span>
+              <h2 id="roadmap-heading">What shipped &amp; what’s next.</h2>
+              <p className="section-lead">v1.3 highlights and upcoming releases.</p>
+            </div>
+            <Link className="button-secondary" href="/roadmap">
+              Detailed roadmap →
+            </Link>
           </div>
-          <Link className="button-secondary" href="/roadmap">
-            Detailed roadmap →
-          </Link>
-        </div>
+        </Reveal>
         <RoadmapCards />
       </section>
 
-      {/* AEO FAQ Section */}
+      {/* FAQ */}
       <section className="section-block section-divider" aria-label="Frequently asked questions">
-        <FaqSection items={FAQ_ITEMS.slice(0, 6)} includeSchema={false} />
-        <div className="button-row">
-          <Link href="/faq" className="button-secondary">
-            View all questions &amp; troubleshooting →
-          </Link>
-        </div>
+        <Reveal>
+          <FaqSection items={FAQ_ITEMS.slice(0, 5)} />
+          <div className="button-row">
+            <Link href="/faq" className="button-secondary">
+              View all questions &amp; troubleshooting →
+            </Link>
+          </div>
+        </Reveal>
       </section>
 
       <CtaBanner />
     </>
   );
 }
-

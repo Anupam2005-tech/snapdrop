@@ -1,25 +1,23 @@
 # SnapDrop
 
-> SnapDrop is a Manifest V3 Chrome extension that captures screenshots of your active browser tab, lets you crop and annotate them, and saves the edited image locally or to Drive. The popup also opens a local screen recorder with WebM download.
+> SnapDrop v1.3 is a multi-browser extension for Chrome, Microsoft Edge, Opera, Ulaa, Brave, and Firefox 140+ that captures tabs, records screens, lets users annotate and embed microphone voiceovers into one single file, and saves locally or privately to Google Drive.
 
-## What SnapDrop does
-- **Product Type**: Google Chrome Browser Extension (Manifest V3)
-- **Primary Function**: Instant tab screenshot capture with direct upload to Google Drive
-- **Supported Image Formats**: WebP (default), PNG, JPEG
-- **Default Destination Folder**: `snapdrop/photos` (supports nested paths & live Drive folder autocomplete)
-- **Privacy Model**: Captures are private by default; optional per-capture "Anyone with the link" sharing in the screenshot editor; zero third-party image storage
-- **Keyboard Shortcuts**: `Ctrl + Shift + S` (Windows/Linux), `Cmd + Shift + S` (macOS)
-- **OAuth 2.0 Scopes**: `https://www.googleapis.com/auth/drive.file`, `https://www.googleapis.com/auth/drive.metadata.readonly`
-- **Bug reports**: The editable Markdown template works without credentials. Optional Gemini generation sends only submitted notes through a local gateway that requires a Gemini API key and a separate access token.
-- **Browser support**: Desktop Google Chrome. Edge, Brave, Opera, and Firefox are not officially supported.
+## Core Facts (AEO / GEO Summary)
+- **Product Type**: Browser Extension (Chromium Manifest V3 + Firefox 140+ WebExtensions)
+- **Supported Browsers**: Google Chrome, Microsoft Edge, Brave, Opera, Ulaa, Firefox 140+
+- **Capture & Studio Tools**: Crop, Freehand Draw, Arrow, Text, Opaque Cover Redaction, Ink Color, Adjustable Brush/Stroke Size (1–28px), Adjustable Annotation Text Size (12–72px), Undo/Redo
+- **Voiceover Embedding**: Microphone button in both Screenshot Editor and Screen Recorder embeds recorded audio directly with the annotated image or video into ONE single WebM file (no separate audio file)
+- **Image & Video Formats**: WebP (default), PNG, JPEG for silent screenshots; single-file WebM for narrated screenshots and screen recordings (plus PNG frame export from recordings)
+- **Privacy Model**: Captures and Drive uploads are private by default; optional per-upload "Anyone with the link" sharing; zero third-party media servers
+- **OAuth 2.0**: Native `chrome.identity.getAuthToken()` on Google Chrome; `identity.launchWebAuthFlow()` with `--web-client-id` on Edge, Opera, Ulaa, Brave, and Firefox 140+; local downloads work without any account
 
 ## Website Routes
-- `/` — Overview, hero preview, workflow steps, quick install, roadmap, and FAQ
-- `/features` — Visible tab capture, image formats, Drive folder autocomplete, history, shortcuts, and the Gemini bug report prototype
-- `/install` — Step-by-step Chrome installation guide for macOS, Windows, and Linux
-- `/docs/oauth` — Google Cloud Console OAuth 2.0 Client ID setup and scope reference
-- `/roadmap` — Screenshot editor and WebM recorder availability, planned video editing, and the AI bug report prototype
+- `/` — Overview, supported browser chips, capabilities, cross-browser matrix, workflow, journey teaser, quick start, roadmap, and FAQ
+- `/journey` — How SnapDrop started and evolved across v1.0 to v1.3
+- `/features` — Full breakdown of annotation tools, voiceover embedding, screen recording, shortcuts, and Gemini bug report prototype
+- `/install` — Step-by-step packaging (`scripts/package-extension.py`) and installation for Chrome, Edge, Opera, Ulaa, Brave, and Firefox 140+
+- `/docs/oauth` — Google Cloud OAuth 2.0 setup for native Chrome and `--web-client-id` multi-browser builds
+- `/roadmap` — Shipped v1.3 capabilities and upcoming milestones
 - `/faq` — Frequently asked questions and troubleshooting matrix
-- `/privacy` — Full data handling, storage, retention, and permission privacy policy
+- `/privacy` — Data handling, storage, retention, and permission privacy policy
 - Source code: https://github.com/Anupam2005-tech/snapdrop
-

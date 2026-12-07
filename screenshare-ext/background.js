@@ -304,8 +304,8 @@ async function openPanel(mode, tab) {
       const url = chrome.runtime.getURL('studio/' + mode + '.html' + (key ? '#' + key : ''));
       await chrome.windows.create({
         type: 'popup', url, focused: true,
-        width: mode === 'editor' ? 780 : 410,
-        height: mode === 'editor' ? 670 : 430,
+        width: 780,
+        height: 670,
       });
     }
     key = undefined;
@@ -315,22 +315,29 @@ async function openPanel(mode, tab) {
   }
 }
 
-async function saveEditedImage(screenshot, { format, folder = DEFAULT_FOLDER, audience = 'private' }) {
+async function saveEditedImage(screenshot, { format, folder = DEFAULT_FOLDER, audience = 'private', thumbDataUrl: providedThumb = '' }) {
   if (captureInProgress) throw new Error('A capture is already in progress.');
   captureInProgress = true;
   const emit = (step) => chrome.runtime.sendMessage({ type: 'CAPTURE_PROGRESS', step }).catch(() => {});
   try {
     emit('converting');
+    const isNarratedWebm = screenshot.type?.startsWith('video/webm');
     const requestedFormat = format === 'image/jpg' ? 'image/jpeg' : format;
-    const blob = await convertFormat(screenshot, SUPPORTED_FORMATS.includes(requestedFormat)
-      ? requestedFormat : 'image/png');
-    const thumbDataUrl = await blobToDataUrl(await convertFormat(blob, 'image/jpeg', 0.65, 240));
+    const blob = isNarratedWebm
+      ? screenshot
+      : await convertFormat(screenshot, SUPPORTED_FORMATS.includes(requestedFormat) ? requestedFormat : 'image/png');
+    const thumbDataUrl = isNarratedWebm
+      ? providedThumb
+      : await blobToDataUrl(await convertFormat(blob, 'image/jpeg', 0.65, 240));
     const folderId = await findOrCreateFolderPath(folder);
     const wantsLinkSharing = audience === 'anyone';
     if (!wantsLinkSharing) await requirePrivateFolder(folderId);
 
     emit('uploading');
-    const file = await uploadFile(blob, getDefaultFileName(blob.type), folderId);
+    const fileName = isNarratedWebm
+      ? getDefaultFileName('video/webm').replace('video/', '')
+      : getDefaultFileName(blob.type);
+    const file = await uploadFile(blob, fileName, folderId);
     const capture = {
       id: file.id,
       thumbDataUrl,

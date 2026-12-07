@@ -12,6 +12,9 @@ export function Footer() {
               <img className="brand-mark" src="/icon.svg" width="32" height="32" alt="" /> {SITE_META.name}
             </Link>
             <p>{SITE_META.shortDescription}</p>
+            <span className="meta-pill">
+              v{SITE_META.version} · Chrome · Edge · Opera · Ulaa · Brave · Firefox
+            </span>
           </div>
 
           {FOOTER_COLUMNS.map((col) => (
@@ -47,4 +50,3 @@ export function Footer() {
     </footer>
   );
 }
-

@@ -3,13 +3,13 @@ export const SITE_URL =
 
 export const SITE_META = {
   name: 'SnapDrop',
-  tagline: 'Screenshots to Google Drive',
-  titleDefault: 'SnapDrop — Screenshots to Google Drive',
+  tagline: 'Capture, Annotate, Narrate & Record',
+  titleDefault: 'SnapDrop — Screenshots & Screen Recordings to Drive',
   titleTemplate: '%s — SnapDrop',
   description:
-    'Capture the visible part of a Chrome tab, save it to Google Drive in WebP, PNG, or JPEG, and copy the link. Files are private by default.',
+    'Capture tabs, annotate with pen, arrows, and text, embed voiceover notes into a single file, and save privately to Google Drive across Chrome, Edge, Opera, Ulaa, Brave, and Firefox.',
   shortDescription:
-    'Capture screenshots from Chrome tabs, save to Google Drive, and copy a link.',
+    'Crop, annotate, narrate with your mic, and record screens across Chrome, Edge, Opera, Ulaa, Brave, and Firefox 140+.',
   githubRepo: 'https://github.com/Anupam2005-tech/snapdrop',
   version: '1.3.0',
   defaultFolder: 'snapdrop/photos',
@@ -22,15 +22,11 @@ export const SITE_META = {
 export interface NavItem {
   label: string;
   href: string;
-  description?: string;
 }
 
+// Keep top navbar minimal per user design: Our Journey + Get SnapDrop CTA
 export const NAV_LINKS: NavItem[] = [
-  { label: 'Features', href: '/features' },
-  { label: 'Install', href: '/install' },
-  { label: 'OAuth Guide', href: '/docs/oauth' },
-  { label: 'Roadmap', href: '/roadmap' },
-  { label: 'FAQ', href: '/faq' },
+  { label: 'Our Journey', href: '/journey' },
 ];
 
 export const FOOTER_COLUMNS = [
@@ -38,140 +34,208 @@ export const FOOTER_COLUMNS = [
     title: 'Product',
     links: [
       { label: 'Home', href: '/' },
+      { label: 'Our Journey', href: '/journey' },
       { label: 'Features', href: '/features' },
       { label: 'Roadmap', href: '/roadmap' },
-      { label: 'Install Guide', href: '/install' },
     ],
   },
   {
-    title: 'Documentation',
+    title: 'Browsers & Setup',
     links: [
+      { label: 'Install Guide', href: '/install' },
+      { label: 'Supported Browsers', href: '/install#browsers' },
       { label: 'Google Drive OAuth', href: '/docs/oauth' },
+      { label: 'Keyboard Shortcuts', href: '/features#shortcuts' },
+    ],
+  },
+  {
+    title: 'Resources',
+    links: [
       { label: 'FAQ & Troubleshooting', href: '/faq' },
       { label: 'Privacy Policy', href: '/privacy' },
-    ],
-  },
-  {
-    title: 'Extension',
-    links: [
-      { label: 'Source Repository ↗', href: SITE_META.githubRepo, external: true },
-      { label: 'Drive API Scopes', href: '/docs/oauth#scopes' },
       { label: 'Security Model', href: '/privacy#security' },
-      { label: 'Keyboard Shortcuts', href: '/features#shortcuts' },
+      { label: 'Source Repository ↗', href: SITE_META.githubRepo, external: true },
     ],
   },
 ] as const;
 
+export const SUPPORTED_BROWSERS = [
+  {
+    name: 'Google Chrome',
+    engine: 'Chromium · MV3',
+    packageFile: 'SnapDrop-1.3.0-chromium.zip',
+    extensionsUrl: 'chrome://extensions',
+    driveAuth: 'Native Chrome Google sign-in (getAuthToken)',
+    tone: 'white' as const,
+  },
+  {
+    name: 'Microsoft Edge',
+    engine: 'Chromium · MV3',
+    packageFile: 'SnapDrop-1.3.0-chromium.zip',
+    extensionsUrl: 'edge://extensions',
+    driveAuth: 'Web OAuth (--web-client-id) or local downloads',
+    tone: 'lilac' as const,
+  },
+  {
+    name: 'Brave',
+    engine: 'Chromium · MV3',
+    packageFile: 'SnapDrop-1.3.0-chromium.zip',
+    extensionsUrl: 'brave://extensions',
+    driveAuth: 'Web OAuth (--web-client-id) or local downloads',
+    tone: 'lime' as const,
+  },
+  {
+    name: 'Opera',
+    engine: 'Chromium · MV3',
+    packageFile: 'SnapDrop-1.3.0-chromium.zip',
+    extensionsUrl: 'opera://extensions',
+    driveAuth: 'Web OAuth (--web-client-id) or local downloads',
+    tone: 'white' as const,
+  },
+  {
+    name: 'Ulaa',
+    engine: 'Chromium · MV3',
+    packageFile: 'SnapDrop-1.3.0-chromium.zip',
+    extensionsUrl: 'ulaa://extensions',
+    driveAuth: 'Web OAuth (--web-client-id) or local downloads',
+    tone: 'lilac' as const,
+  },
+  {
+    name: 'Firefox 140+',
+    engine: 'Gecko · WebExtensions',
+    packageFile: 'SnapDrop-1.3.0-firefox.zip',
+    extensionsUrl: 'about:debugging',
+    driveAuth: 'Web OAuth (--web-client-id) or local downloads',
+    tone: 'lime' as const,
+  },
+];
+
+export const JOURNEY_MILESTONES = [
+  {
+    era: 'Chapter 01 · The Spark (v1.0)',
+    title: 'Tired of messy Downloads folders.',
+    story:
+      'SnapDrop started with one simple itch: taking a quick screenshot during QA or code reviews should not leave dozens of unnamed PNGs cluttering your desktop. One shortcut should capture your tab, send it to an organized Google Drive folder, and put the link on your clipboard.',
+    tone: 'white' as const,
+  },
+  {
+    era: 'Chapter 02 · Local Studio & Privacy (v1.1 – v1.2)',
+    title: 'Edit and redact before anything leaves your browser.',
+    story:
+      'Teams needed to crop out personal emails, draw an arrow to the exact button, and scribble quick notes before uploading. We built an in-page annotation canvas directly inside the extension with adjustable ink and text sizes, undo/redo, and private-by-default Drive permissions.',
+    tone: 'lilac' as const,
+  },
+  {
+    era: 'Chapter 03 · Voiceover & Every Browser (v1.3)',
+    title: 'Say what happened. Ship on Chrome, Edge, Opera, Ulaa, Brave & Firefox.',
+    story:
+      'Sometimes a screenshot alone misses context—so we added WebM screen recording, live annotations on video, and built-in microphone voiceovers embedded into a single file. Then we engineered multi-browser packaging and Web OAuth so everyone on Edge, Opera, Ulaa, Brave, Firefox 140+, and Chrome gets the same workflow.',
+    tone: 'lime' as const,
+  },
+];
+
 export const FEATURES = [
   {
     id: 'capture',
-    badge: '01 / CAPTURE',
-    title: 'Capture your visible tab.',
+    badge: '01 / STUDIO',
+    title: 'Capture, crop & annotate.',
     description:
-      'Click Capture Screenshot or press the capture shortcut to edit over the current webpage. Crop, draw, add arrows or text, and cover sensitive details. Download the edited image or save it to Drive.',
+      'Snap your active tab and open the SaaS editor right over the page. Crop, draw freehand, place arrows, type sized text notes, and redact sensitive blocks with full undo/redo.',
+    tone: 'white' as const,
+  },
+  {
+    id: 'voiceover',
+    badge: '02 / VOICEOVER',
+    title: 'Mic voice notes in one single file.',
+    description:
+      'Click the mic button in either Screenshot Editor or Screen Recorder to explain what happened. SnapDrop embeds your voice directly into one single WebM file for download or Drive.',
+    tone: 'lilac' as const,
+  },
+  {
+    id: 'screen-recording',
+    badge: '03 / VIDEO',
+    title: 'Annotate & record your screen.',
+    description:
+      'Record any tab, window, or monitor with optional live microphone audio, pause/resume, draw or crop over the recorded video, and export still PNG frames or a single WebM.',
+    tone: 'lime' as const,
+  },
+  {
+    id: 'browsers',
+    badge: '04 / MULTI-BROWSER',
+    title: 'Chrome, Edge, Opera, Ulaa, Brave & Firefox.',
+    description:
+      'Dedicated Chromium and Firefox 140+ packages built from one codebase via scripts/package-extension.py, with native Chrome auth and Web OAuth support.',
     tone: 'white' as const,
   },
   {
     id: 'drive',
-    badge: '02 / DRIVE SYNC',
-    title: 'Nested Drive folders on the fly.',
+    badge: '05 / DRIVE SYNC',
+    title: 'Private Drive uploads & link copy.',
     description:
-      'Defaults to snapdrop/photos, suggests existing Google Drive folders as you type, and auto-creates nested paths like Work/QA/2026.',
-    tone: 'lilac' as const,
-  },
-  {
-    id: 'formats',
-    badge: '03 / FORMATS',
-    title: 'WebP, PNG, or JPEG.',
-    description:
-      'Convert screenshots locally inside Chrome via an offscreen canvas before uploading—WebP by default for crisp, fast uploads.',
-    tone: 'lime' as const,
-  },
-  {
-    id: 'privacy',
-    badge: '04 / PRIVACY',
-    title: 'Private by default.',
-    description:
-      'Drive saves are private by default. Enable link sharing for an individual upload from the editor.',
-    tone: 'white' as const,
-  },
-  {
-    id: 'history',
-    badge: '05 / HISTORY',
-    title: 'Searchable local history.',
-    description:
-      'Browse and filter your last 10 captures locally by filename, Drive folder, or date and re-copy share links anytime.',
+      'Auto-creates nested folders like Work/QA/2026, keeps uploads private by default, lets you toggle link sharing per upload, and shows instant Saved confirmation with copyable links.',
     tone: 'lilac' as const,
   },
   {
     id: 'gemini',
     badge: '06 / REPORTS',
-    title: 'Optional AI bug reports.',
+    title: 'Editable & AI bug reports.',
     description:
-      'Turn typed notes into an editable Markdown bug report template—or connect the local Gemini developer gateway for automated drafting.',
+      'Turn notes into a structured Markdown bug report template offline, or connect the local Gemini developer gateway for automated drafting and one-click copy.',
     tone: 'lime' as const,
-  },
-  {
-    id: 'screen-recording',
-    badge: '07 / VIDEO',
-    title: 'Record your screen.',
-    description:
-      'Choose Record Screen to open a panel over the current webpage. Select a source, pause or resume, and download a silent WebM video.',
-    tone: 'white' as const,
   },
 ];
 
 export const WORKFLOW_STEPS = [
   {
     step: '01',
-    title: 'Trigger capture',
+    title: 'Capture or record',
     detail:
-      'Open the toolbar popup on a regular webpage and choose Capture Screenshot.',
+      'Open SnapDrop in Chrome, Edge, Opera, Ulaa, Brave, or Firefox 140+ and choose Capture Screenshot or Record Screen.',
   },
   {
     step: '02',
-    title: 'Process locally',
+    title: 'Annotate & narrate',
     detail:
-      'Crop or annotate the screenshot, then choose WebP, PNG or JPEG. Download the image locally or continue to Drive.',
+      'Crop, draw arrows, adjust brush/text sizes, and click the Mic to talk through what happened.',
   },
   {
     step: '03',
-    title: 'Upload to Drive',
+    title: 'Package as one file',
     detail:
-      'Choose a folder and click Save to Drive to upload your edited image.',
+      'Your annotated image or video and recorded voiceover are embedded together locally into a single file—zero separate audio attachments.',
   },
   {
     step: '04',
-    title: 'Paste the link',
+    title: 'Download or Drive',
     detail:
-      'Your Drive URL lands directly on your clipboard. Files stay private unless you enable link sharing for that upload.',
+      'Save locally in WebP/PNG/JPEG/WebM or upload straight to Google Drive with instant link copying and Saved confirmation.',
   },
 ];
 
 export const ROADMAP_ITEMS = [
   {
     id: 'markup',
-    release: 'Screenshot editor available',
+    release: 'v1.3 · Shipped',
     title: 'Mark it up.',
     summary:
-      'Crop the evidence, draw an arrow and add a note exactly where it belongs.',
+      'Crop evidence, draw arrows, size brushes & text, cover secrets, and embed mic voiceovers.',
     bullets: [
-      'Crop and cover sensitive details before export',
-      'Freehand drawing, arrows and text annotations',
-      'Undo and redo in the local editor',
+      'Adjustable pen/brush stroke & annotation text sizes',
+      'Crop, arrow, freehand ink, and opaque cover redaction',
+      'Mic voice notes embedded into a single WebM file',
     ],
     tone: 'white' as const,
   },
   {
     id: 'video',
-    release: 'Recorder available · Clip editing planned',
+    release: 'v1.3 · Shipped + Clip trim planned',
     title: 'Roll tape.',
     summary:
-      'Record a walkthrough and download it as WebM. Clip trimming and frame extraction are planned.',
+      'Record screens with live mic, annotate recorded clips, grab PNG frames, and upload as one WebM.',
     bullets: [
-      'Tab, window or screen recording with the browser picker',
-      'Planned: trim clips and extract still frames',
-      'Upload WebM recordings to Drive',
+      'Live mic + screen recording across Chromium & Firefox 140+',
+      'Overlay annotations & post-recording voiceover baking',
+      'Planned: timeline clip trimming before export',
     ],
     tone: 'lilac' as const,
   },
@@ -180,11 +244,11 @@ export const ROADMAP_ITEMS = [
     release: 'v1.3 · Prototype live',
     title: 'Write it up.',
     summary:
-      'Write an editable Markdown bug report from typed notes. Selected frame support is planned.',
+      'Turn notes into editable Markdown bug reports with optional local Gemini draft generation.',
     bullets: [
-      'Structured Markdown bug report composer (live prototype)',
-      'Optional local Gemini gateway for draft generation',
-      'Copy editable Markdown to the clipboard',
+      'Structured Markdown bug report composer',
+      'Optional local Gemini developer gateway',
+      'Planned: attach selected video frames automatically',
     ],
     tone: 'lime' as const,
   },
@@ -192,49 +256,43 @@ export const ROADMAP_ITEMS = [
 
 export const FAQ_ITEMS = [
   {
-    question: 'What is SnapDrop and how does it work?',
+    question: 'Which browsers does SnapDrop support?',
     answer:
-      'SnapDrop is a Manifest V3 Chrome extension that captures a screenshot of your active browser tab, opens it in a crop and annotation editor, and lets you download it or save it to Drive. Record Screen creates a local WebM video.',
+      'SnapDrop v1.3 supports Google Chrome, Microsoft Edge, Brave, Opera, Ulaa, and Firefox 140+. Use scripts/package-extension.py to generate both the Chromium ZIP and the Firefox 140+ ZIP.',
   },
   {
-    question: 'Are SnapDrop screenshots public by default?',
+    question: 'How does the microphone voiceover feature work?',
     answer:
-      'No. Drive saves are private by default. You can optionally check "Let anyone with the link view this capture" in the screenshot editor for an individual upload.',
+      'Click the Mic / Voice note button in either the Screenshot Editor or Screen Recorder. After granting microphone access, speak to explain what happened. SnapDrop embeds your audio with your annotated image or video locally into ONE single WebM file for download or Google Drive upload.',
   },
   {
-    question: 'Does SnapDrop store my screenshots or OAuth tokens on external servers?',
+    question: 'Can I annotate and crop screen recordings too?',
     answer:
-      'No. Screenshot encoding runs locally inside your browser, uploads go directly from Chrome to the Google Drive API, OAuth tokens are managed by Chrome’s identity API, and your last 10 captures are stored locally in chrome.storage.local.',
+      'Yes. After stopping a screen recording, SnapDrop opens the full SaaS annotation toolbar (Crop, Draw, Arrow, Text, Cover, Ink color, brush/text size controls, Undo/Redo, plus Save frame PNG and post-recording voiceover).',
   },
   {
-    question: 'Which Google Drive permissions (OAuth scopes) does SnapDrop require?',
+    question: 'Are SnapDrop uploads public by default?',
     answer:
-      'SnapDrop requests drive.file to create and manage files the app can access, and drive.metadata.readonly to find folders by name. The metadata scope does not grant access to file contents.',
+      'No. Drive saves are private by default. You can optionally check "Let anyone with the link view this capture" before saving to Drive.',
   },
   {
-    question: 'Does SnapDrop work in Edge, Brave, Opera, or Firefox?',
+    question: 'How does Google Drive sign-in work on Edge, Opera, Ulaa, Brave, and Firefox?',
     answer:
-      'SnapDrop provides Chromium and Firefox packages. Chrome can use native Google sign-in. Drive on other browsers requires a build configured with a Google web OAuth client. Local capture and downloads work independently of sign-in.',
+      'Google Chrome uses built-in chrome.identity.getAuthToken(). On Edge, Opera, Ulaa, Brave, and Firefox 140+, SnapDrop uses launchWebAuthFlow() when packaged with --web-client-id YOUR_PUBLIC_CLIENT_ID. Local image/video/voiceover downloads work on every browser without any Google account.',
   },
   {
-    question: 'Do I need an API key to write a bug report?',
+    question: 'Does SnapDrop store my media or OAuth tokens on external servers?',
     answer:
-      'You can write and copy a Markdown report from the built-in template without credentials. Gemini generation requires a Google Gemini API key configured on the local developer gateway. The report editor asks for a separate gateway access token. Only the typed notes you submit are sent to Gemini.',
+      'No. All image/video encoding, voiceover muxing, and annotations run locally inside your browser. Uploads go straight from your browser to Google Drive.',
   },
   {
-    question: 'Can I configure my own Google Cloud OAuth Client ID?',
+    question: 'Which Google Drive OAuth scopes does SnapDrop use?',
     answer:
-      'Yes. Follow our dedicated Google Drive OAuth guide at /docs/oauth to create a Chrome Extension OAuth 2.0 Client ID in Google Cloud Console, enable the Google Drive API, and paste your Client ID into screenshare-ext/manifest.json.',
+      'SnapDrop uses drive.file (create and manage files SnapDrop creates) and drive.metadata.readonly (folder autocomplete). It cannot read unrelated Drive files.',
   },
   {
-    question: 'What keyboard shortcuts trigger a capture?',
+    question: 'Why does capture fail on browser internal pages like chrome:// or about:?',
     answer:
-      'Press Ctrl + Shift + S on Windows or Linux, or Cmd + Shift + S on macOS. You can customize the shortcut anytime at chrome://extensions/shortcuts.',
-  },
-  {
-    question: 'Why does capture fail on chrome:// pages or the Chrome Web Store?',
-    answer:
-      'Chrome’s security model blocks chrome.tabs.captureVisibleTab on internal browser pages (chrome://), extension pages, and the Chrome Web Store. Test SnapDrop on any regular https:// website.',
+      'Browser security policies forbid extensions from capturing internal settings pages or extension store pages. Test SnapDrop on any normal https:// webpage.',
   },
 ];
-

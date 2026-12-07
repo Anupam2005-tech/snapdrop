@@ -1,30 +1,234 @@
 import { stageImage } from './transfers.js';
 import { notifyPanel } from './panel.js';
+import {
+  createVoiceController,
+  drawAnnotation,
+  formatDuration,
+  getActionBounds,
+  mixAudioTracks,
+  pickWebmMime,
+  renderAnnotatedVideo,
+} from './media-embed.js';
 
 notifyPanel('SNAPDROP_READY');
 
 const $ = id => document.getElementById(id);
-let stream;
-let recorder;
-let clipUrl;
+const previewEl = $('preview');
+const overlay = $('overlay');
+const octx = overlay.getContext('2d');
+
+let displayStream = null;
+let liveMicStream = null;
+let audioMixerCleanup = async () => {};
+let recorder = null;
+let clipUrl = '';
+let rawClipBlob = null;
+let bakedBlob = null;
 let pending = false;
 let unsavedClip = false;
+let liveMicEnabled = false;
+
+const actions = [];
+const future = [];
+let tool = 'crop';
+let gesture = null;
+let pointer = null;
 
 function updatePanel() {
   const recording = !!recorder && recorder.state !== 'inactive';
-  notifyPanel('SNAPDROP_STATE', { recording, dirty: pending || recording || unsavedClip, hasVideo: !!clipUrl });
+  notifyPanel('SNAPDROP_STATE', {
+    recording,
+    dirty: pending || recording || unsavedClip,
+    hasVideo: !!clipUrl,
+  });
 }
 
-function releaseStream() {
-  stream?.getTracks().forEach(track => track.stop());
-  stream = null;
+function releaseLiveStreams() {
+  displayStream?.getTracks().forEach(track => track.stop());
+  displayStream = null;
+  liveMicStream?.getTracks().forEach(track => track.stop());
+  liveMicStream = null;
+  audioMixerCleanup().catch(() => {});
+  audioMixerCleanup = async () => {};
 }
 
+// ── Live Mic toggle (before / during screen recording) ──────────────────────
+$('live-mic').onclick = async () => {
+  if (liveMicEnabled) {
+    liveMicStream?.getTracks().forEach(t => t.stop());
+    liveMicStream = null;
+    liveMicEnabled = false;
+    $('live-mic').setAttribute('aria-pressed', 'false');
+    $('live-mic-label').textContent = 'Mic off';
+    $('status').textContent = 'Live mic muted.';
+    return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia) {
+    $('status').textContent = 'Microphone access is unavailable in this browser.';
+    return;
+  }
+  try {
+    liveMicStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    liveMicEnabled = true;
+    $('live-mic').setAttribute('aria-pressed', 'true');
+    $('live-mic-label').textContent = 'Mic on';
+    $('status').textContent = 'Microphone ready. Your voice will be embedded into the recording.';
+  } catch (err) {
+    liveMicEnabled = false;
+    $('live-mic').setAttribute('aria-pressed', 'false');
+    $('live-mic-label').textContent = 'Mic off';
+    $('status').textContent = err.name === 'NotAllowedError'
+      ? 'Microphone permission denied. Allow mic access to record voice.'
+      : err.message;
+  }
+};
+
+// ── Post-recording voice note controller ────────────────────────────────────
+const postVoice = createVoiceController({
+  onStateChange: ({ state, voiceUrl, elapsed, errorMessage }) => {
+    const btn = $('mic-btn');
+    const label = $('mic-label');
+    btn.dataset.recording = String(state === 'recording');
+    btn.setAttribute('aria-pressed', String(state === 'recording' || state === 'ready'));
+    btn.disabled = state === 'requesting';
+
+    if (state === 'requesting') {
+      label.textContent = 'Allow mic…';
+    } else if (state === 'recording') {
+      label.textContent = `Stop (${formatDuration(elapsed)})`;
+      $('status').textContent = 'Recording voice note… Speak to explain what happened.';
+    } else if (state === 'ready') {
+      label.textContent = 'Re-record';
+      $('voice-preview').src = voiceUrl;
+      $('voice-bar').hidden = false;
+      bakedBlob = null;
+      unsavedClip = true;
+      updatePanel();
+      $('status').textContent = 'Voice note ready. It will embed into your single WebM on download or upload.';
+    } else if (state === 'error') {
+      label.textContent = 'Voice note';
+      $('voice-bar').hidden = true;
+      $('status').textContent = errorMessage;
+    } else {
+      label.textContent = 'Voice note';
+      $('voice-preview').removeAttribute('src');
+      $('voice-bar').hidden = true;
+      bakedBlob = null;
+    }
+  },
+});
+
+$('mic-btn').onclick = () => postVoice.toggle();
+$('voice-clear').onclick = () => {
+  postVoice.clear();
+  $('status').textContent = 'Voice note removed.';
+};
+
+// ── Size & Annotation Toolbar Controls ──────────────────────────────────────
+function clampSize(input, delta = 0) {
+  const min = Number(input.min);
+  const max = Number(input.max);
+  const step = Number(input.step) || 1;
+  const next = Math.min(max, Math.max(min, Number(input.value) + delta * step));
+  input.value = String(next);
+  return next;
+}
+
+function syncSizeReadouts() {
+  $('stroke-value').textContent = `${$('stroke-size').value}px`;
+  $('text-size-value').textContent = `${$('text-size').value}px`;
+}
+
+$('stroke-size').oninput = syncSizeReadouts;
+$('text-size').oninput = syncSizeReadouts;
+$('stroke-dec').onclick = () => { clampSize($('stroke-size'), -1); syncSizeReadouts(); };
+$('stroke-inc').onclick = () => { clampSize($('stroke-size'), 1); syncSizeReadouts(); };
+$('text-size-dec').onclick = () => { clampSize($('text-size'), -1); syncSizeReadouts(); };
+$('text-size-inc').onclick = () => { clampSize($('text-size'), 1); syncSizeReadouts(); };
+syncSizeReadouts();
+
+for (const button of document.querySelectorAll('[data-tool]')) {
+  button.onclick = () => {
+    tool = button.dataset.tool;
+    document.querySelector('[aria-pressed=true][data-tool]')?.setAttribute('aria-pressed', 'false');
+    button.setAttribute('aria-pressed', 'true');
+    const isText = tool === 'text';
+    $('text-bar').hidden = !isText;
+    $('text-label').hidden = !isText;
+    if (isText) $('note').focus();
+  };
+}
+
+function renderOverlay() {
+  octx.clearRect(0, 0, overlay.width, overlay.height);
+  for (const action of actions) drawAnnotation(octx, action);
+  if (gesture) drawAnnotation(octx, gesture);
+  $('undo').disabled = !actions.length;
+  $('redo').disabled = !future.length;
+}
+
+function position(event) {
+  const rect = overlay.getBoundingClientRect();
+  return {
+    x: Math.max(0, Math.min(overlay.width, Math.round((event.clientX - rect.left) * overlay.width / rect.width))),
+    y: Math.max(0, Math.min(overlay.height, Math.round((event.clientY - rect.top) * overlay.height / rect.height))),
+  };
+}
+
+overlay.onpointerdown = event => {
+  if (gesture || event.button !== 0) return;
+  const text = $('note').value.trim();
+  if (tool === 'text' && !text) { $('note').focus(); return; }
+  pointer = event.pointerId;
+  overlay.setPointerCapture(pointer);
+  const size = tool === 'text' ? Number($('text-size').value) : Number($('stroke-size').value);
+  gesture = { tool, text, color: $('ink').value, size, points: [position(event)] };
+  renderOverlay();
+};
+
+function extend(event) {
+  if (tool === 'pen') gesture.points.push(position(event));
+  else gesture.points[1] = position(event);
+}
+
+overlay.onpointermove = event => {
+  if (!gesture || event.pointerId !== pointer) return;
+  extend(event);
+  renderOverlay();
+};
+
+overlay.onpointerup = event => {
+  if (!gesture || event.pointerId !== pointer) return;
+  extend(event);
+  const action = gesture;
+  gesture = null;
+  const { w, h } = getActionBounds(action.points);
+  if ((tool === 'crop' || tool === 'cover') && (!w || !h)) { renderOverlay(); return; }
+  actions.push(action);
+  future.length = 0;
+  bakedBlob = null;
+  unsavedClip = true;
+  updatePanel();
+  renderOverlay();
+};
+
+overlay.onlostpointercapture = () => { gesture = null; renderOverlay(); };
+$('undo').onclick = () => { future.push(actions.pop()); bakedBlob = null; renderOverlay(); };
+$('redo').onclick = () => { actions.push(future.pop()); bakedBlob = null; renderOverlay(); };
+
+previewEl.addEventListener('loadedmetadata', () => {
+  overlay.width = previewEl.videoWidth || 1280;
+  overlay.height = previewEl.videoHeight || 720;
+  overlay.hidden = false;
+  renderOverlay();
+});
+
+// ── Screen Recording Flow ───────────────────────────────────────────────────
 function stopRecording() {
   if (!recorder || recorder.state === 'inactive') return;
   $('pause').disabled = $('stop').disabled = true;
   recorder.stop();
-  releaseStream();
+  releaseLiveStreams();
 }
 
 $('start').onclick = async () => {
@@ -32,58 +236,84 @@ $('start').onclick = async () => {
   pending = true;
   updatePanel();
   $('status').textContent = 'Choose what to record in the browser picker.';
+
   try {
-    stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
-    const mimeType = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(type => MediaRecorder.isTypeSupported(type));
+    displayStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+    if (liveMicEnabled && (!liveMicStream || liveMicStream.getAudioTracks().every(t => t.readyState === 'ended'))) {
+      liveMicStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+    }
+    const { track: mixedAudioTrack, cleanup } = await mixAudioTracks(
+      displayStream,
+      liveMicEnabled ? liveMicStream : null,
+    );
+    audioMixerCleanup = cleanup;
+    const tracks = [...displayStream.getVideoTracks()];
+    if (mixedAudioTrack) tracks.push(mixedAudioTrack);
+    const combinedStream = new MediaStream(tracks);
+    const mimeType = pickWebmMime(!!mixedAudioTrack);
     if (!mimeType) throw new Error('This browser cannot record WebM video.');
-    recorder = new MediaRecorder(stream, { mimeType });
+
+    recorder = new MediaRecorder(combinedStream, { mimeType });
     const chunks = [];
     let failed = false;
+
     recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
     recorder.onerror = () => {
       failed = true;
       $('status').textContent = 'Recording interrupted. Try recording again.';
-      releaseStream();
+      releaseLiveStreams();
     };
     recorder.onstop = () => {
-      releaseStream();
+      releaseLiveStreams();
       $('start').disabled = false;
       $('pause').disabled = $('stop').disabled = true;
       if (!failed && chunks.length) {
         if (clipUrl) URL.revokeObjectURL(clipUrl);
+        rawClipBlob = new Blob(chunks, { type: mimeType });
+        bakedBlob = null;
+        actions.length = 0;
+        future.length = 0;
+        postVoice.clear();
         unsavedClip = true;
-        $('drive').hidden = false;
-        $('drive-link').hidden = true;
-        $('share').checked = false;
-        clipUrl = URL.createObjectURL(new Blob(chunks, { type: mimeType }));
-        $('preview').src = $('download').href = clipUrl;
+        clipUrl = URL.createObjectURL(rawClipBlob);
+        previewEl.src = $('download').href = clipUrl;
         $('download').download = 'SnapDrop-' + Date.now() + '.webm';
-        $('preview').hidden = $('download').hidden = false;
-        $('status').textContent = 'Recording ready. Preview or download your WebM.';
+        $('stage-wrap').hidden = false;
+        previewEl.hidden = false;
+        $('tools').hidden = false;
+        $('download').hidden = false;
+        $('snapshot').hidden = false;
+        $('drive').hidden = false;
+        $('saved-banner').hidden = true;
+        $('drive-link').removeAttribute('href');
+        $('share').checked = false;
+        $('status').textContent = 'Recording ready. Annotate, add a voice note, or download your WebM.';
       } else if (!failed) {
         $('status').textContent = 'No video was recorded. Try again.';
       }
       recorder = null;
       updatePanel();
     };
-    stream.getVideoTracks()[0].addEventListener('ended', stopRecording, { once: true });
+
+    displayStream.getVideoTracks()[0].addEventListener('ended', stopRecording, { once: true });
     recorder.start(1000);
     $('pause').disabled = $('stop').disabled = false;
     $('pause').textContent = 'Pause';
-    $('status').textContent = 'Recording video.';
+    $('status').textContent = liveMicEnabled ? 'Recording video + microphone audio…' : 'Recording video.';
   } catch (error) {
-    releaseStream();
+    releaseLiveStreams();
     $('start').disabled = false;
-    $('status').textContent = error.name === 'NotAllowedError' ? 'Screen selection cancelled or permission denied.' : error.message;
+    $('status').textContent = error.name === 'NotAllowedError'
+      ? 'Screen selection cancelled or permission denied.'
+      : error.message;
   } finally {
     pending = false;
     updatePanel();
   }
 };
-$('download').addEventListener('click', () => {
-  unsavedClip = false;
-  updatePanel();
-});
+
 $('stop').onclick = stopRecording;
 $('pause').onclick = () => {
   if (recorder.state === 'recording') {
@@ -93,33 +323,110 @@ $('pause').onclick = () => {
   } else if (recorder.state === 'paused') {
     recorder.resume();
     $('pause').textContent = 'Pause';
-    $('status').textContent = 'Recording video.';
+    $('status').textContent = liveMicEnabled ? 'Recording video + microphone audio…' : 'Recording video.';
   }
 };
-window.addEventListener('pagehide', releaseStream);
-if (!navigator.mediaDevices?.getDisplayMedia || typeof MediaRecorder === 'undefined') {
-  $('start').disabled = true;
-  $('status').textContent = 'Screen recording is unavailable in this browser.';
+
+async function resolveFinalRecordingBlob() {
+  const voiceBlob = postVoice.getBlob();
+  if (!actions.length && !voiceBlob) return rawClipBlob;
+  if (bakedBlob) return bakedBlob;
+  $('status').textContent = 'Rendering annotations & voice note into a single WebM…';
+  bakedBlob = await renderAnnotatedVideo(rawClipBlob, actions, voiceBlob);
+  return bakedBlob;
 }
+
+$('download').addEventListener('click', async event => {
+  const needsBake = actions.length > 0 || !!postVoice.getBlob();
+  if (!needsBake || bakedBlob) {
+    unsavedClip = false;
+    updatePanel();
+    return;
+  }
+  event.preventDefault();
+  try {
+    const finalBlob = await resolveFinalRecordingBlob();
+    const url = URL.createObjectURL(finalBlob);
+    $('download').href = url;
+    const temp = document.createElement('a');
+    temp.href = url;
+    temp.download = 'SnapDrop-' + Date.now() + '.webm';
+    temp.click();
+    unsavedClip = false;
+    updatePanel();
+    $('status').textContent = 'Annotated recording downloaded as a single WebM file.';
+  } catch (err) {
+    $('status').textContent = err.message;
+  }
+});
+
+$('snapshot').onclick = () => {
+  if (!previewEl.videoWidth) return;
+  const snap = document.createElement('canvas');
+  snap.width = previewEl.videoWidth;
+  snap.height = previewEl.videoHeight;
+  const sctx = snap.getContext('2d');
+  sctx.drawImage(previewEl, 0, 0, snap.width, snap.height);
+  for (const action of actions) {
+    if (action.tool !== 'crop') drawAnnotation(sctx, action);
+  }
+  snap.toBlob(blob => {
+    if (!blob) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'SnapDrop-frame-' + Date.now() + '.png';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30_000);
+    $('status').textContent = 'Annotated video frame saved as PNG.';
+  }, 'image/png');
+};
+
+$('copy-drive-link').onclick = async () => {
+  const href = $('drive-link').href;
+  if (!href) return;
+  try {
+    await navigator.clipboard.writeText(href);
+    $('copy-drive-link').textContent = 'Copied!';
+    setTimeout(() => { $('copy-drive-link').textContent = 'Copy link'; }, 1800);
+  } catch { /* fallback if clipboard blocked */ }
+};
 
 $('upload').onclick = async () => {
   const url = clipUrl;
   const folder = $('folder').value.trim() || 'snapdrop/recordings';
   const share = $('share').checked;
   $('upload').disabled = true;
+  $('saved-banner').hidden = true;
   $('status').textContent = 'Saving recording to Drive…';
   try {
-    const key = await stageImage(await (await fetch(url)).blob());
+    const finalBlob = await resolveFinalRecordingBlob();
+    const key = await stageImage(finalBlob);
     const result = await chrome.runtime.sendMessage({ type: 'SAVE_RECORDING', key, folder, share });
     if (!result.success) throw new Error(result.error);
     if (url !== clipUrl) return;
     $('drive-link').href = result.link;
-    $('drive-link').hidden = false;
+    $('saved-access-badge').textContent = share
+      ? '✓ Saved · Anyone with link'
+      : '✓ Saved privately to Drive';
+    $('saved-meta').textContent = `WebM recording · ${folder}`;
+    $('saved-banner').hidden = false;
     $('share').checked = false;
     unsavedClip = false;
     updatePanel();
     $('status').textContent = result.status;
   } catch (error) {
     if (url === clipUrl) $('status').textContent = error.message;
-  } finally { $('upload').disabled = false; }
+  } finally {
+    $('upload').disabled = false;
+  }
 };
+
+window.addEventListener('pagehide', () => {
+  releaseLiveStreams();
+  postVoice.dispose();
+});
+
+if (!navigator.mediaDevices?.getDisplayMedia || typeof MediaRecorder === 'undefined') {
+  $('start').disabled = true;
+  $('status').textContent = 'Screen recording is unavailable in this browser.';
+}

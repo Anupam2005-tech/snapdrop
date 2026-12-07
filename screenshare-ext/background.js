@@ -228,33 +228,44 @@ async function saveCaptureToHistory(capture) {
 const openingPanels = new Set();
 
 async function openPanel(mode, tab) {
-  tab ??= (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
+  tab ??= (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
   if (!tab?.id) throw new Error('Open a regular webpage to use SnapDrop.');
   if (openingPanels.has(tab.id)) return;
   openingPanels.add(tab.id);
   let key;
   try {
-    let documentId;
+    let send;
+    let check;
     try {
-      [{ documentId }] = await chrome.scripting.executeScript({
+      const [target] = await chrome.scripting.executeScript({
         target: { tabId: tab.id },
         files: ['content.js'],
       });
+      const destination = target.documentId ? { documentId: target.documentId } : { frameId: 0 };
+      send = data => chrome.tabs.sendMessage(tab.id, { type: 'SNAPDROP_PANEL', ...data }, destination);
+      check = await send({});
     } catch {
-      throw new Error('SnapDrop cannot open a panel on this page. Try a regular webpage.');
+      // Chrome can allow visible-tab capture while forbidding scripts on the page.
+      send = null;
     }
-    const send = data => chrome.tabs.sendMessage(tab.id, { type: 'SNAPDROP_PANEL', ...data }, { documentId });
-    const check = await send({});
-    if (check.mode === mode) return;
-    if (check.mode) throw new Error('Close the open SnapDrop panel before switching tools.');
+    if (check?.mode === mode) return;
+    if (check?.mode) throw new Error('Close the open SnapDrop panel before switching tools.');
     if (mode === 'editor') {
       const image = await captureVisibleTab(tab.windowId);
       const [active] = await chrome.tabs.query({ active: true, windowId: tab.windowId });
       if (active?.id !== tab.id) throw new Error('The active tab changed. Capture it again.');
       key = await stageImage(image);
     }
-    const result = await send({ open: true, mode, key });
-    if (result.opened) key = undefined;
+    const result = send && await send({ open: true, mode, key }).catch(() => null);
+    if (!result?.opened) {
+      const url = chrome.runtime.getURL('studio/' + mode + '.html' + (key ? '#' + key : ''));
+      await chrome.windows.create({
+        type: 'popup', url, focused: true,
+        width: mode === 'editor' ? 780 : 410,
+        height: mode === 'editor' ? 670 : 430,
+      });
+    }
+    key = undefined;
   } finally {
     openingPanels.delete(tab.id);
     if (key) await takeImage(key).catch(() => {});

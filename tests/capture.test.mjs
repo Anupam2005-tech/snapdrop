@@ -99,7 +99,11 @@ function captureFixture(options = {}) {
           return { opened: true };
         },
       },
-      scripting: { executeScript: async () => [{ documentId: 'webpage' }] },
+      scripting: { executeScript: async () => {
+        if (options.blocksInjection) throw new Error('Cannot access contents of the page.');
+        return [{ documentId: 'webpage' }];
+      } },
+      windows: { create: async options => { calls.window = options; } },
       identity: {
         getAuthToken: (_settings, callback) => callback(token),
         removeCachedAuthToken: ({ token: expired }, callback) => {
@@ -220,4 +224,15 @@ test('shortcut opens an editor and recorder opens without capturing a screenshot
   assert.equal((await recorder.openPanel('OPEN_RECORDER')).success, true);
   assert.equal(recorder.calls.panel.mode, 'recorder');
   assert.equal(recorder.calls.captures, 0);
+});
+
+test('restricted pages open a floating recorder or editor after capturing the original tab', async () => {
+  for (const [request, mode] of [['OPEN_RECORDER', 'recorder'], ['OPEN_EDITOR', 'editor']]) {
+    const fixture = captureFixture({ blocksInjection: true });
+    assert.equal((await fixture.openPanel(request)).success, true);
+    assert.equal(fixture.calls.window.type, 'popup');
+    assert.equal(fixture.calls.window.url, 'studio/' + mode + '.html' + (mode === 'editor' ? '#draft' : ''));
+    assert.equal(fixture.calls.captures, mode === 'editor' ? 1 : 0);
+    assert.equal(fixture.calls.uploads.length, 0);
+  }
 });

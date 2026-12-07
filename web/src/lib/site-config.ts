@@ -11,7 +11,7 @@ export const SITE_META = {
   shortDescription:
     'Capture screenshots from Chrome tabs, save to Google Drive, and copy a link.',
   githubRepo: 'https://github.com/Anupam2005-tech/snapdrop',
-  version: '1.2.0',
+  version: '1.2.1',
   defaultFolder: 'snapdrop/photos',
   shortcuts: {
     mac: 'Cmd + Shift + S',

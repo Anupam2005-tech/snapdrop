@@ -29,7 +29,6 @@ const {
   GEMINI_MODEL: model,
   SNAPDROP_GATEWAY_TOKEN: gatewayToken,
   SNAPDROP_PUBLIC_LOCAL: publicLocal,
-  REPORT_RECIPIENT_EMAIL: recipientEmail = 'bhowmikanupam33@gmail.com',
 } = process.env;
 const allowPublicLocal = publicLocal === 'true';
 const maxRequests = Number(process.env.SNAPDROP_REQUEST_LIMIT ?? 20);
@@ -170,63 +169,6 @@ async function handleReportDraft(request, response) {
   }
 }
 
-async function handleSendReport(request, response) {
-  const fail = (status, error) => respond(request, response, status, { error });
-
-  if (request.headers['content-type']?.split(';')[0] !== 'application/json') {
-    return fail(415, 'Send report payload as JSON.');
-  }
-  let payload;
-  try {
-    payload = await readJsonBody(request);
-  } catch {
-    return fail(400, 'Invalid report payload.');
-  }
-
-  const subject = typeof payload.subject === 'string' && payload.subject.trim()
-    ? payload.subject.trim().slice(0, 140)
-    : 'SnapDrop Bug Report';
-  const markdown = typeof payload.markdown === 'string' ? payload.markdown.trim() : '';
-  const reporterEmail = typeof payload.reporterEmail === 'string' ? payload.reporterEmail.trim().slice(0, 120) : '';
-
-  if (!markdown || markdown.length > 12_000) {
-    return fail(400, 'Add a bug report message before sending.');
-  }
-
-  try {
-    const relayRes = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(recipientEmail)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({
-        _subject: subject,
-        email: reporterEmail || 'noreply@snapdrop.app',
-        message: markdown,
-        _template: 'table',
-      }),
-      signal: AbortSignal.timeout(15_000),
-    });
-    const relayData = await relayRes.json().catch(() => ({}));
-    if (!relayRes.ok || relayData.success === false || relayData.success === 'false') {
-      return respond(request, response, 502, {
-        delivered: false,
-        recipient: recipientEmail,
-        error: relayData.message || 'Email relay could not deliver directly. Use your email app below.',
-      });
-    }
-    return respond(request, response, 200, {
-      delivered: true,
-      recipient: recipientEmail,
-      message: `Bug report sent to ${recipientEmail}.`,
-    });
-  } catch {
-    return respond(request, response, 502, {
-      delivered: false,
-      recipient: recipientEmail,
-      error: 'Could not reach the email service. Use your email app or copy the Markdown.',
-    });
-  }
-}
-
 async function handle(request, response) {
   if (request.method === 'OPTIONS') {
     response.writeHead(204, corsHeaders(request));
@@ -240,9 +182,6 @@ async function handle(request, response) {
 
   if (request.method === 'POST' && request.url === '/v1/report') {
     return handleReportDraft(request, response);
-  }
-  if (request.method === 'POST' && request.url === '/v1/send-report') {
-    return handleSendReport(request, response);
   }
 
   return respond(request, response, 404, { error: 'Endpoint not found.' });

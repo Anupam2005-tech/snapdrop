@@ -1,3 +1,4 @@
+import { Reveal } from './Reveal';
 import Link from 'next/link';
 import { FOOTER_COLUMNS, SITE_META } from '@/lib/site-config';
 import { safeExternalLinkProps } from '@/lib/security';
@@ -5,7 +6,7 @@ import { safeExternalLinkProps } from '@/lib/security';
 export function Footer() {
   return (
     <footer className="site-footer">
-      <div className="footer-inner">
+      <div className="footer-orbit" aria-hidden="true" /><div className="footer-inner">
         <div className="footer-grid">
           <div className="footer-brand">
             <Link className="wordmark" href="/">
@@ -43,6 +44,7 @@ export function Footer() {
         </div>
 
         <div className="footer-bottom">
+          <Reveal><Link className="button footer-report" href="/report">Report a bug ↗</Link></Reveal>
           <span>© 2026 {SITE_META.name}</span>
           <p className="footer-credit">Made with love and passion by <strong>Anupam</strong>.</p>
         </div>

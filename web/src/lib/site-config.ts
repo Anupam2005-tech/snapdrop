@@ -180,7 +180,7 @@ export const FEATURES = [
     badge: '06 / REPORTS',
     title: 'Editable & AI bug reports.',
     description:
-      'Turn notes into a structured Markdown bug report template offline, or connect the local Gemini developer gateway for automated drafting and one-click copy.',
+      'Send an issue privately to SnapDrop and optionally polish the wording with Gemini.',
     tone: 'lime' as const,
   },
 ];
@@ -247,7 +247,7 @@ export const ROADMAP_ITEMS = [
       'Turn notes into editable Markdown bug reports with optional local Gemini draft generation.',
     bullets: [
       'Structured Markdown bug report composer',
-      'Optional local Gemini developer gateway',
+      'Optional Gemini grammar and style edits',
       'Planned: attach selected video frames automatically',
     ],
     tone: 'lime' as const,

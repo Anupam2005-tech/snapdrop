@@ -989,3 +989,27 @@ table.brutal-table {
   }
 }
 
+
+.report-page { max-width: 48rem; margin: 4rem auto; }
+.report-card { margin-top: 2rem; padding: clamp(1rem,4vw,2rem); border: 2px solid #251e2d; background: #fffdf9; box-shadow: 5px 5px #251e2d; }
+.report-tools,.report-actions { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+.report-tools label { font-weight:750; }
+.polish { background:#dfd0ff; color:#5031ad; border-radius:50%; font-size:1.6rem; width:2.8rem; height:2.8rem; cursor:pointer; }
+.report-card textarea { display:block; width:100%; min-height:13rem; padding:1rem; margin:1rem 0; resize:vertical; font:inherit; border:1px solid #62576c; }
+.report-card button:disabled { opacity:.55; cursor:default; }
+.report-card p:empty { display:none; }
+.site-footer { position:relative; isolation:isolate; overflow:hidden; }
+.footer-inner { position:relative; }
+.footer-orbit { position:absolute; width:16rem; height:16rem; border:2rem solid #9b79df; opacity:.18; right:-7rem; top:18%; border-radius:50%; pointer-events:none; }
+.footer-orbit::after { content:''; position:absolute; width:4rem; height:4rem; background:#a2c644; transform:rotate(25deg); left:-6rem; }
+@media (prefers-reduced-motion:no-preference) {
+  .polish,.footer-report { transition:transform .2s, box-shadow .2s; }
+  .polish:hover:enabled { transform:rotate(12deg) scale(1.08); }
+  .footer-report:hover { transform:translateY(-3px); }
+  @supports (animation-timeline:view()) {
+    .footer-orbit { animation:orbit-scroll linear both; animation-timeline:view(); }
+    @keyframes orbit-scroll { from { transform:translateY(40px) rotate(-12deg); } to { transform:translateY(-56px) rotate(18deg); } }
+  }
+}
+
+:root { --font-dm-sans: 'DM Sans'; --font-archivo-black: 'Archivo Black'; }

@@ -305,69 +305,14 @@ test('history searches legacy captures by filename, folder and date and copies t
   assert.equal(await item.count(), 0);
 });
 
-test('report opens from onboarding and supports an editable, copyable template', async (t) => {
+test('popup opens the hosted private report form', async t => {
   const { page, context } = await open(t);
   await mockExtension(context, false);
+  await context.route('https://snapdrop.app/report', route => route.fulfill({ body: 'Report' }));
   await page.goto(`${origin}/screenshare-ext/popup/popup.html`);
   const opened = page.waitForEvent('popup');
   await page.getByRole('button', { name: /Write a bug report/ }).click();
-  const report = await opened;
-  await report.getByRole('textbox', { name: 'Your notes' }).fill('Checkout reloads when I click Pay.');
-  await report.getByRole('button', { name: 'Use report template' }).click();
-  const draft = report.getByRole('textbox', { name: 'Report draft' });
-  assert.match(await draft.inputValue(), /## Observed behavior\n\nCheckout reloads when I click Pay\./);
-  await draft.fill('# Checkout regression\nExpected a confirmation page.');
-  await report.getByRole('button', { name: 'Copy Markdown' }).click();
-  assert.equal(await report.evaluate(() => fixture.clipboard), '# Checkout regression\nExpected a confirmation page.');
-});
-
-test('report respects permission denial, submits only notes, and preserves drafts on gateway errors', async (t) => {
-  const { page, context } = await open(t);
-  await mockExtension(context);
-  let calls = 0;
-  await page.route('http://127.0.0.1:8787/v1/report', async (route) => {
-    if (route.request().method() === 'OPTIONS') {
-      await route.fulfill({
-        status: 204,
-        headers: {
-          'Access-Control-Allow-Origin': origin,
-          'Access-Control-Allow-Headers': 'authorization, content-type',
-          'Access-Control-Allow-Methods': 'POST',
-        },
-      });
-      return;
-    }
-    calls++;
-    assert.equal(route.request().headers().authorization, 'Bearer fixture-access-token');
-    assert.deepEqual(route.request().postDataJSON(), { notes: 'Checkout refreshed' });
-    await route.fulfill({
-      status: calls === 1 ? 200 : 429,
-      headers: { 'Access-Control-Allow-Origin': origin },
-      json: calls === 1 ? { markdown: '# Checkout bug' } : { error: 'Gemini quota is currently unavailable.' },
-    });
-  });
-  await page.goto(`${origin}/screenshare-ext/report/index.html`);
-  await page.getByText('Draft with Gemini', { exact: true }).click();
-  const notes = page.getByRole('textbox', { name: 'Your notes' });
-  await notes.fill('Checkout refreshed');
-  await page.getByLabel('Local gateway access token').fill('fixture-access-token');
-  const generate = page.getByRole('button', { name: 'Generate draft' });
-  await generate.click();
-  await page.getByText('Access to the local gateway was declined.').waitFor();
-  assert.equal(calls, 0);
-  assert.deepEqual(await page.evaluate(() => fixture.permissions), { origins: ['http://127.0.0.1/*'] });
-  await page.evaluate(() => { fixture.allowGateway = true; });
-  await generate.click();
-  await page.getByText('Draft ready. Check the details before sharing.').waitFor();
-  const draft = page.getByRole('textbox', { name: 'Report draft' });
-  assert.equal(await draft.inputValue(), '# Checkout bug');
-  await draft.fill('# My edited report');
-  page.once('dialog', (dialog) => dialog.accept());
-  await generate.click();
-  await page.getByText('Gemini quota is currently unavailable.').waitFor();
-  assert.equal(await draft.inputValue(), '# My edited report');
-  assert.equal(await notes.inputValue(), 'Checkout refreshed');
-  assert.equal(calls, 2);
+  await (await opened).waitForURL('https://snapdrop.app/report');
 });
 
 test('production website shows the brand and navigates on mobile and desktop', {

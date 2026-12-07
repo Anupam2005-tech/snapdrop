@@ -123,17 +123,9 @@ export default function FeaturesPage() {
       >
         <Reveal>
           <div className="callout-box tone-lilac">
-            <span className="card-badge">PROTOTYPE · DEVELOPER WORKFLOW</span>
-            <h2 id="gemini-heading" style={{ marginTop: '0.4rem' }}>
-              Optional Gemini Bug Report Generator
-            </h2>
-            <p className="section-lead">
-              Click <strong>Report a bug</strong> from the popup to turn typed
-              notes into an editable Markdown template. When running the local
-              developer gateway (<code>node server/gemini.mjs</code> bound to{' '}
-              <code>127.0.0.1:8787</code>), you can draft structured reports
-              with Gemini and review every word before sharing.
-            </p>
+            <h2 id="gemini-heading">Report a bug</h2>
+            <p className="section-lead">Describe the issue and send it to SnapDrop. Use the sparkle button to polish the wording with Gemini before sending.</p>
+            <Link href="/report" className="button">Open report form ↗</Link>
             <div className="button-row">
               <Link href="/install" className="button">
                 Get SnapDrop <span aria-hidden="true">↘</span>

@@ -269,3 +269,9 @@ Run `python3 scripts/package-extension.py --out /tmp/snapdrop-builds`. Extract t
 For Drive outside Google Chrome, register a Google OAuth **Web application** client with the exact URL returned by `chrome.identity.getRedirectURL()` in each installed extension's background console. Enable the Drive API and authorize your test accounts on the Google consent screen. Rebuild with `--web-client-id YOUR_PUBLIC_CLIENT_ID` and reload the extension. The client ID is public. The browser keeps the access token in session storage. Local image and video downloads require no account.
 
 After stopping a recording, expand Google Drive to choose a folder, set link access and upload the WebM. The private default requires a private destination folder.
+
+### Hosted bug reports
+
+Deploy the Next.js site with its Node runtime. The popup and footer open the same `/report` page. Package the extension with `--report-site https://your-deployed-site` if its address differs from the default. Set `REPORT_RECIPIENT_EMAIL` privately in the website deployment and activate that mailbox with FormSubmit. FormSubmit receives the report text when the user clicks Send. Provider acceptance confirms submission, not inbox delivery.
+
+Set `GEMINI_API_KEY` and `GEMINI_MODEL` on the website server to enable the sparkle action. Only text submitted for polishing goes to Gemini. Keep these variables server-only. The route limits body size and requests per server instance. For multiple instances configure a shared rate limit at your hosting edge.

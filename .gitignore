@@ -6,4 +6,5 @@
 # Temporary test/build artifacts
 /tmp/
 *.log
+/reports/
 

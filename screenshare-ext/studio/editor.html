@@ -1,9 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Edit screenshot · SnapDrop</title><link rel="stylesheet" href="studio.css"></head><body>
-<header><img src="../icons/icon32.png" alt="">SnapDrop</header>
-<main><h1>Edit screenshot</h1>
-<fieldset id="tools" disabled><legend>Tools</legend>
+<main>
+<fieldset id="tools" aria-label="Annotation tools" disabled>
 <button data-tool="crop" aria-pressed="true">Crop</button>
 <button data-tool="pen" aria-pressed="false">Draw</button>
 <button data-tool="arrow" aria-pressed="false">Arrow</button>
@@ -14,11 +13,12 @@
 <button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button></fieldset>
 <p id="hint">Drag across the area you want to keep.</p>
 <div class="sheet"><canvas id="image" aria-label="Screenshot editing surface" hidden></canvas></div>
-<fieldset id="export" disabled><legend>Save screenshot</legend>
+<fieldset id="export" aria-label="Save screenshot" disabled>
 <label>Format <select id="format"><option value="image/webp">WebP</option><option value="image/png">PNG</option><option value="image/jpeg">JPEG</option></select></label>
 <button id="download">Download image</button>
+<details id="drive"><summary>Google Drive</summary><div class="drive-options">
 <label>Drive folder <input id="folder" value="snapdrop/photos" list="folders"></label><datalist id="folders"></datalist>
 <label><input type="checkbox" id="share"> Let anyone with the link view this capture</label>
-<button id="upload" class="primary">Save to Drive</button></fieldset>
+<button id="upload" class="primary">Save to Drive</button></div></details></fieldset>
 <p role="status" id="status">Loading screenshot…</p><a id="link" target="_blank" rel="noopener" hidden>Open saved image in Drive ↗</a>
 </main><script type="module" src="editor.js"></script></body></html>

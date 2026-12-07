@@ -1,7 +1,18 @@
+import { notifyPanel } from './panel.js';
+
+notifyPanel('SNAPDROP_READY');
+
 const $ = id => document.getElementById(id);
 let stream;
 let recorder;
 let clipUrl;
+let pending = false;
+let unsavedClip = false;
+
+function updatePanel() {
+  const recording = !!recorder && recorder.state !== 'inactive';
+  notifyPanel('SNAPDROP_STATE', { recording, dirty: pending || recording || unsavedClip, hasVideo: !!clipUrl });
+}
 
 function releaseStream() {
   stream?.getTracks().forEach(track => track.stop());
@@ -17,6 +28,8 @@ function stopRecording() {
 
 $('start').onclick = async () => {
   $('start').disabled = true;
+  pending = true;
+  updatePanel();
   $('status').textContent = 'Choose what to record in the browser picker.';
   try {
     stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
@@ -37,6 +50,7 @@ $('start').onclick = async () => {
       $('pause').disabled = $('stop').disabled = true;
       if (!failed && chunks.length) {
         if (clipUrl) URL.revokeObjectURL(clipUrl);
+        unsavedClip = true;
         clipUrl = URL.createObjectURL(new Blob(chunks, { type: mimeType }));
         $('preview').src = $('download').href = clipUrl;
         $('download').download = 'SnapDrop-' + Date.now() + '.webm';
@@ -46,6 +60,7 @@ $('start').onclick = async () => {
         $('status').textContent = 'No video was recorded. Try again.';
       }
       recorder = null;
+      updatePanel();
     };
     stream.getVideoTracks()[0].addEventListener('ended', stopRecording, { once: true });
     recorder.start(1000);
@@ -56,8 +71,15 @@ $('start').onclick = async () => {
     releaseStream();
     $('start').disabled = false;
     $('status').textContent = error.name === 'NotAllowedError' ? 'Screen selection cancelled or permission denied.' : error.message;
+  } finally {
+    pending = false;
+    updatePanel();
   }
 };
+$('download').addEventListener('click', () => {
+  unsavedClip = false;
+  updatePanel();
+});
 $('stop').onclick = stopRecording;
 $('pause').onclick = () => {
   if (recorder.state === 'recording') {

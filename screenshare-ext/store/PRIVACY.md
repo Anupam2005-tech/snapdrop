@@ -8,19 +8,19 @@ SnapDrop is a Chrome extension that captures screenshots and uploads them direct
 
 ## Data Collection
 
-SnapDrop processes screenshots in Chrome and sends them to Google Drive when you click Save to Drive or use the private quick-save shortcut. The optional Gemini prototype sends typed notes to Google when you request a generated report.
+SnapDrop processes screenshots in Chrome and sends them to Google Drive when you click Save to Drive. The optional Gemini prototype sends typed notes to Google when you request a generated report.
 
 ### What We Access
 
 - **Screenshots**: Captured images are processed locally in your browser and uploaded directly to your Google Drive account. We never see or store your screenshots.
 - **Google Drive**: The extension requires permission to create files and folders in your Google Drive. It only writes to the `snapdrop/` folder or folders you specify. It cannot read, modify, or delete other files.
 - **Active Tab**: Used only to capture the visible portion of the current tab when you initiate a screenshot.
-- **Notifications**: Used to notify you when uploads are complete.
+- **Notifications**: Shows an error when the capture shortcut cannot open the editor.
 - **Clipboard**. Copies Drive links or report drafts when requested.
 
 ## Data Storage
 
-The editor transfers screenshot blobs through extension-local IndexedDB and deletes each blob when received. Interrupted transfers are cleaned up on a later transfer or browser startup once five minutes old. Screen recordings stay in the recorder tab until downloaded or discarded.
+The editor transfers screenshot blobs through extension-local IndexedDB and deletes each blob when received. Interrupted transfers are cleaned up on a later transfer or browser startup once five minutes old. Screen recordings stay in the recorder panel until downloaded or discarded.
 
 - **OAuth Tokens**: Managed entirely by Chrome's `identity` API. The extension never sees or stores your passwords or tokens.
 - **Settings** (folder path, format preference, capture mode): Stored locally using `chrome.storage.sync`, synced across your Chrome browsers via your Google account.

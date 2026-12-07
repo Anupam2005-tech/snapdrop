@@ -12,7 +12,7 @@ Screenshot processing runs in the browser and uploads go directly to your Drive 
 - **Google Drive Auto-Upload & Folder Creation**: Defaults to `snapdrop/photos`, supports nested paths (e.g. `Work/Screenshots/2026`), and auto-creates missing folders.
 - **Folder Autocomplete**: Suggests existing folders from your Google Drive as you type.
 - **Format selection.** Supports WebP (default), PNG and JPEG.
-- **Drive access.** The shortcut saves privately. In the editor, select “Let anyone with the link view this capture” to grant read access by link for that upload.
+- **Drive access.** Uploads are private by default. In the editor, select “Let anyone with the link view this capture” to grant read access by link for that upload.
 - **Local capture history.** Search the last 10 captures by filename, folder or date and copy their links again.
 - **Synced Settings**: Saves your default folder and format in `chrome.storage.sync`.
 
@@ -125,7 +125,7 @@ Follow the instructions for your operating system below. **Always select the `sc
 5. In the Finder dialog, navigate to your cloned folder and select `snapdrop/screenshare-ext` (where `manifest.json` lives), then click **Select**.
 6. Click the **Extensions** puzzle icon in Chrome's toolbar and pin **SnapDrop** for quick access.
 7. **macOS Permissions & Notifications**:
-   - To see upload notifications from keyboard-shortcut captures, open **System Settings → Notifications → Google Chrome** and allow notifications.
+   - To see error notifications from keyboard-shortcut captures, open **System Settings → Notifications → Google Chrome** and allow notifications.
    - Default capture shortcut on macOS: **`Cmd + Shift + S`**. You can customize this at `chrome://extensions/shortcuts`.
 
 #### Windows
@@ -157,11 +157,11 @@ Follow the instructions for your operating system below. **Always select the `sc
 
 ### Step 4: Capture, edit or record
 
-1. Open SnapDrop on a regular webpage and click **Capture Screenshot**. The screenshot opens in an editor tab.
+1. Open SnapDrop on a regular webpage and click **Capture Screenshot**. The screenshot opens in a panel over the webpage.
 2. Drag with **Crop** to keep an area, or use **Draw**, **Arrow**, **Text** and **Cover** to annotate it. Undo and redo work across crops and annotations.
-3. Choose PNG, JPEG or WebP. **Download image** saves locally. **Save to Drive** asks for sign-in if needed and uploads the edited image to your chosen folder. Use a private folder unless you explicitly want link sharing.
+3. Choose PNG, JPEG or WebP. **Download image** saves locally. **Google Drive** opens upload options. **Save to Drive** asks for sign-in if needed and uploads the edited image to your chosen folder. Use a private folder unless you explicitly want link sharing.
 4. For video, choose **Record Screen** in the popup. Click **Start recording**, select a source in the Chrome picker, then stop and download the silent WebM.
-5. The global shortcut (`Ctrl+Shift+S` or `Cmd+Shift+S`) still quick-saves privately to Drive using your configured defaults.
+5. The capture shortcut (`Ctrl+Shift+S` or `Cmd+Shift+S`) opens the same editor. Use **Minimize** to collapse either panel and **Restore** to resume. Keep the page open until you save your work.
 
 ### Optional Gemini report prototype
 

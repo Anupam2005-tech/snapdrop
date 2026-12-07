@@ -1,4 +1,7 @@
 import { stageImage, takeImage } from './transfers.js';
+import { notifyPanel } from './panel.js';
+
+notifyPanel('SNAPDROP_READY');
 
 const $ = id => document.getElementById(id);
 const canvas = $('image');
@@ -11,6 +14,7 @@ let original;
 let tool = 'crop';
 let gesture;
 let pointer;
+let savedActions = [];
 const hints = {
   crop: 'Drag across the area you want to keep.',
   pen: 'Drag to draw on the image.',
@@ -89,6 +93,12 @@ function refresh() {
   preview();
   $('undo').disabled = !actions.length;
   $('redo').disabled = !future.length;
+  updateDirty();
+}
+
+function updateDirty() {
+  const dirty = actions.length !== savedActions.length || actions.some((action, index) => action !== savedActions[index]);
+  notifyPanel('SNAPDROP_STATE', { dirty });
 }
 
 function rebuild() {
@@ -162,11 +172,14 @@ function encodedImage() {
 
 $('download').onclick = async () => {
   try {
+    const exportedActions = [...actions];
     const blob = await encodedImage();
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = 'SnapDrop-' + Date.now() + '.' + blob.type.split('/')[1];
     link.click();
+    savedActions = exportedActions;
+    updateDirty();
     setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
   } catch (error) { $('status').textContent = error.message; }
 };
@@ -202,6 +215,8 @@ $('upload').onclick = async () => {
     const result = await chrome.runtime.sendMessage({ type: 'SAVE_EDITED_IMAGE', key, data });
     if (!result.success) throw new Error(result.error);
     $('share').checked = false;
+    savedActions = [...actions];
+    updateDirty();
     const { capture } = result;
     $('link').href = capture.link;
     $('link').hidden = false;

@@ -16,6 +16,7 @@ function captureFixture(options = {}) {
   let command;
   let offscreenMessage;
   let clipboardField;
+  let panelMode;
 
   runInNewContext(offscreenSource, {
     chrome: { runtime: { onMessage: { addListener: (fn) => { offscreenMessage = fn; } } } },
@@ -81,7 +82,24 @@ function captureFixture(options = {}) {
       throw new Error(`Unexpected request: ${pathname}`);
     },
     chrome: {
-      tabs: { create: async ({ url }) => { calls.editor = url; }, captureVisibleTab: async () => { calls.captures++; return screenshot; } },
+      tabs: {
+        query: async () => [{ id: 7, windowId: 3 }],
+        captureVisibleTab: async windowId => {
+          assert.equal(windowId, 3);
+          calls.captures++;
+          return screenshot;
+        },
+        sendMessage: async (id, message, { documentId }) => {
+          assert.equal(id, 7);
+          assert.equal(documentId, 'webpage');
+          if (panelMode) return { mode: panelMode };
+          if (!message.open) return {};
+          calls.panel = message;
+          panelMode = message.mode;
+          return { opened: true };
+        },
+      },
+      scripting: { executeScript: async () => [{ documentId: 'webpage' }] },
       identity: {
         getAuthToken: (_settings, callback) => callback(token),
         removeCachedAuthToken: ({ token: expired }, callback) => {
@@ -113,7 +131,7 @@ function captureFixture(options = {}) {
     calls,
     history: () => history,
     shortcut: () => command('capture'),
-    openEditor: () => new Promise(resolve => captureMessage({ type: 'OPEN_EDITOR' }, {}, resolve)),
+    openPanel: (type = 'OPEN_EDITOR') => new Promise(resolve => captureMessage({ type }, {}, resolve)),
     capture: (data = {}) => new Promise(resolve => captureMessage({ type: 'SAVE_EDITED_IMAGE', key: 'edited', data }, {}, resolve)),
   };
 }
@@ -147,14 +165,11 @@ test('private uploads stop if a later permissions page is shared or access canno
   }
 });
 
-test('link sharing is explicit, read only, and does not affect subsequent shortcut captures', async () => {
+test('Drive link sharing is explicit and read only', async () => {
   const fixture = captureFixture();
   const { capture } = await fixture.capture({ audience: 'anyone' });
   assert.equal(capture.audience, 'anyone');
-  await fixture.shortcut();
-  assert.equal(fixture.history()[0].audience, 'private');
   assert.deepEqual(fixture.calls.writes, [{ role: 'reader', type: 'anyone', allowFileDiscovery: false }]);
-  assert.match(fixture.calls.notifications[0].message, /Private Drive link copied/);
 });
 
 test('sharing or clipboard failure leaves the uploaded screenshot recoverable from history', async () => {
@@ -179,8 +194,10 @@ test('overlapping capture requests do not start a second upload', async () => {
 
 test('popup capture opens the editor without uploading or changing history', async () => {
   const fixture = captureFixture();
-  assert.equal((await fixture.openEditor()).success, true);
-  assert.equal(fixture.calls.editor, 'studio/editor.html#draft');
+  assert.equal((await fixture.openPanel()).success, true);
+  assert.equal(fixture.calls.panel.mode, 'editor');
+  assert.equal(fixture.calls.panel.key, 'draft');
+  await fixture.shortcut();
   assert.equal(fixture.calls.captures, 1);
   assert.equal(fixture.calls.uploads.length, 0);
   assert.equal(fixture.history().length, 0);
@@ -191,4 +208,16 @@ test('explicit save uploads the edited pixels without recapturing the tab', asyn
   assert.equal((await fixture.capture({ format: 'image/png' })).success, true);
   assert.match(fixture.calls.uploads[0].body, /edited/);
   assert.equal(fixture.calls.captures, 0);
+});
+
+test('shortcut opens an editor and recorder opens without capturing a screenshot', async () => {
+  const editor = captureFixture();
+  await editor.shortcut();
+  assert.equal(editor.calls.panel.mode, 'editor');
+  assert.equal(editor.calls.uploads.length, 0);
+
+  const recorder = captureFixture();
+  assert.equal((await recorder.openPanel('OPEN_RECORDER')).success, true);
+  assert.equal(recorder.calls.panel.mode, 'recorder');
+  assert.equal(recorder.calls.captures, 0);
 });

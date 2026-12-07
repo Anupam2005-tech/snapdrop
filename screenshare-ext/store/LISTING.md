@@ -38,14 +38,15 @@ SnapDrop captures your browser tabs and uploads screenshots directly to your Goo
 
 | Permission | Why It's Needed |
 |-----------|-----------------|
+| `scripting` | Open the editor or recorder panel on the active webpage |
 | `activeTab` | Capture the currently visible tab as a screenshot |
-| `tabs` | Identify the active tab for area capture overlay |
+| `tabs` | Find the active tab when opening a panel |
 | `identity` | Authenticate with Google to access your Drive |
 | `storage` | Save your preferences (folder path, format) and capture history |
 | `clipboardWrite` | Copy Drive links and report drafts to your clipboard |
-| `notifications` | Alert you when upload completes (background captures via shortcut) |
+| `notifications` | Show an error when the capture shortcut cannot open the editor |
 | `offscreen` | Process full-screen captures and format conversion without UI |
-| `desktopCapture` | Enable full-screen/monitor capture via `getDisplayMedia` |
+| `desktopCapture` | Reserved for earlier screen capture experiments |
 | `https://www.googleapis.com/*` | Communicate with Google Drive API for uploads, folder listing, and permissions |
 
 ## Screenshots Checklist

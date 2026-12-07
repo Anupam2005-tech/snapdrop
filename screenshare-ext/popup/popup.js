@@ -140,6 +140,7 @@ async function startCapture() {
   try {
     const result = await chrome.runtime.sendMessage({ type: 'OPEN_EDITOR' });
     if (!result.success) throw new Error(result.error || 'Capture failed. Try a regular browser tab.');
+    window.close();
   } catch (error) {
     showToast(error.message, 'error');
   } finally {
@@ -150,7 +151,9 @@ async function startCapture() {
 $$('[data-capture]').forEach(button => button.addEventListener('click', startCapture));
 $$('[data-record]').forEach(button => button.addEventListener('click', async () => {
   try {
-    await chrome.tabs.create({ url: chrome.runtime.getURL('studio/recorder.html') });
+    const result = await chrome.runtime.sendMessage({ type: 'OPEN_RECORDER' });
+    if (!result.success) throw new Error(result.error);
+    window.close();
   } catch (error) {
     showToast(error.message, 'error');
   }

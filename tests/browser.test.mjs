@@ -17,6 +17,11 @@ let origin;
 before(async () => {
   server = createServer(async (request, response) => {
     const path = request.url.split('?')[0];
+    if (path === '/screenshare-ext/content.js') {
+      response.writeHead(200, { 'Content-Type': mime.js });
+      response.end(await readFile(new URL('screenshare-ext/content.js', repo)));
+      return;
+    }
     const matched = asset.exec(path);
     if (matched) {
       try {
@@ -78,7 +83,7 @@ async function mockExtension(context, authenticated = true) {
       },
       tabs: { create: ({ url }) => window.open(url, '_blank') },
       runtime: {
-        getURL: (file) => new URL(`/screenshare-ext/${file}`, location.origin).href,
+        getURL: (file) => file ? new URL(`/screenshare-ext/${file}`, location.origin).href : location.origin + '/',
         onMessage: {
           addListener: (listener) => listeners.add(listener),
           removeListener: (listener) => listeners.delete(listener),
@@ -98,7 +103,11 @@ async function mockExtension(context, authenticated = true) {
               ctx.fillStyle = 'white';
               ctx.fillRect(0, 0, 240, 160);
               const id = await stageImage(await new Promise(resolve => canvas.toBlob(resolve)));
-              chrome.tabs.create({ url: chrome.runtime.getURL('studio/editor.html#' + id) });
+              state.panelMessage({ type: 'SNAPDROP_PANEL', open: true, mode: 'editor', key: id });
+              return { success: true };
+            }
+            case 'OPEN_RECORDER': {
+              state.panelMessage({ type: 'SNAPDROP_PANEL', open: true, mode: 'recorder' });
               return { success: true };
             }
             case 'SAVE_EDITED_IMAGE': {
@@ -131,21 +140,42 @@ async function mockExtension(context, authenticated = true) {
   }, { authenticated });
 }
 
+async function mountPanelFixture(page) {
+  await page.evaluate(() => {
+    // Expose the production shadow tree to Playwright only in this fixture.
+    const attachShadow = Element.prototype.attachShadow;
+    Element.prototype.attachShadow = function (options) {
+      return attachShadow.call(this, { ...options, mode: 'open' });
+    };
+    fixture.panelMessage = message => chrome.runtime.routeToPanel(message, {}, () => {});
+    const listen = chrome.runtime.onMessage.addListener;
+    chrome.runtime.onMessage.addListener = listener => {
+      chrome.runtime.routeToPanel = listener;
+      listen(listener);
+    };
+    window.close = () => {};
+  });
+  await page.addScriptTag({ url: origin + '/screenshare-ext/content.js' });
+}
+
 test('capture opens a local editor with crop, annotation, undo and explicit export', async (t) => {
   const { page, context } = await open(t, { width: 1100, height: 800 });
   await mockExtension(context, false);
   await page.goto(`${origin}/screenshare-ext/popup/popup.html`);
-  const opened = page.waitForEvent('popup');
+  await mountPanelFixture(page);
+  const originalUrl = page.url();
   await page.getByRole('button', { name: 'Capture Screenshot' }).click();
-  const editor = await opened;
+  const editor = page.frameLocator('iframe[title="Edit screenshot"]');
+  const frameState = fn => editor.locator('body').evaluate(fn);
+  assert.equal(page.url(), originalUrl);
   const image = editor.locator('#image');
   await image.waitFor();
-  const box = await image.boundingBox();
   const drag = async (x, y, dx, dy) => {
-    await editor.mouse.move(box.x + x, box.y + y);
-    await editor.mouse.down();
-    await editor.mouse.move(box.x + x + dx, box.y + y + dy);
-    await editor.mouse.up();
+    const box = await image.boundingBox();
+    await page.mouse.move(box.x + x, box.y + y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + x + dx, box.y + y + dy);
+    await page.mouse.up();
   };
   const inkPixels = () => image.evaluate(el => {
     const { data } = el.getContext('2d').getImageData(0, 0, el.width, el.height);
@@ -170,21 +200,29 @@ test('capture opens a local editor with crop, annotation, undo and explicit expo
   await editor.getByText('Undo', { exact: true }).click();
   assert.equal(await image.evaluate(el => el.width), 240);
   await editor.getByText('Redo', { exact: true }).click();
-  const downloaded = editor.waitForEvent('download');
+  await page.getByRole('button', { name: 'Minimize' }).click();
+  assert.equal(await image.isVisible(), false);
+  await page.getByRole('button', { name: 'Restore' }).click();
+  assert.equal(await image.evaluate(el => el.width), 120);
+  await page.getByRole('button', { name: 'Close Edit screenshot' }).click();
+  await page.getByText('Discard your screenshot edits?').waitFor();
+  await page.getByRole('button', { name: 'Keep working' }).click();
+  const downloaded = page.waitForEvent('download');
   await editor.getByText('Download image', { exact: true }).click();
   assert.match((await downloaded).suggestedFilename(), /\.jpeg$/);
-  assert.equal(await editor.evaluate(() => fixture.requests.some(m => m.type === 'SAVE_EDITED_IMAGE')), false);
-  await editor.evaluate(() => { fixture.rejectSave = true; });
+  assert.equal(await frameState(() => fixture.requests.some(m => m.type === 'SAVE_EDITED_IMAGE')), false);
+  await frameState(() => { fixture.rejectSave = true; });
+  await editor.getByText('Google Drive', { exact: true }).click();
   const save = editor.getByText('Save to Drive', { exact: true });
   await save.click();
   await editor.getByText('This Drive folder is shared.').waitFor();
   assert.equal(await editor.getByRole('checkbox').isChecked(), false);
   await editor.getByRole('checkbox').check();
-  await editor.evaluate(() => { fixture.rejectSave = false; });
+  await frameState(() => { fixture.rejectSave = false; });
   await save.click();
   await editor.getByText('Anyone with the link can view.', { exact: true }).waitFor();
-  assert.deepEqual(await editor.evaluate(() => fixture.uploadedSize), [120, 80]);
-  assert.deepEqual(await editor.evaluate(() => fixture.requests.filter(m => m.type === 'SAVE_EDITED_IMAGE').map(m => m.data.audience)), ['private', 'anyone']);
+  assert.deepEqual(await frameState(() => fixture.uploadedSize), [120, 80]);
+  assert.deepEqual(await frameState(() => fixture.requests.filter(m => m.type === 'SAVE_EDITED_IMAGE').map(m => m.data.audience)), ['private', 'anyone']);
   assert.equal(await editor.getByRole('checkbox').isChecked(), false);
 });
 
@@ -218,26 +256,35 @@ test('recorder handles picker cancellation, pause, resume and a downloadable Web
     };
   });
   await page.goto(`${origin}/screenshare-ext/popup/popup.html`);
-  const opened = page.waitForEvent('popup');
+  await mountPanelFixture(page);
+  const originalUrl = page.url();
   await page.getByRole('button', { name: 'Record Screen' }).click();
-  const recorder = await opened;
+  const recorder = page.frameLocator('iframe[title="Screen recorder"]');
+  assert.equal(page.url(), originalUrl);
   const start = recorder.getByRole('button', { name: 'Start recording' });
   await start.click();
   await recorder.getByText(/selection cancelled/).waitFor();
   await start.click();
-  await recorder.waitForFunction(() => window.fixture.encoded, null, { timeout: 8000 });
+  const recordingFrame = await (await page.locator('iframe[title="Screen recorder"]').elementHandle()).contentFrame();
+  await recordingFrame.waitForFunction(() => window.fixture.encoded, null, { timeout: 8000 });
+  await page.getByRole('button', { name: 'Minimize' }).click();
+  await page.getByText('Recording', { exact: true }).waitFor();
+  assert.equal(await recordingFrame.evaluate(() => fixture.track.readyState), 'live');
+  await page.getByRole('button', { name: 'Restore' }).click();
   await recorder.getByRole('button', { name: 'Pause' }).click();
   await recorder.getByText('Recording paused.').waitFor();
   await recorder.getByRole('button', { name: 'Resume' }).click();
   await recorder.getByRole('button', { name: 'Stop recording' }).click();
   const link = recorder.getByRole('link', { name: 'Download recording' });
   await link.waitFor();
-  const downloaded = recorder.waitForEvent('download');
+  const downloaded = page.waitForEvent('download');
   await link.click();
   assert.match((await downloaded).suggestedFilename(), /\.webm$/);
-  assert.equal(await recorder.evaluate(() => fixture.track.readyState), 'ended');
+  assert.equal(await recordingFrame.evaluate(() => fixture.track.readyState), 'ended');
   const header = await link.evaluate(async el => [...new Uint8Array(await (await fetch(el.href)).arrayBuffer()).slice(0, 4)]);
   assert.deepEqual(header, [0x1a, 0x45, 0xdf, 0xa3]);
+  await page.getByRole('button', { name: 'Close Screen recorder' }).click();
+  assert.equal(await page.locator('iframe[title="Screen recorder"]').count(), 0);
 });
 
 test('history searches legacy captures by filename, folder and date and copies their links', async (t) => {

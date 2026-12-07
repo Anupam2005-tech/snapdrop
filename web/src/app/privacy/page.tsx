@@ -41,7 +41,7 @@ export default function PrivacyPage() {
             <span className="card-badge">SCREENSHOTS &amp; DRIVE</span>
             <h3>Direct browser-to-Drive uploads</h3>
             <p>
-              The editor processes screenshots locally. Save to Drive and the quick-save shortcut upload images to your Google Drive account. Screen recordings stay in the recorder tab until you download them. SnapDrop only writes to{' '}
+              The editor processes screenshots locally. Save to Drive uploads images to your Google Drive account. Screen recordings stay in the recorder panel until you download them. SnapDrop only writes to{' '}
               <code>snapdrop/</code> or folders you specify. SnapDrop uses a
               read-only metadata scope to find folders and check destination
               access. That scope does not grant access to file contents.
@@ -96,7 +96,7 @@ export default function PrivacyPage() {
               </tr>
               <tr>
                 <td><code>notifications</code></td>
-                <td>Alert you when keyboard-shortcut uploads finish.</td>
+                <td>Show an error when a capture shortcut cannot open the editor.</td>
               </tr>
               <tr>
                 <td><code>offscreen</code></td>

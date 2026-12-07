@@ -11,7 +11,7 @@ export const SITE_META = {
   shortDescription:
     'Capture screenshots from Chrome tabs, save to Google Drive, and copy a link.',
   githubRepo: 'https://github.com/Anupam2005-tech/snapdrop',
-  version: '1.1.0',
+  version: '1.2.0',
   defaultFolder: 'snapdrop/photos',
   shortcuts: {
     mac: 'Cmd + Shift + S',
@@ -68,7 +68,7 @@ export const FEATURES = [
     badge: '01 / CAPTURE',
     title: 'Capture your visible tab.',
     description:
-      'Click Capture Screenshot to crop, draw, add arrows or text, and cover sensitive details. Download the edited image or save it to Drive.',
+      'Click Capture Screenshot or press the capture shortcut to edit over the current webpage. Crop, draw, add arrows or text, and cover sensitive details. Download the edited image or save it to Drive.',
     tone: 'white' as const,
   },
   {
@@ -92,7 +92,7 @@ export const FEATURES = [
     badge: '04 / PRIVACY',
     title: 'Private by default.',
     description:
-      'Keyboard shortcuts always upload privately. Toggle link sharing per capture in the editor only when you want anyone with the link to view.',
+      'Drive saves are private by default. Enable link sharing for an individual upload from the editor.',
     tone: 'white' as const,
   },
   {
@@ -116,7 +116,7 @@ export const FEATURES = [
     badge: '07 / VIDEO',
     title: 'Record your screen.',
     description:
-      'Choose Record Screen in the popup, select a tab, window or screen, then pause, resume and download a silent WebM video.',
+      'Choose Record Screen to open a panel over the current webpage. Select a source, pause or resume, and download a silent WebM video.',
     tone: 'white' as const,
   },
 ];
@@ -199,7 +199,7 @@ export const FAQ_ITEMS = [
   {
     question: 'Are SnapDrop screenshots public by default?',
     answer:
-      'No. All captures uploaded via keyboard shortcuts or default settings are private to your Google Drive account. You can optionally check "Let anyone with the link view this capture" in the screenshot editor for an individual upload.',
+      'No. Drive saves are private by default. You can optionally check "Let anyone with the link view this capture" in the screenshot editor for an individual upload.',
   },
   {
     question: 'Does SnapDrop store my screenshots or OAuth tokens on external servers?',

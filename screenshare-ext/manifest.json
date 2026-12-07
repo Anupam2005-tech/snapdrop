@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SnapDrop",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Crop and annotate screenshots, save locally or to Drive, and record your screen as a WebM video.",
   "permissions": [
     "activeTab",
@@ -46,26 +46,26 @@
         "default": "Ctrl+Shift+S",
         "mac": "Command+Shift+S"
       },
-      "description": "Quick save the visible tab privately to Drive"
+      "description": "Capture the visible tab and open the screenshot panel"
     }
   },
-  "content_scripts": [
-    {
-      "matches": [
-        "<all_urls>"
-      ],
-      "js": [
-        "content.js"
-      ],
-      "run_at": "document_idle",
-      "all_frames": false
-    }
-  ],
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvUwfhHXW0AVSK/dOx7Qf/EQaAgAWDXpxmTKCrrPDBgAyhS4V7PsrZxhuF4hm0vtYiWlU4WFqkU6Hi+4UNzDq+b9+JapsxmmlC07hpww6WFDFRzAP5ga+/sbzPxOJV+FKsaZlZCWTe4Q+b0PTyqmLbpJyYvt3rBweG4CPDTNKBzoOgaE6h4Qu9AK9uor/DaIS+5HLdff898/AHL9vo1pGAUYW2+hoR6BxB5VqgBivw4Q1VjBqBlQUhvl4xlX3nfMb2DtoQ3LftG80PWewA0xsJbk72rkwjDYjidUpOwqtuy5eX71P5uzQifu1zV/z5EA0AqCn1ci9NghWoXV31LoZJQIDAQAB"
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvUwfhHXW0AVSK/dOx7Qf/EQaAgAWDXpxmTKCrrPDBgAyhS4V7PsrZxhuF4hm0vtYiWlU4WFqkU6Hi+4UNzDq+b9+JapsxmmlC07hpww6WFDFRzAP5ga+/sbzPxOJV+FKsaZlZCWTe4Q+b0PTyqmLbpJyYvt3rBweG4CPDTNKBzoOgaE6h4Qu9AK9uor/DaIS+5HLdff898/AHL9vo1pGAUYW2+hoR6BxB5VqgBivw4Q1VjBqBlQUhvl4xlX3nfMb2DtoQ3LftG80PWewA0xsJbk72rkwjDYjidUpOwqtuy5eX71P5uzQifu1zV/z5EA0AqCn1ci9NghWoXV31LoZJQIDAQAB",
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "studio/editor.html",
+        "studio/recorder.html",
+        "icons/icon32.png"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
 }

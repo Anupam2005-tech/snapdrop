@@ -64,8 +64,8 @@ export default function FeaturesPage() {
               </li>
             </ul>
             <p>
-              Shortcut captures always save privately to your configured
-              default folder.
+              The shortcut opens the screenshot editor over the current webpage.
+              Use Save to Drive in the editor to upload the image.
             </p>
           </div>
 

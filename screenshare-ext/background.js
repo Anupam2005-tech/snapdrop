@@ -185,8 +185,8 @@ async function convertFormat(blob, format, quality = 0.92, maxEdge = Infinity) {
   }
 }
 
-async function captureVisibleTab() {
-  const dataUrl = await chrome.tabs.captureVisibleTab(null, { format: 'png' });
+async function captureVisibleTab(windowId) {
+  const dataUrl = await chrome.tabs.captureVisibleTab(windowId, { format: 'png' });
   const res = await fetch(dataUrl);
   return res.blob();
 }
@@ -225,22 +225,47 @@ async function saveCaptureToHistory(capture) {
   await chrome.storage.local.set({ captures });
 }
 
-async function openEditor() {
-  const key = await stageImage(await captureVisibleTab());
+const openingPanels = new Set();
+
+async function openPanel(mode, tab) {
+  tab ??= (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
+  if (!tab?.id) throw new Error('Open a regular webpage to use SnapDrop.');
+  if (openingPanels.has(tab.id)) return;
+  openingPanels.add(tab.id);
+  let key;
   try {
-    await chrome.tabs.create({ url: chrome.runtime.getURL(`studio/editor.html#${key}`) });
-  } catch (error) {
-    await takeImage(key);
-    throw error;
+    let documentId;
+    try {
+      [{ documentId }] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        files: ['content.js'],
+      });
+    } catch {
+      throw new Error('SnapDrop cannot open a panel on this page. Try a regular webpage.');
+    }
+    const send = data => chrome.tabs.sendMessage(tab.id, { type: 'SNAPDROP_PANEL', ...data }, { documentId });
+    const check = await send({});
+    if (check.mode === mode) return;
+    if (check.mode) throw new Error('Close the open SnapDrop panel before switching tools.');
+    if (mode === 'editor') {
+      const image = await captureVisibleTab(tab.windowId);
+      const [active] = await chrome.tabs.query({ active: true, windowId: tab.windowId });
+      if (active?.id !== tab.id) throw new Error('The active tab changed. Capture it again.');
+      key = await stageImage(image);
+    }
+    const result = await send({ open: true, mode, key });
+    if (result.opened) key = undefined;
+  } finally {
+    openingPanels.delete(tab.id);
+    if (key) await takeImage(key).catch(() => {});
   }
 }
 
-async function handleCapture({ format, folder = DEFAULT_FOLDER, audience = 'private' }, editedImage) {
+async function saveEditedImage(screenshot, { format, folder = DEFAULT_FOLDER, audience = 'private' }) {
   if (captureInProgress) throw new Error('A capture is already in progress.');
   captureInProgress = true;
   const emit = (step) => chrome.runtime.sendMessage({ type: 'CAPTURE_PROGRESS', step }).catch(() => {});
   try {
-    const screenshot = editedImage ?? await captureVisibleTab();
     emit('converting');
     const requestedFormat = format === 'image/jpg' ? 'image/jpeg' : format;
     const blob = await convertFormat(screenshot, SUPPORTED_FORMATS.includes(requestedFormat)
@@ -333,7 +358,8 @@ function handleMessage(message, sender, sendResponse) {
       return true;
 
     case 'OPEN_EDITOR':
-      openEditor()
+    case 'OPEN_RECORDER':
+      openPanel(message.type === 'OPEN_EDITOR' ? 'editor' : 'recorder')
         .then(() => sendResponse({ success: true }))
         .catch(error => sendResponse({ success: false, error: error.message }));
       return true;
@@ -341,7 +367,7 @@ function handleMessage(message, sender, sendResponse) {
     case 'SAVE_EDITED_IMAGE':
       takeImage(message.key).then(async blob => {
         await getAuthToken(true);
-        return handleCapture(message.data, blob);
+        return saveEditedImage(blob, message.data);
       })
         .then((capture) => sendResponse({ success: true, capture }))
         .catch((error) => sendResponse({ success: false, error: error.message }));
@@ -377,28 +403,14 @@ function handleMessage(message, sender, sendResponse) {
 chrome.runtime.onMessage.addListener(handleMessage);
 chrome.runtime.onStartup.addListener(() => clearExpired().catch(() => {}));
 
-chrome.commands.onCommand.addListener(async (command) => {
+chrome.commands.onCommand.addListener(async (command, tab) => {
   if (command !== 'capture') return;
-
-  const result = await chrome.storage.sync.get({
-    defaultFolder: 'snapdrop/photos',
-    defaultFormat: 'image/webp',
-  });
-
   try {
-    const capture = await handleCapture({
-      format: result.defaultFormat,
-      folder: result.defaultFolder,
-    });
-    chrome.notifications.create({
-      type: 'basic', iconUrl: 'icons/icon48.png',
-      title: 'SnapDrop',
-      message: capture.warning || (capture.copied ? 'Private Drive link copied.' : 'Saved privately to Drive. Find the link in History.'),
-    });
+    await openPanel('editor', tab);
   } catch (error) {
     chrome.notifications.create({
       type: 'basic', iconUrl: 'icons/icon48.png',
-      title: 'SnapDrop Error', message: error.message,
+      title: 'SnapDrop', message: error.message,
     });
   }
 });

@@ -19,5 +19,7 @@
 - `/docs/oauth` — Google Cloud OAuth 2.0 setup for native Chrome and `--web-client-id` multi-browser builds
 - `/roadmap` — Shipped v1.3 capabilities and upcoming milestones
 - `/faq` — Frequently asked questions and troubleshooting matrix
+- `/report` — Bug report submission & Gemini polish form
 - `/privacy` — Data handling, storage, retention, and permission privacy policy
+- Website: https://snapdrop.runs-on.dev
 - Source code: https://github.com/Anupam2005-tech/snapdrop

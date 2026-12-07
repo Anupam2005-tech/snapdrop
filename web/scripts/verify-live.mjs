@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:3000';
 const CANONICAL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://snapdrop.runs-on.dev').replace(/\/+$/, '');
 
-const routes = ['/', '/journey', '/features', '/install', '/docs/oauth', '/roadmap', '/faq', '/privacy']
+const routes = ['/', '/journey', '/features', '/install', '/docs/oauth', '/roadmap', '/faq', '/report', '/privacy']
   .map((path) => ({ path, canonical: `${CANONICAL}${path === '/' ? '' : path}` }));
 
 for (const route of routes) {

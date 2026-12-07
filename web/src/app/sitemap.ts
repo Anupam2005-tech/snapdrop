@@ -16,6 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: '/docs/oauth', changeFrequency: 'monthly', priority: 0.85 },
     { path: '/roadmap', changeFrequency: 'weekly', priority: 0.8 },
     { path: '/faq', changeFrequency: 'monthly', priority: 0.8 },
+    { path: '/report', changeFrequency: 'monthly', priority: 0.7 },
     { path: '/privacy', changeFrequency: 'yearly', priority: 0.6 },
   ];
 

@@ -2,7 +2,7 @@
 
 SnapDrop opens a visible-tab screenshot in a local editor. Crop it, add annotations, then download the image or save it to Google Drive. Record Screen opens a separate recorder for local WebM videos.
 
-Screenshot processing runs in the browser and uploads go directly to your Drive via OAuth 2.0. The optional Gemini report prototype sends the notes you select through a local developer gateway. See [the privacy policy](screenshare-ext/store/PRIVACY.md).
+Screenshot processing runs in the browser and uploads go directly to your Drive via OAuth 2.0. The hosted report form uses Cloudflare for optional AI edits and email delivery. See [the privacy policy](screenshare-ext/store/PRIVACY.md).
 
 ---
 
@@ -163,22 +163,15 @@ Follow the instructions for your operating system below. **Always select the `sc
 4. For video, choose **Record Screen** in the popup. Click **Start recording**, select a source in the Chrome picker, then stop and download the silent WebM.
 5. The capture shortcut (`Ctrl+Shift+S` or `Cmd+Shift+S`) opens the same editor. Use **Minimize** to collapse either panel and **Restore** to resume. Keep the page open until you save your work.
 
-### Optional Gemini report prototype
+### Bug reports
 
-Open **Write a bug report** from the popup to turn typed notes into an editable Markdown template. To test generation with Gemini, run the developer gateway on the same machine as Chrome:
-
-1. Set `GEMINI_API_KEY` through your local secret manager or shell environment and set `GEMINI_MODEL` to a supported Gemini Pro model ID available to your API project. Check the model's pricing and quota before testing.
-2. Generate a local access token with `openssl rand -hex 24` and set it as `SNAPDROP_GATEWAY_TOKEN`. Keep the Gemini key and access token out of source control.
-3. Run `node server/gemini.mjs` with Node 22 or newer from the repository root. The service binds to `127.0.0.1:8787`. Set `SNAPDROP_REQUEST_LIMIT` to cap Gemini requests per server run (default 20).
-4. Enter notes, review them, expand **Draft with Gemini**, paste the local access token, and select **Generate draft**. Allow Chrome's connection request for the local gateway.
-
-The local gateway is for development. Public access needs a hosted HTTPS gateway with user authentication and durable quotas. Gemini output is an editable draft. Review it for accuracy before sharing.
+Open **Report a bug** from the popup or website footer. The sparkle button sends the draft to Cloudflare Workers AI for copy editing. Review the edits and select **Send report** to submit it by email.
 
 ### Browser compatibility without a paid backend
 
 Desktop Google Chrome is the current target. Brave, Opera, and Edge can load many Chromium extensions, but SnapDrop depends on Chrome account integration for `chrome.identity.getAuthToken()`. Loading successfully is only the first check. Verify screenshot capture, Google sign-in, Drive upload, sharing permissions, clipboard and shortcuts in each browser.
 
-1. Start with a local download mode. The capture and conversion flow can work without Drive sign-in or Gemini. Use the same capture and UI code on Chromium browsers. Add a browser adapter for clipboard, permissions and capture availability where the APIs differ.
+1. Start with a local download mode. The capture and conversion flow can work without Drive sign-in. Use the same capture and UI code on Chromium browsers. Add a browser adapter for clipboard, permissions and capture availability where the APIs differ.
 2. Port Firefox separately with a Firefox manifest, background scripts in place of Chrome's extension service worker, and a normal extension document for clipboard work in place of `chrome.offscreen`. Test locally with Mozilla's `web-ext run` or Firefox's temporary add-on loader. Release Firefox builds need Mozilla signing, including builds distributed outside AMO. See the [MDN manifest reference](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/background) and [extension signing guide](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
 3. To share Drive sign-in across browsers, prototype `identity.launchWebAuthFlow()` with a Google-supported OAuth client and a verified HTTPS callback. Check Google’s redirect and verification rules for each store build before relying on this approach. If using a web application OAuth client, exchange codes on the server and keep its client secret there. Review Google’s verification requirements for Drive metadata access, or redesign folder selection around narrower access. Local download is the path that avoids hosting and OAuth verification entirely.
 
@@ -270,8 +263,15 @@ For Drive outside Google Chrome, register a Google OAuth **Web application** cli
 
 After stopping a recording, expand Google Drive to choose a folder, set link access and upload the WebM. The private default requires a private destination folder.
 
-### Hosted bug reports
+### Deploy the website to Cloudflare Workers
 
-Deploy the Next.js site with its Node runtime. The popup and footer open the same `/report` page. Package the extension with `--report-site https://your-deployed-site` if its address differs from the default. Set `REPORT_RECIPIENT_EMAIL` privately in the website deployment and activate that mailbox with FormSubmit. FormSubmit receives the report text when the user clicks Send. Provider acceptance confirms submission, not inbox delivery.
+The website uses OpenNext and Wrangler. The report editor runs GPT-OSS 120B through Workers AI and submits reports through Cloudflare Email Sending.
 
-Set `GEMINI_API_KEY` and `GEMINI_MODEL` on the website server to enable the sparkle action. Only text submitted for polishing goes to Gemini. Keep these variables server-only. The route limits body size and requests per server instance. For multiple instances configure a shared rate limit at your hosting edge.
+1. Set up Email Sending for a domain in your Cloudflare account. Add and verify the report inbox as a destination if your plan requires it. Use an address on the configured sending domain as the sender. [Cloudflare Email Sending setup](https://developers.cloudflare.com/email-service/get-started/send-emails/)
+2. Put `REPORT_FROM_EMAIL` and `REPORT_RECIPIENT_EMAIL` in a private `web/.dev.vars` file. Both values are Worker secrets. Authenticate Wrangler with `npx wrangler login` from `web`.
+3. From `web`, run `npm ci`, `npm run build:cloudflare`, then `npm run deploy -- --secrets-file .dev.vars`. Wrangler reports the deployed URL. Confirm the report form submits successfully and check the recipient inbox.
+4. The extension opens `https://snapdrop.runs-on.dev/report` by default. To use a different deployment URL, build the extension with `--report-site https://your-deployed-site`. Set `NEXT_PUBLIC_SITE_URL` at build time to match your public website URL.
+
+The report route checks the request origin, caps report size, and uses a Cloudflare rate limit per client IP and location. It returns submission status without exposing addresses. Workers AI authenticates through the Worker binding.
+
+The configured Worker custom domain is `snapdrop.runs-on.dev`. This route requires the deploying Cloudflare account to manage its parent zone, `runs-on.dev`. If an external provider gave you the subdomain, arrange the website mapping with that provider and use a separate domain you control for Email Sending.

@@ -124,7 +124,7 @@ export default function FeaturesPage() {
         <Reveal>
           <div className="callout-box tone-lilac">
             <h2 id="gemini-heading">Report a bug</h2>
-            <p className="section-lead">Describe the issue and send it to SnapDrop. Use the sparkle button to polish the wording with Gemini before sending.</p>
+            <p className="section-lead">Describe the issue and send it to SnapDrop. Use the sparkle button to polish the wording with Cloudflare Workers AI before sending.</p>
             <Link href="/report" className="button">Open report form ↗</Link>
             <div className="button-row">
               <Link href="/install" className="button">

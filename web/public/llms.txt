@@ -14,7 +14,7 @@
 ## Website Routes
 - `/` — Overview, supported browser chips, capabilities, cross-browser matrix, workflow, journey teaser, quick start, roadmap, and FAQ
 - `/journey` — How SnapDrop started and evolved across v1.0 to v1.3
-- `/features` — Full breakdown of annotation tools, voiceover embedding, screen recording, shortcuts, and Gemini bug report prototype
+- `/features` — Full breakdown of annotation tools, voiceover embedding, screen recording, shortcuts, and the bug report form
 - `/install` — Step-by-step packaging (`scripts/package-extension.py`) and installation for Chrome, Edge, Opera, Ulaa, Brave, and Firefox 140+
 - `/docs/oauth` — Google Cloud OAuth 2.0 setup for native Chrome and `--web-client-id` multi-browser builds
 - `/roadmap` — Shipped v1.3 capabilities and upcoming milestones

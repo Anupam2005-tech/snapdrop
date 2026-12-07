@@ -8,7 +8,7 @@ SnapDrop is a Chrome extension that captures screenshots and uploads them direct
 
 ## Data Collection
 
-SnapDrop processes screenshots in Chrome and sends them to Google Drive when you click Save to Drive. The optional Gemini prototype sends typed notes to Google when you request a generated report.
+SnapDrop processes screenshots in Chrome and sends them to Google Drive when you click Save to Drive. The hosted report form uses Cloudflare Workers AI when you request edits and Cloudflare Email Sending when you submit a report.
 
 ### What We Access
 
@@ -30,13 +30,13 @@ The editor transfers screenshot blobs through extension-local IndexedDB and dele
 
 SnapDrop sends screenshot files and folder and permission requests to Google Drive. Link sharing is optional for each capture. Check the destination folder's access when saving private files.
 
-The local developer gateway sends your typed notes to the Gemini API only when you choose **Generate draft**. This workflow submits the text you enter in the notes field. Google handles that data under the [Gemini API terms](https://ai.google.dev/gemini-api/terms).
+The report form sends only the text you enter to Cloudflare Workers AI when you choose to polish it. Cloudflare Email Sending processes the report when you choose to send it.
 
 ## Data Retention
 
 - **Uploaded images**: Remain in your Google Drive until you manually delete them.
 - **Local history**: Stores the last 10 captures. You can clear this at any time via Chrome's extension data management.
-- **Reports**. Notes and drafts stay in the open report page unless you copy them or send notes for Gemini generation. The local gateway does not write requests or drafts to disk.
+- **Reports**. The form keeps your draft open until you submit it. The recipient can retain submitted reports in their inbox.
 
 ## Your Control
 

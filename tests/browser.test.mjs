@@ -308,11 +308,11 @@ test('history searches legacy captures by filename, folder and date and copies t
 test('popup opens the hosted private report form', async t => {
   const { page, context } = await open(t);
   await mockExtension(context, false);
-  await context.route('https://snapdrop.app/report', route => route.fulfill({ body: 'Report' }));
+  await context.route('https://snapdrop.runs-on.dev/report', route => route.fulfill({ body: 'Report' }));
   await page.goto(`${origin}/screenshare-ext/popup/popup.html`);
   const opened = page.waitForEvent('popup');
   await page.getByRole('button', { name: /Write a bug report/ }).click();
-  await (await opened).waitForURL('https://snapdrop.app/report');
+  await (await opened).waitForURL('https://snapdrop.runs-on.dev/report');
 });
 
 test('production website shows the brand and navigates on mobile and desktop', {

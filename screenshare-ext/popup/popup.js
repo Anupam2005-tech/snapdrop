@@ -219,7 +219,7 @@ $('#btn-back-main').addEventListener('click', () => showView('main'));
 $('#btn-back-main2').addEventListener('click', () => showView('main'));
 $('#history-search').addEventListener('input', renderHistory);
 for (const button of ['#btn-report-main', '#btn-report-onboarding']) {
-  $(button).addEventListener('click', () => chrome.tabs.create({ url: 'https://snapdrop.app/report' }));
+  $(button).addEventListener('click', () => chrome.tabs.create({ url: 'https://snapdrop.runs-on.dev/report' }));
 }
 
 // ---- Keyboard shortcut ----

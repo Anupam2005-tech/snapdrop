@@ -1,5 +1,5 @@
 export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, '') || 'https://snapdrop.app';
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, '') || 'https://snapdrop.runs-on.dev';
 
 export const SITE_META = {
   name: 'SnapDrop',
@@ -180,7 +180,7 @@ export const FEATURES = [
     badge: '06 / REPORTS',
     title: 'Editable & AI bug reports.',
     description:
-      'Send an issue privately to SnapDrop and optionally polish the wording with Gemini.',
+      'Send an issue privately to SnapDrop and optionally polish the wording with Cloudflare Workers AI.',
     tone: 'lime' as const,
   },
 ];
@@ -244,10 +244,10 @@ export const ROADMAP_ITEMS = [
     release: 'v1.3 · Prototype live',
     title: 'Write it up.',
     summary:
-      'Turn notes into editable Markdown bug reports with optional local Gemini draft generation.',
+      'Turn notes into editable Markdown bug reports with optional AI copy editing.',
     bullets: [
       'Structured Markdown bug report composer',
-      'Optional Gemini grammar and style edits',
+      'Optional AI grammar and style edits',
       'Planned: attach selected video frames automatically',
     ],
     tone: 'lime' as const,

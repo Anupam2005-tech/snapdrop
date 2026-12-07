@@ -6,13 +6,11 @@ export function ReportForm() {
   const [original, undo] = useState('');
   const [busy, wait] = useState(false);
   const [status, say] = useState('');
-  const [mailtoHref, setMailtoHref] = useState('');
 
   async function submit(action: 'send' | 'polish') {
     if (busy || !text.trim()) return;
     wait(true);
-    setMailtoHref('');
-    say(action === 'send' ? 'Sending…' : 'Editing with Gemini…');
+    say(action === 'send' ? 'Sending…' : 'Polishing your report…');
     try {
       const response = await fetch('/api/report', {
         method: 'POST',
@@ -21,7 +19,6 @@ export function ReportForm() {
       });
       const result = await response.json();
       if (!response.ok) {
-        if (typeof result.mailto === 'string') setMailtoHref(result.mailto);
         throw new Error(result.error);
       }
       if (action === 'polish') {
@@ -31,7 +28,7 @@ export function ReportForm() {
       } else {
         edit('');
         undo('');
-        say(`Report submitted to ${result.recipient || 'bhowmikanupam33@gmail.com'}. Thank you for telling us.`);
+        say('Report submitted. Thank you for telling us.');
       }
     } catch (error) {
       say(error instanceof Error ? error.message : 'Please try again.');
@@ -55,8 +52,8 @@ export function ReportForm() {
           type="button"
           disabled={busy || !text.trim()}
           onClick={() => submit('polish')}
-          aria-label="Polish grammar and style with Gemini"
-          title="Send text to Gemini to polish grammar and style"
+          aria-label="Polish grammar and style with AI"
+          title="Send text to Cloudflare Workers AI to polish grammar and style"
         >
           ✦
         </button>
@@ -71,7 +68,6 @@ export function ReportForm() {
           edit(e.target.value);
           undo('');
           say('');
-          setMailtoHref('');
         }}
         placeholder="When I click…"
       />
@@ -95,13 +91,6 @@ export function ReportForm() {
         </button>
       </div>
       <p role="status">{status}</p>
-      {mailtoHref && (
-        <p style={{ marginTop: '0.5rem' }}>
-          <a className="button-secondary" href={mailtoHref}>
-            Send via Email App → bhowmikanupam33@gmail.com
-          </a>
-        </p>
-      )}
     </form>
   );
 }

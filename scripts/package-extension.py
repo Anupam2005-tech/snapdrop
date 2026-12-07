@@ -8,7 +8,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 parser = argparse.ArgumentParser()
 parser.add_argument('--out', type=Path, required=True)
 parser.add_argument('--web-client-id', default='')
-parser.add_argument('--report-site', default='https://snapdrop.app')
+parser.add_argument('--report-site', default='https://snapdrop.runs-on.dev')
 args = parser.parse_args()
 site = urlparse(args.report_site)
 if site.scheme != 'https' or not site.hostname or site.username or site.password or site.query or site.fragment:
@@ -37,7 +37,7 @@ for browser in ('chromium', 'firefox'):
             if path.name == 'manifest.json':
                 data = json.dumps(manifest, indent=2).encode()
             elif path.name == 'popup.js':
-                data = path.read_text().replace("'https://snapdrop.app/report'", json.dumps(args.report_site.rstrip('/') + '/report')).encode()
+                data = path.read_text().replace("'https://snapdrop.runs-on.dev/report'", json.dumps(args.report_site.rstrip('/') + '/report')).encode()
             elif path.name == 'background.js':
                 data = path.read_text().replace("const WEB_OAUTH_CLIENT_ID = '';", 'const WEB_OAUTH_CLIENT_ID = ' + json.dumps(args.web_client_id) + ';').encode()
             else:

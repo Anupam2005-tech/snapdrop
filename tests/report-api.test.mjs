@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { POST } from '../web/src/app/api/report/route.ts';
+import { EDITING_MODEL, handleReport } from '../web/src/app/api/report/handler.ts';
 
 const origin = 'https://snapdrop.test';
+const allowed = { REPORT_LIMIT: { limit: async () => ({ success: true }) } };
 function request(data, headers = {}) {
   return new Request(origin + '/api/report', {
     method: 'POST', headers: { origin, 'content-type': 'application/json', ...headers },
@@ -12,28 +13,50 @@ function request(data, headers = {}) {
 
 test('report route rejects invalid origins, types, actions and oversized bodies', async () => {
   const data = { action: 'send', text: 'Broken capture' };
-  assert.equal((await POST(request(data, { origin: 'https://other.test' }))).status, 403);
-  assert.equal((await POST(request(data, { 'content-type': 'text/plain' }))).status, 415);
-  assert.equal((await POST(request({ ...data, action: 'forward' }))).status, 400);
-  assert.equal((await POST(request({ ...data, text: 'a'.repeat(33000) }))).status, 413);
+  assert.equal((await handleReport(request(data, { origin: 'https://other.test' }), allowed)).status, 403);
+  assert.equal((await handleReport(request(data, { 'content-type': 'text/plain' }), allowed)).status, 415);
+  assert.equal((await handleReport(request({ ...data, action: 'forward' }), allowed)).status, 400);
+  assert.equal((await handleReport(request({ ...data, text: 'a'.repeat(33000) }), allowed)).status, 413);
 });
 
-test('relay receives only the configured destination and its response stays private', async t => {
-  process.env.REPORT_RECIPIENT_EMAIL = 'fixture@example.test';
+test('Cloudflare Email Sending receives only the configured recipient', async () => {
   const data = { action: 'send', text: 'Broken capture', recipient: 'untrusted@example.test' };
-  t.mock.method(globalThis, 'fetch', async url => {
-    assert.equal(url, 'https://formsubmit.co/ajax/fixture%40example.test');
-    return Response.json({ success: 'true', message: process.env.REPORT_RECIPIENT_EMAIL });
-  });
-  assert.deepEqual(await (await POST(request(data))).json(), { accepted: true });
+  const env = {
+    ...allowed,
+    REPORT_FROM_EMAIL: 'reports@example.test',
+    REPORT_RECIPIENT_EMAIL: 'inbox@example.test',
+    REPORT_EMAIL: { send: async message => {
+      assert.deepEqual(message, { from: 'reports@example.test', to: 'inbox@example.test', subject: 'SnapDrop bug report', text: 'Broken capture' });
+      return { messageId: 'provider-id' };
+    } },
+  };
+  assert.deepEqual(await (await handleReport(request(data), env)).json(), { accepted: true });
+  env.REPORT_EMAIL.send = async () => { throw new Error('inbox@example.test'); };
+  const error = await handleReport(request(data), env);
+  assert.equal(error.status, 502);
+  assert.doesNotMatch(await error.text(), /@example\.test/);
 });
 
-test('Gemini polish returns only the revised text', async t => {
-  process.env.GEMINI_API_KEY = 'fixture';
-  process.env.GEMINI_MODEL = 'fixture';
-  t.mock.method(globalThis, 'fetch', async (_url, options) => {
-    assert.equal(JSON.parse(options.body).contents[0].parts[0].text, 'it fail');
-    return Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'It fails.' }] } }] });
-  });
-  assert.deepEqual(await (await POST(request({ action: 'polish', text: 'it fail' }))).json(), { text: 'It fails.' });
+test('Workers AI polish returns only the completed message text', async () => {
+  const env = { ...allowed, AI: { run: async (model, input) => {
+    assert.equal(model, EDITING_MODEL);
+    assert.equal(input.input, 'it fail');
+    return { status: 'completed', output: [
+      { type: 'reasoning', content: [{ type: 'reasoning_text', text: 'private' }] },
+      { type: 'message', content: [{ type: 'output_text', text: 'It fails.' }] },
+    ] };
+  } } };
+  assert.deepEqual(await (await handleReport(request({ action: 'polish', text: 'it fail' }), env)).json(), { text: 'It fails.' });
+});
+
+test('rate limited requests make no provider calls', async () => {
+  const env = {
+    REPORT_LIMIT: { limit: async ({ key }) => {
+      assert.equal(key, '198.51.100.5');
+      return { success: false };
+    } },
+    AI: { run: async () => assert.fail('AI call should be blocked') },
+  };
+  const response = await handleReport(request({ action: 'polish', text: 'it fail' }, { 'CF-Connecting-IP': '198.51.100.5' }), env);
+  assert.equal(response.status, 429);
 });

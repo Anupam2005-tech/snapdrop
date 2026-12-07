@@ -8,13 +8,12 @@ import { safeExternalLinkProps } from '@/lib/security';
 export const metadata = buildPageMetadata({
   title: 'Privacy Policy & Security Model',
   description:
-    'Learn how SnapDrop handles screenshots, Google Drive OAuth tokens, local capture history, Chrome permissions, and optional Gemini bug report notes.',
+    'Learn how SnapDrop handles screenshots, Google Drive OAuth tokens, local capture history, Chrome permissions, and optional AI copy editing for bug reports.',
   path: '/privacy',
   keywords: ['SnapDrop privacy policy', 'Chrome extension permissions', 'Google Drive OAuth security'],
 });
 
 export default function PrivacyPage() {
-  const geminiTerms = safeExternalLinkProps('https://ai.google.dev/gemini-api/terms');
   const googlePerms = safeExternalLinkProps('https://myaccount.google.com/permissions');
 
   return (
@@ -124,9 +123,9 @@ export default function PrivacyPage() {
               folder requests, and optional per-file sharing permissions.
             </li>
             <li>
-              <strong>Optional Gemini Gateway:</strong> Only sends typed report
-              notes when you explicitly click <strong>Generate draft</strong>.
-              Governed by the <a {...geminiTerms}>Gemini API terms ↗</a>.
+              <strong>Cloudflare:</strong> Workers AI reads your report text when
+              you choose to polish it. Cloudflare Email Sending delivers the
+              report when you choose to submit it.
             </li>
             <li>
               <strong>Revoke anytime:</strong> Disconnect Drive inside SnapDrop

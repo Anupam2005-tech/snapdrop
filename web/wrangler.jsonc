@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "snapdrop",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-03",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "routes": [{ "pattern": "snapdrop.runs-on.dev", "custom_domain": true }],
+  "ai": { "binding": "AI" },
+  "send_email": [{ "name": "REPORT_EMAIL" }],
+  "ratelimits": [
+    {
+      "name": "REPORT_LIMIT",
+      "namespace_id": "117293",
+      "simple": { "limit": 8, "period": 60 }
+    }
+  ]
+}

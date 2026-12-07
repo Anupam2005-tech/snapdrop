@@ -1,20 +1,9 @@
 import type { Metadata, Viewport } from 'next';
-import { Archivo_Black, DM_Sans } from 'next/font/google';
+import '@fontsource/archivo-black/latin-400.css';
+import '@fontsource/dm-sans/latin-400.css';
+import '@fontsource/dm-sans/latin-500.css';
+import '@fontsource/dm-sans/latin-700.css';
 import './globals.css';
-
-const dmSans = DM_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '700'],
-  variable: '--font-dm-sans',
-  display: 'swap',
-});
-
-const archivoBlack = Archivo_Black({
-  subsets: ['latin'],
-  weight: '400',
-  variable: '--font-archivo-black',
-  display: 'swap',
-});
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { JsonLd } from '@/components/JsonLd';
@@ -105,7 +94,7 @@ export default function RootLayout({
         'WebM screen recording with live mic, post-recording annotations, and PNG frame export',
         'Multi-browser packages for Chrome, Edge, Opera, Ulaa, Brave, and Firefox 140+',
         'Private-by-default Google Drive uploads with instant Saved state and copyable links',
-        'Editable Markdown and optional local Gemini bug report template',
+        'Bug reports with optional AI copy editing',
       ],
     },
   ];
@@ -113,7 +102,6 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${dmSans.variable} ${archivoBlack.variable}`}
     >
       <body>
         <JsonLd id="global-schema" data={globalSchema} />

@@ -2,7 +2,7 @@
 
 SnapDrop opens a visible-tab screenshot in a local editor. Crop it, add annotations, then download the image or save it to Google Drive. Record Screen opens a separate recorder for local WebM videos.
 
-Screenshot processing runs in the browser and uploads go directly to your Drive via OAuth 2.0. Vertex AI can annotate captures with consent. Formspree handles bug reports. See [the privacy policy](screenshare-ext/store/PRIVACY.md).
+Screenshot processing runs in the browser and uploads go directly to your Drive via OAuth 2.0. Cloudflare Workers AI can annotate captures with consent. Formspree handles bug reports. See [the privacy policy](screenshare-ext/store/PRIVACY.md).
 
 ---
 
@@ -76,7 +76,7 @@ cd snapdrop
 
 ### Step 2: Configure publisher sign-in
 
-Follow [Studio deployment](docs/STUDIO-RELEASE.md) for OAuth, Google Picker, Vertex AI and the two signed store packages. Store users only sign in with Google.
+Follow [Studio deployment](docs/STUDIO-RELEASE.md) for OAuth, Google Picker, Cloudflare Workers AI and the two signed store packages. Store users only sign in with Google.
 
 ### Step 3: Load the Unpacked Extension in Chrome
 

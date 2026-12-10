@@ -65,6 +65,12 @@ test('Formspree delivery works without AI and keeps addresses private', async ()
     return Response.json({ next: 'https://formspree.io/thanks' });
   };
   assert.deepEqual(await (await handleReport(request(data), sendEnv, fetcher)).json(), { accepted: true });
+  const marketplaceEnv = {
+    FORMSPREE_FORM_ID: sendEnv.FORMSPREE_FORM_ID,
+    KV_REST_API_URL: redis,
+    KV_REST_API_TOKEN: 'redis-secret',
+  };
+  assert.deepEqual(await (await handleReport(request(data), marketplaceEnv, fetcher)).json(), { accepted: true });
   const error = await handleReport(request(data), sendEnv, async url => url === redis
     ? Response.json({ result: 1 }) : Response.json({ errors: ['inbox@example.test'] }, { status: 422 }));
   assert.equal(error.status, 502);

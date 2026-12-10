@@ -39,7 +39,7 @@ async function checkAuth() {
   state.authenticated = res.authenticated;
   if (res.authenticated) {
     state.account=res.account;
-    const key='ai:'+res.account;
+    const key='ai:cloudflare:'+res.account;
     const settings=await chrome.storage.local.get(key);
     if(revision!==authRevision)return;
     $('#ai-permission').checked=!!settings[key];
@@ -191,9 +191,9 @@ $('#ai-permission').onchange=async event=>{
   if(!state.authenticated || !state.account)return;
   let enabled=event.target.checked;
   if(enabled && typeof browser!=='undefined' && browser.runtime.getBrowserInfo) enabled=await browser.permissions.request({data_collection:['websiteContent']}).catch(()=>false);
-  if(enabled)enabled=confirm('Send screenshots and selected recording frames to Google Cloud for automatic annotations? Audio and full recordings stay local.');
+  if(enabled)enabled=confirm('Send screenshots and selected recording frames to Cloudflare Workers AI for automatic annotations? Audio and full recordings stay local.');
   event.target.checked=enabled;
-  await chrome.storage.local.set({['ai:'+state.account]:enabled});
+  await chrome.storage.local.set({['ai:cloudflare:'+state.account]:enabled});
 };
 
 // ---- Sign out ----

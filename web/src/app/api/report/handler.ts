@@ -1,9 +1,8 @@
 import { createHmac } from 'node:crypto';
+import { upstashCredentials } from '../../../lib/upstash-config.ts';
 
 interface ReportEnv extends Record<string, string | undefined> {
   FORMSPREE_FORM_ID?: string;
-  UPSTASH_REDIS_REST_URL?: string;
-  UPSTASH_REDIS_REST_TOKEN?: string;
 }
 
 // Check every budget before incrementing any of them, atomically across instances.
@@ -109,18 +108,18 @@ export async function handleReport(request: Request, env: ReportEnv, fetcher = f
     return fail('Enter a report of up to 6,000 characters.', 400);
   }
 
-  const { FORMSPREE_FORM_ID: form,
-    UPSTASH_REDIS_REST_URL: redisUrl, UPSTASH_REDIS_REST_TOKEN: redisToken } = env;
+  const { FORMSPREE_FORM_ID: form } = env;
+  const credentials = upstashCredentials(env);
   const serviceUnavailable = 'The report service is unavailable. Your report is still here.';
   if (!form || !/^[a-z0-9]+$/i.test(form)) {
     return fail('Report delivery is unavailable. Your report is still here.', 503);
   }
-  if (!redisUrl || !/^https:\/\/[a-z0-9-]+\.upstash\.io\/?$/i.test(redisUrl) || !redisToken) {
+  if (!credentials) {
     return fail(serviceUnavailable, 503);
   }
 
   try {
-    if (!await checkRateLimit(fetcher, redisUrl, redisToken, request)) {
+    if (!await checkRateLimit(fetcher, credentials.url, credentials.token, request)) {
       return fail('Please try again in a minute.', 429, 60);
     }
   } catch {

@@ -75,7 +75,7 @@ async function mockExtension(context, authenticated = true) {
     }];
     const listeners = new Set();
     window.chrome = {
-      storage:{local:{get:async()=>({}),set:async()=>{}},onChanged:{addListener(){}}},
+      storage:{local:{get:async()=>({'ai:fixture':true}),set:async()=>{}},onChanged:{addListener(){}}},
       permissions: {
         request: async (request) => {
           state.permissions = request;
@@ -93,7 +93,11 @@ async function mockExtension(context, authenticated = true) {
           state.requests.push(message);
           switch (message.type) {
             case 'CHECK_AUTH': return { authenticated, account: authenticated?'fixture':undefined };
-            case 'STUDIO_REQUEST': return {label:'Payment failed',evidence:'Payment failed',box:[100,120,250,600]};
+            case 'STUDIO_REQUEST': {
+              if (message.operation === 'analyze' && message.data.provider !== 'cloudflare-workers-ai')
+                throw new Error('Cloudflare consent is required');
+              return {label:'Payment failed',evidence:'Payment failed',box:[100,120,250,600]};
+            }
             case 'GET_SETTINGS': return { success: true, settings: { defaultFolder: 'QA/Checkout', defaultFormat: 'image/jpg' } };
             case 'GET_HISTORY': return { success: true, captures };
             case 'OPEN_EDITOR': {

@@ -12,7 +12,7 @@ SnapDrop processes screenshots in Chrome and sends them to Google Drive when you
 
 ### What We Access
 
-- **Screenshots**: Captured images are processed locally in your browser and uploaded directly to your Google Drive account. If you enable AI annotations, SnapDrop sends selected images through its backend to Google Cloud Vertex AI for inference.
+- **Screenshots**: Captured images are processed locally in your browser and uploaded directly to your Google Drive account. If you enable AI annotations, SnapDrop sends selected images through its backend to Cloudflare Workers AI for inference.
 - **Google Drive**: The extension requires permission to create files and folders in your Google Drive. It only writes to the `snapdrop/` folder or folders you specify. It cannot read, modify, or delete other files.
 - **Active Tab**: Used only to capture the visible portion of the current tab when you initiate a screenshot.
 - **Notifications**: Shows an error when the capture shortcut cannot open the editor.
@@ -30,7 +30,7 @@ The editor transfers screenshot blobs through extension-local IndexedDB and dele
 
 SnapDrop sends screenshot files and folder and permission requests to Google Drive. Link sharing is optional for each capture. Check the destination folder's access when saving private files.
 
-When AI is enabled, screenshots and sampled recording frames are sent to Google Cloud Vertex AI. Shared correction text is reviewed separately and expires after 90 days. Formspree processes your report and emails it to the maintainers when you choose to send it. Upstash Redis holds rate-limit counters, session records, and separately submitted correction text. Report submissions go to Formspree.
+When AI is enabled, screenshots and sampled recording frames are sent to Cloudflare Workers AI. Shared correction text is reviewed separately and expires after 90 days. Formspree processes your report and emails it to the maintainers when you choose to send it. Upstash Redis holds rate-limit counters, session records, and separately submitted correction text. Report submissions go to Formspree.
 
 ## Data Retention
 

@@ -430,7 +430,7 @@ function handleMessage(message, sender, sendResponse) {
       requireSession().then(async session=>{
         if(session.account!==message.account)throw Error('Account changed.');
         if(typeof browser!=='undefined' && browser.runtime.getBrowserInfo && op!=='withdraw' && !await browser.permissions.contains({data_collection:[op==='analyze'?'websiteContent':'personalCommunications']}))throw Error('Consent required.');
-        if(op==='analyze' && !(await chrome.storage.local.get('ai:'+session.account))['ai:'+session.account]) throw Error('AI paused.');
+        if(op==='analyze' && !(await chrome.storage.local.get('ai:cloudflare:'+session.account))['ai:cloudflare:'+session.account]) throw Error('AI paused.');
         return studioPost(op,message.data,session.token);
       }).then(sendResponse).catch(error=>sendResponse({error:error.message}));
       return true;

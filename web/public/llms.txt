@@ -9,7 +9,7 @@
 - **Voiceover Embedding**: Microphone button in both Screenshot Editor and Screen Recorder embeds recorded audio directly with the annotated image or video into ONE single WebM file (no separate audio file)
 - **Image & Video Formats**: WebP (default), PNG, JPEG for silent screenshots; single-file WebM for narrated screenshots and screen recordings (plus PNG frame export from recordings)
 - **Privacy Model**: Captures and Drive uploads are private by default; optional per-upload "Anyone with the link" sharing; zero third-party media servers
-- **Google sign-in** unlocks capture and recording. Drive authorization is requested separately. With consent, Gemini on Vertex AI can annotate captures and sampled recording frames.
+- **Google sign-in** unlocks capture and recording. Drive authorization is requested separately. With consent, Gemma 4 on Cloudflare Workers AI can annotate captures and sampled recording frames.
 
 ## Website Routes
 - `/` — Overview, supported browser chips, capabilities, cross-browser matrix, workflow, journey teaser, quick start, roadmap, and FAQ

@@ -8,7 +8,7 @@ import { safeExternalLinkProps } from '@/lib/security';
 export const metadata = buildPageMetadata({
   title: 'Privacy Policy & Security Model',
   description:
-    'Learn how SnapDrop handles screenshots, Google Drive OAuth tokens, local capture history, Chrome permissions, and optional AI copy editing for bug reports.',
+    'Learn how SnapDrop handles screenshots, Google Drive OAuth tokens, local capture history, Chrome permissions, and optional AI annotations.',
   path: '/privacy',
   keywords: ['SnapDrop privacy policy', 'Chrome extension permissions', 'Google Drive OAuth security'],
 });
@@ -24,7 +24,7 @@ export default function PrivacyPage() {
         <h1 className="page-title">Privacy Policy.</h1>
         <p className="section-lead">
           SnapDrop is a Chrome extension that captures screenshots and uploads
-          them directly to your personal Google Drive. If you enable AI annotations, our backend sends selected images to Google Cloud for analysis.
+          them directly to your personal Google Drive. If you enable AI annotations, our backend sends selected images to Cloudflare Workers AI for analysis.
         </p>
       </section>
 
@@ -119,7 +119,7 @@ export default function PrivacyPage() {
               folder requests, and optional per-file sharing permissions.
             </li>
             <li>
-              <strong>Google Cloud Vertex AI:</strong> With your consent, SnapDrop sends screenshots or sampled video frames for annotation. Audio and full recordings stay out of analysis. Separately shared text corrections expire from the review queue after 90 days.
+              <strong>Cloudflare Workers AI:</strong> With your consent, SnapDrop sends screenshots or sampled video frames for annotation. Audio and full recordings stay out of analysis. Separately shared text corrections expire from the review queue after 90 days.
             </li>
             <li>
               <strong>Formspree:</strong> Receives your report when you submit it

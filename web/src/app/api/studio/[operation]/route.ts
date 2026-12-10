@@ -1,7 +1,15 @@
-import { inspectFrame } from "../../../../lib/vision-model.ts";
+import {
+  inspectFrame,
+  workersAiCredentials,
+  WORKERS_AI_CONSENT,
+} from "../../../../lib/vision-model.ts";
+import { upstashCredentials } from "../../../../lib/upstash-config.ts";
 import { pickerPage } from "../picker.ts";
 import { createHash, randomBytes } from "node:crypto";
 import { OAuth2Client } from "google-auth-library";
+
+export const runtime = "nodejs";
+export const maxDuration = 30;
 
 const env = process.env;
 const hash = (s: string) => createHash("sha256").update(s).digest("base64url");
@@ -14,13 +22,13 @@ const site = () =>
 const reply = (data: object, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 async function redis(...command: (string | number)[]) {
-  if (!env.UPSTASH_REDIS_REST_URL || !env.UPSTASH_REDIS_REST_TOKEN)
-    throw Error();
-  const r = await fetch(env.UPSTASH_REDIS_REST_URL, {
+  const credentials = upstashCredentials(env);
+  if (!credentials) throw Error();
+  const r = await fetch(credentials.url, {
     method: "POST",
     cache: "no-store",
     headers: {
-      Authorization: "Bearer " + env.UPSTASH_REDIS_REST_TOKEN,
+      Authorization: "Bearer " + credentials.token,
       "Content-Type": "application/json",
     },
     body: JSON.stringify(command),
@@ -209,11 +217,11 @@ export async function POST(req: Request, ctx: Context) {
       return reply({ ok: true });
     }
     if (operation !== "analyze") return reply({}, 404);
-    const model = env.VERTEX_FLASH_MODEL,
-      project = env.GOOGLE_CLOUD_PROJECT,
-      region = env.VERTEX_LOCATION || "global";
-    const limit = Number(env.VERTEX_DAILY_REQUEST_LIMIT);
-    if (!model || !project || !Number.isSafeInteger(limit) || limit < 1)
+    if (data.provider !== WORKERS_AI_CONSENT)
+      return reply({ error: "Update SnapDrop and enable Cloudflare AI annotations." }, 409);
+    const credentials = workersAiCredentials(env);
+    const limit = Number(env.WORKERS_AI_DAILY_REQUEST_LIMIT);
+    if (!credentials || !Number.isSafeInteger(limit) || limit < 1)
       return reply({ error: "AI is unavailable" }, 503);
     if (
       typeof data.image !== "string" ||
@@ -236,7 +244,7 @@ export async function POST(req: Request, ctx: Context) {
     )
       return reply({ error: "AI limit reached" }, 429);
     try {
-      return reply(await inspectFrame(data.image, model));
+      return reply(await inspectFrame(data.image, credentials, env.VISION_REVIEWED_GUIDANCE));
     } catch (error) {
       return reply(
         { error: "AI unavailable. Continue annotating manually." },

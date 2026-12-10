@@ -43,7 +43,7 @@ export default function TermsPage() {
         <h2 id="ai-heading">Optional AI annotations</h2>
         <p>
           When you enable AI annotations, SnapDrop sends screenshots or sampled recording
-          frames to Google Cloud Vertex AI for analysis. Enable this feature only for
+          frames to Cloudflare Workers AI for analysis. Enable this feature only for
           content you are allowed to send for processing. Suggestions can miss issues or
           describe them inaccurately. Review and edit them before relying on or sharing
           the result.

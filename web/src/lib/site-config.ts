@@ -11,7 +11,7 @@ export const SITE_META = {
   shortDescription:
     'Crop, annotate, narrate with your mic, and record screens across Chrome, Edge, Opera, Ulaa, Brave, and Firefox 140+.',
   githubRepo: 'https://github.com/Anupam2005-tech/snapdrop',
-  version: '1.4.0',
+  version: '1.4.1',
   defaultFolder: 'snapdrop/photos',
   shortcuts: {
     mac: 'Cmd + Shift + S',
@@ -64,7 +64,7 @@ export const SUPPORTED_BROWSERS = [
   {
     name: 'Google Chrome',
     engine: 'Chromium · MV3',
-    packageFile: 'SnapDrop-1.4.0-chromium.zip',
+    packageFile: 'SnapDrop-1.4.1-chromium.zip',
     extensionsUrl: 'chrome://extensions',
     driveAuth: 'Native Chrome Google sign-in (getAuthToken)',
     tone: 'white' as const,
@@ -72,7 +72,7 @@ export const SUPPORTED_BROWSERS = [
   {
     name: 'Microsoft Edge',
     engine: 'Chromium · MV3',
-    packageFile: 'SnapDrop-1.4.0-chromium.zip',
+    packageFile: 'SnapDrop-1.4.1-chromium.zip',
     extensionsUrl: 'edge://extensions',
     driveAuth: 'Google sign-in; optional Drive access',
     tone: 'lilac' as const,
@@ -80,7 +80,7 @@ export const SUPPORTED_BROWSERS = [
   {
     name: 'Brave',
     engine: 'Chromium · MV3',
-    packageFile: 'SnapDrop-1.4.0-chromium.zip',
+    packageFile: 'SnapDrop-1.4.1-chromium.zip',
     extensionsUrl: 'brave://extensions',
     driveAuth: 'Google sign-in; optional Drive access',
     tone: 'lime' as const,
@@ -88,7 +88,7 @@ export const SUPPORTED_BROWSERS = [
   {
     name: 'Opera',
     engine: 'Chromium · MV3',
-    packageFile: 'SnapDrop-1.4.0-chromium.zip',
+    packageFile: 'SnapDrop-1.4.1-chromium.zip',
     extensionsUrl: 'opera://extensions',
     driveAuth: 'Google sign-in; optional Drive access',
     tone: 'white' as const,
@@ -96,7 +96,7 @@ export const SUPPORTED_BROWSERS = [
   {
     name: 'Ulaa',
     engine: 'Chromium · MV3',
-    packageFile: 'SnapDrop-1.4.0-chromium.zip',
+    packageFile: 'SnapDrop-1.4.1-chromium.zip',
     extensionsUrl: 'ulaa://extensions',
     driveAuth: 'Google sign-in; optional Drive access',
     tone: 'lilac' as const,
@@ -104,7 +104,7 @@ export const SUPPORTED_BROWSERS = [
   {
     name: 'Firefox 140+',
     engine: 'Gecko · WebExtensions',
-    packageFile: 'SnapDrop-1.4.0-firefox.zip',
+    packageFile: 'SnapDrop-1.4.1-firefox.zip',
     extensionsUrl: 'about:debugging',
     driveAuth: 'Google sign-in; optional Drive access',
     tone: 'lime' as const,

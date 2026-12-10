@@ -60,7 +60,7 @@ export async function mountVision(onChange, onLost) {
     throw Error("Sign-in required");
   }
   account = session.account;
-  const key = "ai:" + account,
+  const key = "ai:cloudflare:" + account,
     toggle = document.querySelector("#ai-enabled"),
     status = document.querySelector("#ai-status");
   toggle.checked = Boolean((await chrome.storage.local.get(key))[key]);
@@ -132,7 +132,7 @@ export async function mountVision(onChange, onLost) {
     if (
       enabled &&
       !(await ask(
-        "Send screenshots and selected recording frames to Google Cloud for automatic annotations? This choice is remembered for your account.",
+        "Send screenshots and selected recording frames to Cloudflare Workers AI for automatic annotations? This choice is remembered for your account.",
       ))
     ) {
       toggle.checked = false;
@@ -214,7 +214,7 @@ export async function mountVision(onChange, onLost) {
       const revision = generation;
       status.textContent = "Analyzing…";
       try {
-        const result = await rpc("analyze", { image });
+        const result = await rpc("analyze", { image, provider: "cloudflare-workers-ai" });
         if (revision !== generation || !valid()) return true;
         if (result.error) throw Error(result.error);
         status.textContent = result.label

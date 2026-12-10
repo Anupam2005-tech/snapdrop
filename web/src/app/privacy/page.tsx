@@ -1,154 +1,139 @@
 import Link from 'next/link';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
-import { CtaBanner } from '@/components/CtaBanner';
 import { buildPageMetadata } from '@/lib/seo';
-import { SITE_META } from '@/lib/site-config';
 import { safeExternalLinkProps } from '@/lib/security';
 
 export const metadata = buildPageMetadata({
   title: 'Privacy Policy & Security Model',
   description:
-    'Learn how SnapDrop handles screenshots, Google Drive OAuth tokens, local capture history, Chrome permissions, and optional AI annotations.',
+    'See what SnapDrop collects, how it uses Google account and Drive data, when capture frames go to Cloudflare Workers AI, and how to delete your data.',
   path: '/privacy',
-  keywords: ['SnapDrop privacy policy', 'Chrome extension permissions', 'Google Drive OAuth security'],
 });
 
 export default function PrivacyPage() {
-  const googlePerms = safeExternalLinkProps('https://myaccount.google.com/permissions');
+  const googlePermissions = safeExternalLinkProps('https://myaccount.google.com/permissions');
+  const googlePolicy = safeExternalLinkProps('https://developers.google.com/terms/api-services-user-data-policy');
 
   return (
     <>
       <section className="section-block">
         <Breadcrumbs items={[{ label: 'Privacy Policy', href: '/privacy' }]} />
-        <span className="eyebrow">Last Updated: December 2026</span>
-        <h1 className="page-title">Privacy Policy.</h1>
+        <time className="eyebrow" dateTime="2026-12-10">Updated December 10, 2026</time>
+        <h1 className="page-title">SnapDrop Privacy Policy</h1>
         <p className="section-lead">
-          SnapDrop is a Chrome extension that captures screenshots and uploads
-          them directly to your personal Google Drive. If you enable AI annotations, our backend sends selected images to Cloudflare Workers AI for analysis.
+          This policy applies to the SnapDrop browser extension and sdrop.org.
+          SnapDrop captures tabs and records screens at your request. You can
+          edit and download recordings and screenshots on your device, or save
+          them to Google Drive after granting Drive access.
         </p>
       </section>
 
-      <section
-        id="security"
-        className="section-block section-divider"
-        aria-labelledby="data-heading"
-      >
-        <h2 id="data-heading">What we access &amp; how data moves</h2>
-        <div className="cards-2" style={{ marginTop: '1.5rem' }}>
-          <article className="brutal-card">
-            <span className="card-badge">SCREENSHOTS &amp; DRIVE</span>
-            <h3>Direct browser-to-Drive uploads</h3>
-            <p>
-              The editor processes screenshots locally. Save to Drive uploads images to your Google Drive account. Recordings stay local until you choose Save to Drive. Web sign-in stores the access token in extension session storage. SnapDrop only writes to{' '}
-              <code>snapdrop/</code> or folders you specify. SnapDrop uses drive.file access to manage files it creates and folders you select.
-            </p>
-          </article>
-
-          <article className="brutal-card tone-lilac">
-            <span className="card-badge">TOKENS &amp; STORAGE</span>
-            <h3>Zero external token storage</h3>
-            <p>
-              The SnapDrop backend exchanges Google sign-in codes and issues a revocable session. Your folder and format preferences live
-              in <code>chrome.storage.sync</code>, and your last 10 captures stay
-              locally in <code>chrome.storage.local</code>.
-            </p>
-          </article>
-        </div>
+      <section id="security" className="section-block section-divider" aria-labelledby="google-heading">
+        <h2 id="google-heading">Google sign-in and Drive access</h2>
+        <p>
+          When you sign in, Google sends SnapDrop an authorization code and
+          an identity token. SnapDrop verifies the token and uses its unique
+          Google account identifier to establish a session, associate settings
+          and feedback with the account, and enforce usage limits. SnapDrop
+          requests the <code>openid</code> scope for sign-in.
+        </p>
+        <p>
+          When you choose to save to Drive or pick a Drive folder, SnapDrop
+          requests the separate <code>drive.file</code> scope. It uses this
+          permission to find or create destination folders, verify access to
+          the destination, upload your selected file, and set a sharing
+          permission if you request one. This scope covers files and folders
+          created or opened with SnapDrop, including folders you select.
+          Your browser uploads the capture directly to Google Drive.
+        </p>
+        <p>
+          SnapDrop stores temporary OAuth state for up to five minutes and
+          single-use exchange records for up to one minute in Upstash Redis.
+          An exchange record can include a short-lived Drive access token.
+          SnapDrop stores a hashed session token and the associated account
+          identifier in Redis for up to seven days. The browser extension
+          keeps its session token and Drive access token in extension session
+          storage.
+        </p>
+        <p>
+          SnapDrop uses information received from Google APIs to provide and
+          secure sign-in and the Drive features you choose. SnapDrop does not
+          sell Google user data or use it for advertising, profiling, or to
+          train AI models. Its use and transfer of information received from
+          Google APIs adhere to the{' '}
+          <a {...googlePolicy}>Google API Services User Data Policy</a>,
+          including the Limited Use requirements.
+        </p>
       </section>
 
-      <section className="section-block section-divider" aria-labelledby="perms-heading">
-        <h2 id="perms-heading" style={{ marginBottom: '1.25rem' }}>
-          Chrome permission justifications
-        </h2>
-        <div className="table-wrap">
-          <table className="brutal-table">
-            <thead>
-              <tr>
-                <th>Permission</th>
-                <th>Purpose</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>activeTab</code></td>
-                <td>Capture the currently visible tab when you initiate a screenshot.</td>
-              </tr>
-              <tr>
-                <td><code>tabs</code></td>
-                <td>Identify the active browser tab.</td>
-              </tr>
-              <tr>
-                <td><code>identity</code></td>
-                <td>Authenticate with Google to access your Drive via OAuth 2.0.</td>
-              </tr>
-              <tr>
-                <td><code>storage</code></td>
-                <td>Save folder/format preferences and your last 10 local captures.</td>
-              </tr>
-              <tr>
-                <td><code>clipboardWrite</code></td>
-                <td>Copy Drive links and report drafts when requested.</td>
-              </tr>
-              <tr>
-                <td><code>notifications</code></td>
-                <td>Show an error when a capture shortcut cannot open the editor.</td>
-              </tr>
-              <tr>
-                <td><code>offscreen</code></td>
-                <td>Copy Drive links after background captures.</td>
-              </tr>
-              <tr>
-                <td><code>desktopCapture</code></td>
-                <td>Reserved for experimental capture code. The current popup captures the visible tab.</td>
-              </tr>
-              <tr>
-                <td><code>https://www.googleapis.com/*</code></td>
-                <td>Communicate directly with Google Drive API v3.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+      <section className="section-block section-divider" aria-labelledby="capture-heading">
+        <h2 id="capture-heading">Captures, audio, and browser storage</h2>
+        <p>
+          Captures are processed in the browser. SnapDrop accesses your
+          microphone when you turn on the recording microphone or choose to
+          record a voice note. Downloads are saved on your device. Media may be
+          held temporarily in extension-local storage while the editor or
+          uploader receives it. Completed transfers are removed after
+          retrieval. Unfinished transfers older than five minutes are removed
+          at a later cleanup.
+        </p>
+        <p>
+          Preferences such as capture format and destination folder can sync
+          through your browser. The extension stores its last 10 screenshot
+          history entries locally, including thumbnails, filenames,
+          timestamps, folder names, and Drive links. Access to a Drive file
+          follows its folder and file permissions. Sharing a file with anyone
+          who has the link lets recipients pass that link on.
+        </p>
       </section>
 
-      <section className="section-block section-divider" aria-labelledby="control-heading">
-        <div className="callout-box tone-lime">
-          <h2 id="control-heading">Third-party services &amp; user control</h2>
-          <ul className="card-list">
-            <li>
-              <strong>Google Drive:</strong> Receives your screenshot files,
-              folder requests, and optional per-file sharing permissions.
-            </li>
-            <li>
-              <strong>Cloudflare Workers AI:</strong> With your consent, SnapDrop sends screenshots or sampled video frames for annotation. Audio and full recordings stay out of analysis. Separately shared text corrections expire from the review queue after 90 days.
-            </li>
-            <li>
-              <strong>Formspree:</strong> Receives your report when you submit it
-              and emails it to the SnapDrop maintainers.
-            </li>
-            <li>
-              <strong>Upstash Redis:</strong> Stores short-lived rate-limit counters
-              keyed by a hashed IP. It receives no report text.
-            </li>
-            <li>
-              <strong>Revoke anytime:</strong> Disconnect Drive inside SnapDrop
-              Settings, revoke access in{' '}
-              <a {...googlePerms}>Google Account Permissions ↗</a>, or uninstall
-              from <code>chrome://extensions</code>.
-            </li>
-          </ul>
-          <p style={{ marginBottom: 0 }}>
-            Questions? Review our <Link href="/faq">FAQ</Link> or open an issue
-            on the{' '}
-            <a {...safeExternalLinkProps(SITE_META.githubRepo)}>
-              SnapDrop repository ↗
-            </a>
-            .
-          </p>
-        </div>
+      <section className="section-block section-divider" aria-labelledby="ai-heading">
+        <h2 id="ai-heading">Optional AI annotations and feedback</h2>
+        <p>
+          If you enable AI annotations, SnapDrop sends selected screenshots
+          or sampled recording frames through its server to Cloudflare
+          Workers AI. The model returns text about a visible software issue
+          and may suggest where to place the annotation. SnapDrop sends
+          individual images for this feature and does not send audio, complete
+          recordings, Google OAuth credentials, or files fetched from Drive.
+          The SnapDrop backend does not retain images submitted for analysis.
+        </p>
+        <p>
+          You can turn off AI annotations in the extension. You can separately
+          choose to submit a text correction for review. Corrections are
+          associated with your account, stored in Redis for up to 90 days, and
+          can be withdrawn before expiry using the extension. Maintainers may
+          use reviewed patterns to improve annotation instructions.
+        </p>
       </section>
 
-      <CtaBanner />
+      <section className="section-block section-divider" aria-labelledby="services-heading">
+        <h2 id="services-heading">Website, bug reports, and service providers</h2>
+        <p>
+          Vercel hosts the site and API endpoints and processes requests to
+          deliver them. Upstash Redis holds session and sign-in records,
+          correction text, and temporary counters for spam prevention and
+          AI usage limits. Report rate limits use a keyed hash of the request's
+          IP address when available. The counters expire after about one
+          minute for reports and one day for AI and feedback.
+        </p>
+        <p>
+          When you submit a bug report, SnapDrop sends the text you enter to
+          Formspree, which delivers it to the maintainers by email. The report
+          can remain in Formspree and in the maintainers' inbox after delivery.
+          Include only information needed to explain the issue.
+        </p>
+      </section>
+
+      <section className="section-block section-divider" aria-labelledby="controls-heading">
+        <h2 id="controls-heading">Access, deletion, and privacy questions</h2>
+        <ul className="card-list">
+          <li>Sign out in SnapDrop to clear the extension session and request its revocation.</li>
+          <li>Revoke access in <a {...googlePermissions}>Google Account Permissions</a> to withdraw Google authorization.</li>
+          <li>Remove local extension settings and history by uninstalling the extension. Delete saved files separately from your device or Google Drive.</li>
+          <li>Use the <Link href="/report">SnapDrop contact form</Link> for privacy questions and requests to access or delete data held by the maintainers.</li>
+        </ul>
+      </section>
     </>
   );
 }
-

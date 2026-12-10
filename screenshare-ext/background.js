@@ -258,7 +258,7 @@ async function saveCaptureToHistory(capture) {
 
 const openingPanels = new Set();
 
-const studioSite = 'https://snapdrop.runs-on.dev';
+const studioSite = 'https://sdrop.org';
 let sessionEpoch = 0, pendingSignIn, pendingCheck;
 async function studioPost(operation, data, token) {
   const r = await fetch(studioSite+'/api/studio/'+operation, {method:'POST', headers:{'Content-Type':'application/json', ...(token ? {Authorization:'Bearer '+token} : {})},body:JSON.stringify(data),signal:AbortSignal.timeout(25000)});

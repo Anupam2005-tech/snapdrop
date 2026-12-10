@@ -32,7 +32,7 @@ test('invalid reports make no provider requests', async () => {
 
 test('canonical, Vercel preview and loopback browser origins survive Next URL normalization', async () => {
   const cases = [
-    ['https://snapdrop.runs-on.dev', 'localhost:3000', {}],
+    ['https://sdrop.org', 'localhost:3000', {}],
     ['https://snapdrop-preview.vercel.app', 'localhost:3000', { VERCEL_URL: 'snapdrop-preview.vercel.app' }],
     ['http://127.0.0.1:3000', '127.0.0.1:3000', {}],
   ];

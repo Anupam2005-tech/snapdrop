@@ -47,19 +47,19 @@ export default function InstallPage() {
         '@type': 'HowToStep',
         position: 1,
         name: 'Build browser packages',
-        text: 'Run python3 scripts/package-extension.py --out /tmp/snapdrop-builds to generate SnapDrop-1.4.1-chromium.zip and SnapDrop-1.4.1-firefox.zip.',
+        text: 'Run python3 scripts/package-extension.py --out /tmp/snapdrop-builds to generate SnapDrop-1.4.2-chromium.zip and SnapDrop-1.4.2-firefox.zip.',
       },
       {
         '@type': 'HowToStep',
         position: 2,
         name: 'Load in Chromium browsers (Chrome, Edge, Opera, Ulaa, Brave)',
-        text: 'Extract SnapDrop-1.4.1-chromium.zip, open your browser extensions page, enable Developer mode, and click Load unpacked.',
+        text: 'Extract SnapDrop-1.4.2-chromium.zip, open your browser extensions page, enable Developer mode, and click Load unpacked.',
       },
       {
         '@type': 'HowToStep',
         position: 3,
         name: 'Load in Firefox 140+',
-        text: 'Extract SnapDrop-1.4.1-firefox.zip, open about:debugging → This Firefox → Load Temporary Add-on, and pick manifest.json.',
+        text: 'Extract SnapDrop-1.4.2-firefox.zip, open about:debugging → This Firefox → Load Temporary Add-on, and pick manifest.json.',
       },
       {
         '@type': 'HowToStep',
@@ -134,7 +134,7 @@ python3 scripts/package-extension.py --out /tmp/snapdrop-builds`}</code>
               <h3>Load unpacked</h3>
               <ol className="install-list">
                 <li>
-                  Extract <code>SnapDrop-1.4.1-chromium.zip</code> (or use{' '}
+                  Extract <code>SnapDrop-1.4.2-chromium.zip</code> (or use{' '}
                   <code>screenshare-ext/</code> directly).
                 </li>
                 <li>
@@ -157,7 +157,7 @@ python3 scripts/package-extension.py --out /tmp/snapdrop-builds`}</code>
               <h3>Temporary Add-on (or signed XPI)</h3>
               <ol className="install-list">
                 <li>
-                  Extract <code>SnapDrop-1.4.1-firefox.zip</code>.
+                  Extract <code>SnapDrop-1.4.2-firefox.zip</code>.
                 </li>
                 <li>
                   Navigate to <code>about:debugging</code> and click{' '}

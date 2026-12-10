@@ -61,7 +61,9 @@ export default function TermsPage() {
         <p>
           Use SnapDrop lawfully and respect other people's privacy and intellectual
           property. Do not use it for unauthorized surveillance or access, to distribute
-          harmful or unlawful content, or to disrupt the service. SnapDrop may restrict
+          harmful or unlawful content, or to disrupt the service. This includes creating,
+          capturing, or sharing non-consensual intimate imagery, including synthetic
+          imagery. SnapDrop may restrict
           access to its hosted services when needed to address abuse or protect users.
         </p>
       </section>

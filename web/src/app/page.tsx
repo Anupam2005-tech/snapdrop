@@ -33,16 +33,13 @@ export default function HomePage() {
     <>
       <section className="hero" aria-labelledby="hero-heading">
         <div className="hero-copy">
-          <span className="eyebrow">v1.3 · Screenshots, Video &amp; Voiceover</span>
-          <h1 id="hero-heading">
-            Catch it.
-            <br />
-            <em>Drop it.</em>
-          </h1>
+          <span className="eyebrow">Browser extension</span>
+          <h1 id="hero-heading">SnapDrop</h1>
           <p>
-            Capture a tab or record your screen, annotate with ink and text,
-            embed a mic voiceover into one single file, and save locally or to
-            Google Drive—private by default.
+            Capture screenshots and record your screen to document bugs, give
+            feedback, or share a walkthrough. Annotate the capture, add an
+            optional voice note, then download it or save it privately to
+            Google Drive.
           </p>
           <div className="browser-strip" aria-label="Supported browsers">
             {BROWSER_NAMES.map((browser) => (
@@ -69,11 +66,15 @@ export default function HomePage() {
           <div className="callout-box tone-lime">
             <h2 id="tldr-heading">What is SnapDrop?</h2>
             <p className="section-lead">
-              A multi-browser extension for Chrome, Edge, Opera, Ulaa, Brave,
-              and Firefox 140+. Crop or annotate screenshots, record screen
-              walkthroughs, talk into your mic to embed a voice note directly
-              inside the same single file, and download locally or upload
-              privately to Google Drive.
+              The SnapDrop website is public. Google sign-in unlocks the capture
+              tools in the extension. Saving to Google Drive requires a separate
+              permission for the files and folders you use with SnapDrop.
+            </p>
+            <p>
+              Optional AI suggests text annotations for visible software issues
+              in captures. SnapDrop’s AI feature does not generate images or
+              video. Read the <Link href="/privacy">SnapDrop Privacy Policy</Link>{' '}
+              for details about Google data and AI processing.
             </p>
           </div>
         </Reveal>
@@ -185,13 +186,13 @@ export default function HomePage() {
               </li>
               <li>
                 For <strong>Chrome, Edge, Opera, Ulaa, or Brave</strong>: extract{' '}
-                <code>SnapDrop-1.4.1-chromium.zip</code> and load unpacked at{' '}
+                <code>SnapDrop-1.4.2-chromium.zip</code> and load unpacked at{' '}
                 <code>chrome://extensions</code> (or your browser’s extensions
                 page).
               </li>
               <li>
                 For <strong>Firefox 140+</strong>: extract{' '}
-                <code>SnapDrop-1.4.1-firefox.zip</code> and load{' '}
+                <code>SnapDrop-1.4.2-firefox.zip</code> and load{' '}
                 <code>manifest.json</code> via <code>about:debugging</code> →{' '}
                 <strong>This Firefox</strong> → <strong>Load Temporary Add-on</strong>.
               </li>

@@ -15,7 +15,7 @@ const env = process.env;
 const hash = (s: string) => createHash("sha256").update(s).digest("base64url");
 const secret = () => randomBytes(32).toString("base64url");
 const site = () =>
-  (env.NEXT_PUBLIC_SITE_URL || "https://snapdrop.runs-on.dev").replace(
+  (env.NEXT_PUBLIC_SITE_URL || "https://sdrop.org").replace(
     /\/$/,
     "",
   );

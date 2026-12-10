@@ -77,7 +77,7 @@ function acceptsOrigin(request: Request, env: ReportEnv) {
   const origin = request.headers.get('origin');
   if (!origin) return false;
   const url = new URL(request.url);
-  const configuredSite = (env.NEXT_PUBLIC_SITE_URL || 'https://snapdrop.runs-on.dev').replace(/\/+$/, '');
+  const configuredSite = (env.NEXT_PUBLIC_SITE_URL || 'https://sdrop.org').replace(/\/+$/, '');
   if (origin === url.origin || origin === configuredSite) return true;
   if ([env.VERCEL_URL, env.VERCEL_BRANCH_URL].some(host => host && origin === `https://${host}`)) return true;
 

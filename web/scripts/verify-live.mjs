@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:3000';
-const CANONICAL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://snapdrop.runs-on.dev').replace(/\/+$/, '');
+const CANONICAL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://sdrop.org').replace(/\/+$/, '');
 
 const routes = ['/', '/journey', '/features', '/install', '/docs/oauth', '/roadmap', '/faq', '/report', '/privacy', '/terms']
   .map((path) => ({ path, canonical: `${CANONICAL}${path === '/' ? '' : path}` }));
 
 for (const route of routes) {
-  const res = await fetch(`${BASE}${route.path}`);
+  const res = await fetch(`${BASE}${route.path}`, { redirect: 'manual' });
   assert.equal(res.status, 200, `${route.path} should return 200`);
 
   // Security headers
@@ -19,6 +19,16 @@ for (const route of routes) {
   assert.equal(res.headers.get('x-powered-by'), null, 'X-Powered-By must be disabled');
 
   const html = await res.text();
+  if (route.path === '/') {
+    assert.match(html, /<h1 id="hero-heading">SnapDrop<\/h1>/);
+    assert.ok(html.includes('Capture screenshots and record your screen'));
+    assert.ok(html.includes('href="/privacy"'));
+  }
+  if (route.path === '/privacy') {
+    for (const text of ['Google sign-in and Drive access', 'drive.file', 'Limited Use requirements', 'Cloudflare Workers AI', 'Access, deletion, and privacy questions']) {
+      assert.ok(html.includes(text), `Privacy policy missing ${text}`);
+    }
+  }
   const footer = html.match(/<footer[\s\S]*?<\/footer>/)?.[0];
   assert.ok(footer?.includes('Made with love and passion by') && footer.includes('Anupam'));
   assert.doesNotMatch(footer, /href="\/(?:sitemap\.xml|llms\.txt)"/);

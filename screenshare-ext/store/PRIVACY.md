@@ -4,7 +4,9 @@
 
 ## Overview
 
-SnapDrop is a Chrome extension that captures screenshots and uploads them directly to your personal Google Drive. This privacy policy explains how the extension handles your data.
+SnapDrop is a browser extension for capturing screenshots and screen recordings. You can download captures or choose to save them to Google Drive. Read the [SnapDrop Privacy Policy](https://sdrop.org/privacy) for the current policy, including Google sign-in, OAuth scopes, and data retention.
+
+SnapDrop's use and transfer of information received from Google APIs adhere to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
 
 ## Data Collection
 

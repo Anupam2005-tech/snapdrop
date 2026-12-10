@@ -2,12 +2,16 @@
 
 The publisher configures the services once. A store user installs the extension, signs in with Google and chooses whether to enable AI. Deploy the website with the Vercel Next.js preset and root directory `web`.
 
+Add `sdrop.org` to the Vercel project and follow Vercel's DNS instructions. In Google Auth Platform, add `sdrop.org` under **Authorised domains** and use `https://sdrop.org/`, `https://sdrop.org/privacy`, and `https://sdrop.org/terms` for the branding links. Update any website restrictions on the Google Picker key to allow `https://sdrop.org/*`. Redeploy after setting the production variables and use the updated extension packages.
+
+For Google branding review, set the app name to **SnapDrop**. Verify the `sdrop.org` Domain property in Search Console using the DNS TXT record, with a verified owner who is also an owner or editor of the OAuth project. Allow the requested 24 hours after verification before retrying. Open the homepage, privacy policy, and terms in a signed-out window and confirm the production deployment is public. If Vercel Deployment Protection prompts for login, allow public access to the production domain while keeping preview protection as needed.
+
 ## Publisher settings
 
 | Environment variable | Production value |
 | --- | --- |
-| NEXT_PUBLIC_SITE_URL | https://snapdrop.runs-on.dev |
-| GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET | Credentials for a Google web OAuth client. Register the exact HTTPS callback `https://snapdrop.runs-on.dev/api/studio/callback` and verify the domain and consent screen with Google. |
+| NEXT_PUBLIC_SITE_URL | https://sdrop.org |
+| GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET | Credentials for a Google web OAuth client. Register the exact HTTPS callback `https://sdrop.org/api/studio/callback` and verify the domain and consent screen with Google. |
 | EXTENSION_REDIRECT_URLS | Comma-separated exact HTTPS values returned by `identity.getRedirectURL()` for the store-signed builds. Include the trailing slash when returned. Use separate preview settings for development IDs. |
 | GOOGLE_PICKER_API_KEY / GOOGLE_PROJECT_NUMBER | Browser-restricted Picker key for the site and project number for the same Google project. Enable Drive API and Picker API. |
 | UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN | Server-only Redis REST credentials for sessions, single-use OAuth codes, quota counters and feedback. The Vercel integration's `KV_REST_API_URL` and `KV_REST_API_TOKEN` also work as a pair. Use the write-capable token. |

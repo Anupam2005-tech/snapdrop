@@ -26,7 +26,7 @@ test("studio rejects anonymous analysis and unregistered OAuth redirects", async
     403,
   );
 });
-function configure(t) {
+function configure(t, overrides = {}) {
   const values = {
     UPSTASH_REDIS_REST_URL: undefined,
     UPSTASH_REDIS_REST_TOKEN: undefined,
@@ -35,6 +35,7 @@ function configure(t) {
     CLOUDFLARE_ACCOUNT_ID: account,
     CLOUDFLARE_API_TOKEN: "workers-token",
     WORKERS_AI_DAILY_REQUEST_LIMIT: "25",
+    ...overrides,
   };
   const original = { ...process.env };
   for (const [key, value] of Object.entries(values)) {
@@ -48,6 +49,29 @@ function configure(t) {
     }
   });
 }
+
+test("Google sign-in uses the new production callback", async (t) => {
+  const extensionRedirect = "https://snapdrop-fixture.chromiumapp.org/";
+  configure(t, {
+    NEXT_PUBLIC_SITE_URL: undefined,
+    GOOGLE_CLIENT_ID: "fixture.apps.googleusercontent.com",
+    GOOGLE_CLIENT_SECRET: "fixture",
+    EXTENSION_REDIRECT_URLS: extensionRedirect,
+  });
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    assert.equal(url, redis);
+    assert.equal(JSON.parse(init.body)[0], "SET");
+    return Response.json({ result: "OK" });
+  });
+  const login = new URL("https://sdrop.org/api/studio/login");
+  login.searchParams.set("redirect", extensionRedirect);
+  login.searchParams.set("challenge", "a".repeat(43));
+  const response = await GET(new Request(login), ctx("login"));
+  assert.equal(response.status, 302);
+  const destination = new URL(response.headers.get("location"));
+  assert.equal(destination.origin, "https://accounts.google.com");
+  assert.equal(destination.searchParams.get("redirect_uri"), "https://sdrop.org/api/studio/callback");
+});
 
 test("legacy consent and exhausted quota cannot send images to Cloudflare", async (t) => {
   configure(t);

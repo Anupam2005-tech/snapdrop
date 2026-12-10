@@ -18,11 +18,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: '/faq', changeFrequency: 'monthly', priority: 0.8 },
     { path: '/report', changeFrequency: 'monthly', priority: 0.7 },
     { path: '/privacy', changeFrequency: 'yearly', priority: 0.6 },
+    { path: '/terms', changeFrequency: 'yearly', priority: 0.6 },
   ];
 
   return routes.map((route) => ({
     url: `${SITE_URL}${route.path}`,
-    lastModified,
+    lastModified: route.path === '/terms' ? new Date('2026-12-10T00:00:00.000Z') : lastModified,
     changeFrequency: route.changeFrequency,
     priority: route.priority,
   }));

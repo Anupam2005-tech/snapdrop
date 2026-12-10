@@ -53,6 +53,7 @@ export const FOOTER_COLUMNS = [
     links: [
       { label: 'FAQ & Troubleshooting', href: '/faq' },
       { label: 'Privacy Policy', href: '/privacy' },
+      { label: 'Terms and Conditions', href: '/terms' },
       { label: 'Security Model', href: '/privacy#security' },
       { label: 'Source Repository ↗', href: SITE_META.githubRepo, external: true },
     ],

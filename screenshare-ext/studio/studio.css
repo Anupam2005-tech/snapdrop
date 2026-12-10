@@ -615,3 +615,5 @@ button.mic-btn[aria-pressed="true"]:not([data-recording="true"]) {
 .saved-link:hover {
   background: #047857;
 }
+
+[hidden] { display: none !important; }

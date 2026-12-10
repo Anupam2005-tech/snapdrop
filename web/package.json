@@ -7,25 +7,20 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "security-check": "node scripts/security-check.mjs",
-    "build:cloudflare": "opennextjs-cloudflare build",
-    "deploy": "opennextjs-cloudflare deploy",
-    "preview": "opennextjs-cloudflare preview"
+    "security-check": "node scripts/security-check.mjs"
   },
   "dependencies": {
     "@fontsource/archivo-black": "5.3.1",
     "@fontsource/dm-sans": "5.3.1",
-    "@opennextjs/cloudflare": "1.20.20",
+    "google-auth-library": "^11.4.0",
     "next": "16.4.5",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261203.1",
     "@types/node": "25.0.3",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
-    "typescript": "5.9.3",
-    "wrangler": "4.171.1"
+    "typescript": "5.9.3"
   }
 }

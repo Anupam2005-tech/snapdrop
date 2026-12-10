@@ -75,6 +75,7 @@ async function mockExtension(context, authenticated = true) {
     }];
     const listeners = new Set();
     window.chrome = {
+      storage:{local:{get:async()=>({}),set:async()=>{}},onChanged:{addListener(){}}},
       permissions: {
         request: async (request) => {
           state.permissions = request;
@@ -91,7 +92,8 @@ async function mockExtension(context, authenticated = true) {
         sendMessage: async (message) => {
           state.requests.push(message);
           switch (message.type) {
-            case 'CHECK_AUTH': return { authenticated };
+            case 'CHECK_AUTH': return { authenticated, account: authenticated?'fixture':undefined };
+            case 'STUDIO_REQUEST': return {label:'Payment failed',evidence:'Payment failed',box:[100,120,250,600]};
             case 'GET_SETTINGS': return { success: true, settings: { defaultFolder: 'QA/Checkout', defaultFormat: 'image/jpg' } };
             case 'GET_HISTORY': return { success: true, captures };
             case 'OPEN_EDITOR': {
@@ -160,7 +162,7 @@ async function mountPanelFixture(page) {
 
 test('capture opens a local editor with crop, annotation, undo and explicit export', async (t) => {
   const { page, context } = await open(t, { width: 1100, height: 800 });
-  await mockExtension(context, false);
+  await mockExtension(context);
   await page.goto(`${origin}/screenshare-ext/popup/popup.html`);
   await mountPanelFixture(page);
   const originalUrl = page.url();
@@ -183,6 +185,13 @@ test('capture opens a local editor with crop, annotation, undo and explicit expo
     for (let i = 0; i < data.length; i += 4) if (data[i] < 200) pixels++;
     return pixels;
   });
+  assert.equal(await frameState(()=>fixture.requests.some(m=>m.type==='STUDIO_REQUEST')),false);
+  await editor.locator('#ai-enabled').check();
+  await editor.getByRole('button',{name:'Confirm',exact:true}).click();
+  await editor.getByText('Suggested by AI · Payment failed').waitFor();
+  assert.ok(await inkPixels()>0);
+  await editor.getByRole('button',{name:'Undo',exact:true}).click();
+  assert.equal(await inkPixels(),0);
   for (const name of ['Draw', 'Arrow', 'Text']) {
     await editor.getByRole('button', { name, exact: true }).click();
     if (name === 'Text') await editor.getByLabel('Annotation', { exact: true }).fill('Check');
@@ -216,17 +225,17 @@ test('capture opens a local editor with crop, annotation, undo and explicit expo
   const save = editor.getByText('Save to Drive', { exact: true });
   await save.click();
   await editor.getByText('This Drive folder is shared.').waitFor();
-  assert.equal(await editor.getByRole('checkbox').isChecked(), false);
-  await editor.getByRole('checkbox').check();
+  assert.equal(await editor.locator('#share').isChecked(), false);
+  await editor.locator('#share').check();
   await frameState(() => { fixture.rejectSave = false; });
   await save.click();
   await editor.getByText('Anyone with the link can view.', { exact: true }).waitFor();
   assert.deepEqual(await frameState(() => fixture.uploadedSize), [120, 80]);
   assert.deepEqual(await frameState(() => fixture.requests.filter(m => m.type === 'SAVE_EDITED_IMAGE').map(m => m.data.audience)), ['private', 'anyone']);
-  assert.equal(await editor.getByRole('checkbox').isChecked(), false);
+  assert.equal(await editor.locator('#share').isChecked(), false);
 });
 
-test('recorder handles picker cancellation, pause, resume and a downloadable WebM', async (t) => {
+test('recorder handles picker cancellation, live AI consent, pause, resume and a downloadable WebM', async (t) => {
   const { page, context } = await open(t, { width: 1000, height: 800 });
   await mockExtension(context);
   await context.addInitScript(() => {
@@ -264,8 +273,14 @@ test('recorder handles picker cancellation, pause, resume and a downloadable Web
   const start = recorder.getByRole('button', { name: 'Start recording' });
   await start.click();
   await recorder.getByText(/selection cancelled/).waitFor();
-  await start.click();
   const recordingFrame = await (await page.locator('iframe[title="Screen recorder"]').elementHandle()).contentFrame();
+  await recorder.locator('#ai-enabled').check();
+  await recorder.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await start.click();
+  await recorder.getByText('Allow AI to analyze frames from this window or screen for this recording?').waitFor();
+  assert.equal(await recordingFrame.evaluate(() => fixture.requests.some(m => m.type === 'STUDIO_REQUEST')), false);
+  await recorder.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await recorder.getByText('Suggested by AI · Payment failed').waitFor();
   await recordingFrame.waitForFunction(() => window.fixture.encoded, null, { timeout: 8000 });
   await page.getByRole('button', { name: 'Minimize' }).click();
   await page.getByText('Recording', { exact: true }).waitFor();
@@ -277,6 +292,11 @@ test('recorder handles picker cancellation, pause, resume and a downloadable Web
   await recorder.getByRole('button', { name: 'Stop recording' }).click();
   const link = recorder.getByRole('link', { name: 'Download recording' });
   await link.waitFor();
+  const suggestions = recorder.getByLabel('AI suggestions');
+  await suggestions.waitFor();
+  assert.match(await suggestions.locator('option:checked').textContent(), /\ds · Payment failed/);
+  await recorder.getByRole('button', { name: 'Remove suggestion', exact: true }).click();
+  assert.equal(await suggestions.isVisible(), false);
   const downloaded = page.waitForEvent('download');
   await link.click();
   assert.match((await downloaded).suggestedFilename(), /\.webm$/);
@@ -307,7 +327,7 @@ test('history searches legacy captures by filename, folder and date and copies t
 
 test('popup opens the hosted private report form', async t => {
   const { page, context } = await open(t);
-  await mockExtension(context, false);
+  await mockExtension(context);
   await context.route('https://snapdrop.runs-on.dev/report', route => route.fulfill({ body: 'Report' }));
   await page.goto(`${origin}/screenshare-ext/popup/popup.html`);
   const opened = page.waitForEvent('popup');
@@ -332,7 +352,33 @@ test('production website shows the brand and navigates on mobile and desktop', {
     await page.waitForURL('**/install');
     if (width <= 980) await page.getByRole('button', { name: /Menu/ }).click();
     await page.getByRole('navigation', { name: width <= 980 ? 'Mobile navigation' : 'Primary', exact: true })
-      .getByRole('link', { name: 'Roadmap' }).click();
+      .getByRole('link', { name: 'Our Journey' }).click();
+    await page.waitForURL('**/journey');
+    await footer.getByRole('link', { name: 'Roadmap' }).click();
     await page.waitForURL('**/roadmap');
   }
+});
+
+test('signed-out popup exposes sign-in as its only action',async t=>{
+  const {page,context}=await open(t);await mockExtension(context,false);
+  await page.goto(origin+'/screenshare-ext/popup/popup.html');await page.getByRole('button',{name:'Sign in with Google'}).waitFor();
+  assert.equal(await page.getByRole('button').count(),1);
+});
+test('a delayed old auth check cannot unlock the popup after logout',async t=>{
+  const {page,context}=await open(t);
+  await mockExtension(context);
+  await page.route('**/popup.js',async route=>{
+    const response=await route.fetch();
+    const script=await response.text();
+    const fixture=`let count=0, finish, signal; const previousSend=chrome.runtime.sendMessage;
+      chrome.storage.onChanged.addListener=fn=>{signal=fn;};
+      chrome.runtime.sendMessage=async msg=>msg.type!=='CHECK_AUTH'?previousSend(msg):(++count===1?new Promise(done=>{finish=done;}):{authenticated:false});
+      window.signOutWhileChecking=()=>{signal({studioSession:{newValue:undefined}},'session');finish({authenticated:true,account:'old'});};`;
+    await route.fulfill({response,body:fixture+script});
+  });
+  await page.goto(origin+'/screenshare-ext/popup/popup.html');
+  await page.getByText('Checking sign-in…').waitFor();
+  await page.evaluate(()=>window.signOutWhileChecking());
+  await page.getByRole('button',{name:'Sign in with Google'}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Capture Screenshot'}).count(),0);
 });

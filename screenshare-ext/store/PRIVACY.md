@@ -8,11 +8,11 @@ SnapDrop is a Chrome extension that captures screenshots and uploads them direct
 
 ## Data Collection
 
-SnapDrop processes screenshots in Chrome and sends them to Google Drive when you click Save to Drive. The hosted report form uses Cloudflare Workers AI when you request edits and Cloudflare Email Sending when you submit a report.
+SnapDrop processes screenshots in Chrome and sends them to Google Drive when you click Save to Drive. Formspree delivers submitted bug reports.
 
 ### What We Access
 
-- **Screenshots**: Captured images are processed locally in your browser and uploaded directly to your Google Drive account. We never see or store your screenshots.
+- **Screenshots**: Captured images are processed locally in your browser and uploaded directly to your Google Drive account. If you enable AI annotations, SnapDrop sends selected images through its backend to Google Cloud Vertex AI for inference.
 - **Google Drive**: The extension requires permission to create files and folders in your Google Drive. It only writes to the `snapdrop/` folder or folders you specify. It cannot read, modify, or delete other files.
 - **Active Tab**: Used only to capture the visible portion of the current tab when you initiate a screenshot.
 - **Notifications**: Shows an error when the capture shortcut cannot open the editor.
@@ -22,7 +22,7 @@ SnapDrop processes screenshots in Chrome and sends them to Google Drive when you
 
 The editor transfers screenshot blobs through extension-local IndexedDB and deletes each blob when received. Interrupted transfers are cleaned up on a later transfer or browser startup once five minutes old. Recording downloads stay local. Save to Drive transfers the WebM through the same temporary storage and uploads it directly to your chosen Google Drive folder. Link sharing requires an explicit selection.
 
-- **OAuth Tokens**: Chrome manages tokens for native sign-in. Builds configured for web sign-in keep the short-lived access token in extension session storage until expiry or disconnect.
+- **OAuth Tokens**: Google sign-in codes are exchanged by the publisher backend. Account IDs and expiring, revocable session records are held in Redis. Single-use OAuth exchange records expire after one minute. The extension keeps session and Drive access tokens in session storage.
 - **Settings** (folder path, format preference, capture mode): Stored locally using `chrome.storage.sync`, synced across your Chrome browsers via your Google account.
 - **Capture History** (thumbnail data URLs, filenames, timestamps, links): Stored locally using `chrome.storage.local`. This data never leaves your browser.
 
@@ -30,7 +30,7 @@ The editor transfers screenshot blobs through extension-local IndexedDB and dele
 
 SnapDrop sends screenshot files and folder and permission requests to Google Drive. Link sharing is optional for each capture. Check the destination folder's access when saving private files.
 
-The report form sends only the text you enter to Cloudflare Workers AI when you choose to polish it. Cloudflare Email Sending processes the report when you choose to send it.
+When AI is enabled, screenshots and sampled recording frames are sent to Google Cloud Vertex AI. Shared correction text is reviewed separately and expires after 90 days. Formspree processes your report and emails it to the maintainers when you choose to send it. Upstash Redis holds rate-limit counters, session records, and separately submitted correction text. Report submissions go to Formspree.
 
 ## Data Retention
 

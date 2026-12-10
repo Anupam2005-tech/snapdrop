@@ -36,42 +36,23 @@ async function ensureOffscreen() {
 }
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
-// The package builder fills this public Google Web client ID when supplied.
-const WEB_OAUTH_CLIENT_ID = '';
-const DRIVE_SCOPES = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.metadata.readonly';
-
-async function getAuthToken(interactive = true) {
-  if (!WEB_OAUTH_CLIENT_ID && chrome.identity?.getAuthToken) {
-    return new Promise((resolve, reject) => {
-      chrome.identity.getAuthToken({ interactive }, token => {
-        if (chrome.runtime.lastError) reject(new Error(chrome.runtime.lastError.message));
-        else if (token) resolve(token);
-        else reject(new Error('Sign in to Google Drive to upload.'));
-      });
-    });
-  }
-  if (!WEB_OAUTH_CLIENT_ID) throw new Error('This build needs a Google web OAuth client for Drive on this browser. You can download locally.');
-  const { driveSession } = await chrome.storage.session.get('driveSession');
-  if (driveSession?.expires > Date.now() + 30000) return driveSession.token;
-  if (!interactive) throw new Error('Connect Google Drive to upload.');
-  const state = crypto.randomUUID();
-  const redirect = chrome.identity.getRedirectURL();
-  const auth = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-  auth.search = new URLSearchParams({ client_id: WEB_OAUTH_CLIENT_ID, response_type: 'token',
-    scope: DRIVE_SCOPES, redirect_uri: redirect, state }).toString();
-  const result = new URL(await chrome.identity.launchWebAuthFlow({ url: auth.href, interactive: true }));
-  const params = new URLSearchParams(result.hash.slice(1));
-  const token = params.get('access_token');
-  result.hash = '';
-  if (result.href !== redirect || params.get('state') !== state || !token) throw new Error('Google sign-in did not complete.');
-  await chrome.storage.session.set({ driveSession: { token, expires: Date.now() + Number(params.get('expires_in')) * 1000 } });
-  return token;
+let drivePending;
+async function getAuthToken(interactive=true){
+  const {studioSession,driveSession}=await chrome.storage.session.get(['studioSession','driveSession']);
+  if(!studioSession)throw Error('Sign in to SnapDrop.');
+  if(driveSession?.account===studioSession.account && driveSession.expires>Date.now()+30000)return driveSession.token;
+  if(!interactive)throw Error('Reconnect Google Drive to upload.');
+  if(drivePending)return drivePending;
+  const epoch=sessionEpoch;
+  drivePending=(async()=>{
+    const result=await authorize('drive',studioSession.token);
+    if(result.account!==studioSession.account||epoch!==sessionEpoch)throw Error('Account changed.');
+    await chrome.storage.session.set({driveSession:result});
+    return result.token;
+  })();
+  try{return await drivePending;}finally{drivePending=null;}
 }
-
-async function forgetToken(token) {
-  if (WEB_OAUTH_CLIENT_ID) await chrome.storage.session.remove('driveSession');
-  else await new Promise(resolve => chrome.identity.removeCachedAuthToken({ token }, resolve));
-}
+async function forgetToken(){await chrome.storage.session.remove('driveSession');}
 
 // ── Drive API ─────────────────────────────────────────────────────────────────
 async function driveFetch(path, options = {}, base = DRIVE_API) {
@@ -106,6 +87,13 @@ async function findFolderByName(name, parentId = null) {
 }
 
 async function findOrCreateFolderPath(folderPath) {
+  if(folderPath.startsWith('drive-folder:')){
+    const id=folderPath.slice(13);
+    if(!/^[a-zA-Z0-9_-]+$/.test(id))throw Error('Invalid Drive folder.');
+    const folder=await driveFetch('/files/'+id+'?fields=id,mimeType,trashed');
+    if(folder.trashed||folder.mimeType!=='application/vnd.google-apps.folder')throw Error('Choose a Drive folder.');
+    return folder.id;
+  }
   const parts = folderPath.split('/').filter(Boolean);
   let parentId = 'root';
   for (const part of parts) {
@@ -270,7 +258,56 @@ async function saveCaptureToHistory(capture) {
 
 const openingPanels = new Set();
 
+const studioSite = 'https://snapdrop.runs-on.dev';
+let sessionEpoch = 0, pendingSignIn, pendingCheck;
+async function studioPost(operation, data, token) {
+  const r = await fetch(studioSite+'/api/studio/'+operation, {method:'POST', headers:{'Content-Type':'application/json', ...(token ? {Authorization:'Bearer '+token} : {})},body:JSON.stringify(data),signal:AbortSignal.timeout(25000)});
+  const body = await r.json();
+  if (!r.ok) throw new Error(body.error || 'Sign in to SnapDrop.');
+  return body;
+}
+async function requireSession() {
+  if (pendingCheck) return pendingCheck;
+  const epoch=sessionEpoch;
+  const job=(async()=>{
+    const {studioSession}=await chrome.storage.session.get('studioSession');
+    if(!studioSession?.token) throw Error('Sign in to SnapDrop.');
+    await studioPost('session',{},studioSession.token);
+    if(epoch!==sessionEpoch) throw Error('Session changed.');
+    return studioSession;
+  })();
+  pendingCheck=job;
+  try{return await job;}finally{if(pendingCheck===job)pendingCheck=null;}
+}
+async function authorize(purpose,token){
+    const verifier=crypto.randomUUID()+crypto.randomUUID();
+    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));
+    const challenge=btoa(String.fromCharCode(...new Uint8Array(digest))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+    const redirect=chrome.identity.getRedirectURL();
+    const url=studioSite+'/api/studio/login?'+new URLSearchParams({redirect,challenge,purpose});
+    const raw=await chrome.identity.launchWebAuthFlow({url,interactive:true});
+    const result=new URL(raw);
+    const code=new URLSearchParams(result.hash.slice(1)).get('code');
+    result.hash='';
+    if(purpose==='picker' && result.href===redirect){const folder=new URLSearchParams(new URL(raw).hash.slice(1)).get('folder');if(!folder || !/^[a-zA-Z0-9_-]+$/.test(folder))throw Error('No folder selected.');return {folder};}
+    if(result.href!==redirect||!code)throw Error('Sign-in cancelled.');
+    return studioPost('exchange',{code,verifier},token);
+}
+async function signInStudio() {
+  if(pendingSignIn)return pendingSignIn;
+  const epoch=++sessionEpoch;
+  const job=(async()=>{
+    const session=await authorize('login');
+    if(epoch!==sessionEpoch)throw Error('Session changed.');
+    await chrome.storage.session.set({studioSession:session});
+    return {success:true};
+  })();
+  pendingSignIn=job;
+  try{return await job;}finally{if(pendingSignIn===job)pendingSignIn=null;}
+}
 async function openPanel(mode, tab) {
+  const epoch=sessionEpoch;
+  const owner=(await requireSession()).account;
   tab ??= (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
   if (!tab?.id) throw new Error('Open a regular webpage to use SnapDrop.');
   if (openingPanels.has(tab.id)) return;
@@ -293,12 +330,14 @@ async function openPanel(mode, tab) {
     }
     if (check?.mode === mode) return;
     if (check?.mode) throw new Error('Close the open SnapDrop panel before switching tools.');
+    if(epoch!==sessionEpoch) throw Error('Session changed.');
     if (mode === 'editor') {
       const image = await captureVisibleTab(tab.windowId);
       const [active] = await chrome.tabs.query({ active: true, windowId: tab.windowId });
       if (active?.id !== tab.id) throw new Error('The active tab changed. Capture it again.');
-      key = await stageImage(image);
+      key = await stageImage(image,owner);
     }
+    if(epoch!==sessionEpoch) throw Error('Session changed.');
     const result = send && await send({ open: true, mode, key }).catch(() => null);
     if (!result?.opened) {
       const url = chrome.runtime.getURL('studio/' + mode + '.html' + (key ? '#' + key : ''));
@@ -377,28 +416,30 @@ async function saveEditedImage(screenshot, { format, folder = DEFAULT_FOLDER, au
 // ── Message handler ───────────────────────────────────────────────────────────
 function handleMessage(message, sender, sendResponse) {
   switch (message.type) {
-    case 'GET_AUTH_TOKEN':
-      getAuthToken()
-        .then((token) => sendResponse({ success: true, token }))
-        .catch((error) => sendResponse({ success: false, error: error.message }));
+    case 'PICK_FOLDER':
+      requireSession().then(()=>authorize('picker')).then(sendResponse).catch(error=>sendResponse({error:error.message}));
       return true;
-
-    case 'CONNECT_DRIVE':
-      (async () => {
-        try {
-          const token = await getAuthToken(true);
-          sendResponse({ success: true, token });
-        } catch (error) {
-          sendResponse({ success: false, error: error.message });
-        }
-      })();
+    case 'STUDIO_SIGN_IN':
+      signInStudio().then(sendResponse).catch(error=>sendResponse({error:error.message}));
       return true;
-
+    case 'STUDIO_REQUEST': {
+      const url=sender.url || '';
+      if(!['editor','recorder'].some(name=>url.split('#')[0]===chrome.runtime.getURL('studio/'+name+'.html'))) return false;
+      const op=message.operation;
+      if(!['analyze','feedback','withdraw'].includes(op))return false;
+      requireSession().then(async session=>{
+        if(session.account!==message.account)throw Error('Account changed.');
+        if(typeof browser!=='undefined' && browser.runtime.getBrowserInfo && op!=='withdraw' && !await browser.permissions.contains({data_collection:[op==='analyze'?'websiteContent':'personalCommunications']}))throw Error('Consent required.');
+        if(op==='analyze' && !(await chrome.storage.local.get('ai:'+session.account))['ai:'+session.account]) throw Error('AI paused.');
+        return studioPost(op,message.data,session.token);
+      }).then(sendResponse).catch(error=>sendResponse({error:error.message}));
+      return true;
+    }
     case 'CHECK_AUTH':
       (async () => {
         try {
-          const token = await getAuthToken(false);
-          sendResponse({ authenticated: !!token });
+          const session = await requireSession();
+          sendResponse({ authenticated: true, account:session.account });
         } catch (e) {
           sendResponse({ authenticated: false });
         }
@@ -406,14 +447,13 @@ function handleMessage(message, sender, sendResponse) {
       return true;
 
     case 'SIGN_OUT':
+      ++sessionEpoch;
+      pendingCheck=null;
       (async () => {
-        try {
-          const token = await getAuthToken(false);
-          if (token) {
-            await forgetToken(token);
-            await fetch('https://oauth2.googleapis.com/revoke', { method: 'POST', body: new URLSearchParams({ token }) });
-          }
-        } catch (e) {}
+        const {studioSession}=await chrome.storage.session.get('studioSession');
+        await chrome.storage.session.remove('studioSession');
+        if(studioSession) await studioPost('logout',{},studioSession.token).catch(()=>{});
+        await forgetToken();
         sendResponse({ success: true });
       })();
       return true;
@@ -426,12 +466,12 @@ function handleMessage(message, sender, sendResponse) {
       return true;
 
     case 'SAVE_RECORDING':
-      saveRecording(message).then(sendResponse)
+      requireSession().then(()=>saveRecording(message)).then(sendResponse)
         .catch(error => sendResponse({ success: false, error: error.message }));
       return true;
 
     case 'SAVE_EDITED_IMAGE':
-      takeImage(message.key).then(async blob => {
+      requireSession().then(()=>takeImage(message.key)).then(async blob => {
         await getAuthToken(true);
         return saveEditedImage(blob, message.data);
       })

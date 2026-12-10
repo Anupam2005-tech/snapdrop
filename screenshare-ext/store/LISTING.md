@@ -63,4 +63,4 @@ SnapDrop captures your browser tabs and uploads screenshots directly to your Goo
 - The `drive.file` scope restricts access to only files created by this extension
 - `drive.metadata.readonly` supports finding Drive folders by name.
 - Screenshots are processed locally and uploaded directly to Drive.
-- The hosted report form uses Cloudflare Workers AI for optional edits and Cloudflare Email Sending for submitted reports.
+- Google sign-in unlocks capture and recording. Optional AI annotations send selected images to Google Cloud Vertex AI. Formspree delivers bug reports.

@@ -31,10 +31,18 @@ function showToast(message, type = 'success') {
   }, 3000);
 }
 
+let authRevision = 0;
 async function checkAuth() {
-  const res = await chrome.runtime.sendMessage({ type: 'CHECK_AUTH' });
+  const revision = ++authRevision;
+  const res = await chrome.runtime.sendMessage({ type: 'CHECK_AUTH' }).catch(() => ({}));
+  if (revision !== authRevision) return;
   state.authenticated = res.authenticated;
   if (res.authenticated) {
+    state.account=res.account;
+    const key='ai:'+res.account;
+    const settings=await chrome.storage.local.get(key);
+    if(revision!==authRevision)return;
+    $('#ai-permission').checked=!!settings[key];
     showView('main');
     loadSettings();
     loadHistory();
@@ -162,25 +170,37 @@ $$('[data-record]').forEach(button => button.addEventListener('click', async () 
 
 // ---- Connect button (shows Google account picker) ----
 $('#btn-connect').addEventListener('click', async () => {
+  const revision=++authRevision;
+  $('#btn-connect').disabled = true;
   try {
     showToast('Opening Google account picker...', 'success');
-    const res = await chrome.runtime.sendMessage({ type: 'CONNECT_DRIVE' });
+    const res = await chrome.runtime.sendMessage({ type: 'STUDIO_SIGN_IN' });
+    if(revision!==authRevision)return;
     if (res.success) {
-      state.authenticated = true;
-      showView('main');
-      loadSettings();
-      loadHistory();
-      showToast('Google Drive connected!');
+      await checkAuth();
+      showToast('Signed in to SnapDrop.');
     } else {
       showToast(res.error || 'Connection cancelled', 'error');
     }
   } catch (err) {
     showToast(err.message || 'Connection failed', 'error');
-  }
+  } finally { $('#btn-connect').disabled = false; }
 });
+
+$('#ai-permission').onchange=async event=>{
+  if(!state.authenticated || !state.account)return;
+  let enabled=event.target.checked;
+  if(enabled && typeof browser!=='undefined' && browser.runtime.getBrowserInfo) enabled=await browser.permissions.request({data_collection:['websiteContent']}).catch(()=>false);
+  if(enabled)enabled=confirm('Send screenshots and selected recording frames to Google Cloud for automatic annotations? Audio and full recordings stay local.');
+  event.target.checked=enabled;
+  await chrome.storage.local.set({['ai:'+state.account]:enabled});
+};
 
 // ---- Sign out ----
 $('#btn-sign-out').addEventListener('click', async () => {
+  ++authRevision;
+  state.authenticated = false;
+  showView('onboarding');
   const res = await chrome.runtime.sendMessage({ type: 'SIGN_OUT' });
   if (res.success) {
     state.authenticated = false;
@@ -218,7 +238,7 @@ $('#btn-settings').addEventListener('click', () => {
 $('#btn-back-main').addEventListener('click', () => showView('main'));
 $('#btn-back-main2').addEventListener('click', () => showView('main'));
 $('#history-search').addEventListener('input', renderHistory);
-for (const button of ['#btn-report-main', '#btn-report-onboarding']) {
+for (const button of ['#btn-report-main']) {
   $(button).addEventListener('click', () => chrome.tabs.create({ url: 'https://snapdrop.runs-on.dev/report' }));
 }
 
@@ -238,4 +258,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---- Init ----
+chrome.storage.onChanged.addListener((changes, area)=>{
+  if(area==='session' && changes.studioSession){state.authenticated=false;showView('loading');checkAuth();}
+});
 checkAuth();

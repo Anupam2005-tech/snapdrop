@@ -1,3 +1,4 @@
+import {ask,mountVision,suggestionControls} from './vision.js';
 import { stageImage } from './transfers.js';
 import { notifyPanel } from './panel.js';
 import {
@@ -34,6 +35,28 @@ let tool = 'crop';
 let gesture = null;
 let pointer = null;
 
+let sampleTimer, elapsedBeforePause=0, segmentStart=0;
+let liveNotes=[];
+const vision=await mountVision(null,()=>{stopRecording();releaseLiveStreams();});
+const syncSuggestions=suggestionControls(actions,()=>{bakedBlob=null;renderOverlay();});
+async function startSampling(stream){
+  const session=recorder;
+  const source=document.createElement('video');source.muted=true;
+  source.srcObject=new MediaStream(stream.getVideoTracks());
+  const surface=stream.getVideoTracks()[0].getSettings().displaySurface;
+  if(surface!=='browser' && (!vision.enabled()||!await ask('Allow AI to analyze frames from this window or screen for this recording?')))return;
+  let sent=0;
+  if(session!==recorder || session.state==='inactive')return;
+  const sample=async()=>{
+    if(session!==recorder||session.state!=='recording')return;
+    const t=(elapsedBeforePause+performance.now()-segmentStart)/1000;
+    if(t>=120||sent>=12){clearInterval(sampleTimer);$('ai-status').textContent='Live analysis limit reached';return;}
+    if(await vision.analyze(source,()=>session===recorder && session.state==='recording',item=>{
+      liveNotes.push({...item,start:t,end:t+5});
+    }))sent++;
+  };
+  source.play().then(()=>{if(session===recorder && session.state!=='inactive'){sample();sampleTimer=setInterval(sample,5000);}}).catch(()=>{});
+}
 function updatePanel() {
   const recording = !!recorder && recorder.state !== 'inactive';
   notifyPanel('SNAPDROP_STATE', {
@@ -44,6 +67,7 @@ function updatePanel() {
 }
 
 function releaseLiveStreams() {
+  clearInterval(sampleTimer);vision.reset();
   displayStream?.getTracks().forEach(track => track.stop());
   displayStream = null;
   liveMicStream?.getTracks().forEach(track => track.stop());
@@ -159,9 +183,11 @@ for (const button of document.querySelectorAll('[data-tool]')) {
   };
 }
 
+previewEl.addEventListener('timeupdate',()=>renderOverlay());
 function renderOverlay() {
+  syncSuggestions();
   octx.clearRect(0, 0, overlay.width, overlay.height);
-  for (const action of actions) drawAnnotation(octx, action);
+  for (const action of actions) drawAnnotation(octx, action,previewEl.currentTime);
   if (gesture) drawAnnotation(octx, gesture);
   $('undo').disabled = !actions.length;
   $('redo').disabled = !future.length;
@@ -238,7 +264,10 @@ $('start').onclick = async () => {
   $('status').textContent = 'Choose what to record in the browser picker.';
 
   try {
+    if(!await vision.verify())throw Error('Sign in to SnapDrop.');
+    if(!navigator.userActivation.isActive)throw Error('Session verified. Click Start recording again.');
     displayStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+    if(!vision.active()){releaseLiveStreams();throw Error('Session changed.');}
     if (liveMicEnabled && (!liveMicStream || liveMicStream.getAudioTracks().every(t => t.readyState === 'ended'))) {
       liveMicStream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
@@ -273,7 +302,7 @@ $('start').onclick = async () => {
         if (clipUrl) URL.revokeObjectURL(clipUrl);
         rawClipBlob = new Blob(chunks, { type: mimeType });
         bakedBlob = null;
-        actions.length = 0;
+        actions.length = 0;actions.push(...liveNotes);
         future.length = 0;
         postVoice.clear();
         unsavedClip = true;
@@ -298,7 +327,9 @@ $('start').onclick = async () => {
     };
 
     displayStream.getVideoTracks()[0].addEventListener('ended', stopRecording, { once: true });
+    liveNotes=[];elapsedBeforePause=0;segmentStart=performance.now();
     recorder.start(1000);
+    startSampling(displayStream);
     $('pause').disabled = $('stop').disabled = false;
     $('pause').textContent = 'Pause';
     $('status').textContent = liveMicEnabled ? 'Recording video + microphone audio…' : 'Recording video.';
@@ -317,11 +348,12 @@ $('start').onclick = async () => {
 $('stop').onclick = stopRecording;
 $('pause').onclick = () => {
   if (recorder.state === 'recording') {
+    elapsedBeforePause+=performance.now()-segmentStart;vision.reset();
     recorder.pause();
     $('pause').textContent = 'Resume';
     $('status').textContent = 'Recording paused.';
   } else if (recorder.state === 'paused') {
-    recorder.resume();
+    segmentStart=performance.now();recorder.resume();
     $('pause').textContent = 'Pause';
     $('status').textContent = liveMicEnabled ? 'Recording video + microphone audio…' : 'Recording video.';
   }
@@ -368,7 +400,7 @@ $('snapshot').onclick = () => {
   const sctx = snap.getContext('2d');
   sctx.drawImage(previewEl, 0, 0, snap.width, snap.height);
   for (const action of actions) {
-    if (action.tool !== 'crop') drawAnnotation(sctx, action);
+    if (action.tool !== 'crop') drawAnnotation(sctx, action,previewEl.currentTime);
   }
   snap.toBlob(blob => {
     if (!blob) return;

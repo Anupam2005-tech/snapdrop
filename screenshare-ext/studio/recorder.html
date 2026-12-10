@@ -7,8 +7,9 @@
   <link rel="stylesheet" href="studio.css">
   <link rel="stylesheet" href="../studio/controls.css">
 </head>
-<body>
+<body hidden>
   <main class="editor-shell">
+    <div><label><input id="ai-enabled" type="checkbox"> AI annotations</label> <span id="ai-status" role="status"></span> <button id="ai-edit">Edit suggestion</button> <button id="ai-share">Share correction</button></div>
     <header class="editor-topbar">
       <fieldset class="recorder-controls" aria-label="Recording controls">
         <button type="button" id="start" class="saas-btn saas-btn-primary primary">Start recording</button>

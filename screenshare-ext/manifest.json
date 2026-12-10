@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SnapDrop",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Crop and annotate screenshots, save locally or to Drive, and record your screen as a WebM video.",
   "permissions": [
     "activeTab",
@@ -16,18 +16,9 @@
   ],
   "host_permissions": [
     "https://www.googleapis.com/*",
-    "https://oauth2.googleapis.com/*"
+    "https://oauth2.googleapis.com/*",
+    "https://snapdrop.runs-on.dev/*"
   ],
-  "optional_host_permissions": [
-    "http://127.0.0.1/*"
-  ],
-  "oauth2": {
-    "client_id": "1042446215359-15a4oe87d43st84gn9fvi2cheboppij6.apps.googleusercontent.com",
-    "scopes": [
-      "https://www.googleapis.com/auth/drive.file",
-      "https://www.googleapis.com/auth/drive.metadata.readonly"
-    ]
-  },
   "background": {
     "service_worker": "background.js",
     "type": "module"

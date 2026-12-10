@@ -24,8 +24,7 @@ export default function PrivacyPage() {
         <h1 className="page-title">Privacy Policy.</h1>
         <p className="section-lead">
           SnapDrop is a Chrome extension that captures screenshots and uploads
-          them directly to your personal Google Drive. We never operate an
-          intermediate image server or collect telemetry.
+          them directly to your personal Google Drive. If you enable AI annotations, our backend sends selected images to Google Cloud for analysis.
         </p>
       </section>
 
@@ -41,9 +40,7 @@ export default function PrivacyPage() {
             <h3>Direct browser-to-Drive uploads</h3>
             <p>
               The editor processes screenshots locally. Save to Drive uploads images to your Google Drive account. Recordings stay local until you choose Save to Drive. Web sign-in stores the access token in extension session storage. SnapDrop only writes to{' '}
-              <code>snapdrop/</code> or folders you specify. SnapDrop uses a
-              read-only metadata scope to find folders and check destination
-              access. That scope does not grant access to file contents.
+              <code>snapdrop/</code> or folders you specify. SnapDrop uses drive.file access to manage files it creates and folders you select.
             </p>
           </article>
 
@@ -51,8 +48,7 @@ export default function PrivacyPage() {
             <span className="card-badge">TOKENS &amp; STORAGE</span>
             <h3>Zero external token storage</h3>
             <p>
-              OAuth tokens are managed entirely by Chrome’s{' '}
-              <code>identity</code> API. Your folder and format preferences live
+              The SnapDrop backend exchanges Google sign-in codes and issues a revocable session. Your folder and format preferences live
               in <code>chrome.storage.sync</code>, and your last 10 captures stay
               locally in <code>chrome.storage.local</code>.
             </p>
@@ -123,9 +119,15 @@ export default function PrivacyPage() {
               folder requests, and optional per-file sharing permissions.
             </li>
             <li>
-              <strong>Cloudflare:</strong> Workers AI reads your report text when
-              you choose to polish it. Cloudflare Email Sending delivers the
-              report when you choose to submit it.
+              <strong>Google Cloud Vertex AI:</strong> With your consent, SnapDrop sends screenshots or sampled video frames for annotation. Audio and full recordings stay out of analysis. Separately shared text corrections expire from the review queue after 90 days.
+            </li>
+            <li>
+              <strong>Formspree:</strong> Receives your report when you submit it
+              and emails it to the SnapDrop maintainers.
+            </li>
+            <li>
+              <strong>Upstash Redis:</strong> Stores short-lived rate-limit counters
+              keyed by a hashed IP. It receives no report text.
             </li>
             <li>
               <strong>Revoke anytime:</strong> Disconnect Drive inside SnapDrop

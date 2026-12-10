@@ -34,19 +34,19 @@ export function clearExpired() {
   });
 }
 
-export async function stageImage(blob) {
+export async function stageImage(blob, owner) {
   await clearExpired();
   const key = crypto.randomUUID();
-  await transaction(store => store.add({ blob, created: Date.now() }, key));
+  await transaction(store => store.add({ blob, owner, created: Date.now() }, key));
   return key;
 }
 
-export async function takeImage(key) {
+export async function takeImage(key, owner) {
   const entry = await transaction(store => {
     const request = store.get(key);
     store.delete(key);
     return request;
   });
-  if (!entry) throw new Error('This image is no longer available. Capture the tab again.');
+  if (!entry || (entry.owner && entry.owner!==owner)) throw new Error('This image is no longer available. Capture the tab again.');
   return entry.blob;
 }

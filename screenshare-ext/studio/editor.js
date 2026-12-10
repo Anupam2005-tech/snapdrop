@@ -1,3 +1,4 @@
+import {mountVision,suggestionControls} from './vision.js';
 import { stageImage, takeImage } from './transfers.js';
 import { notifyPanel } from './panel.js';
 import {
@@ -116,6 +117,7 @@ function apply(action) {
 }
 
 function refresh() {
+  syncSuggestions();
   canvas.width = base.width;
   canvas.height = base.height;
   preview();
@@ -305,9 +307,18 @@ $('copy-drive-link').onclick = async () => {
   } catch { /* fallback if clipboard blocked */ }
 };
 
+const vision=await mountVision(()=>analyzeImage());
+function analyzeImage(){
+  if(!original)return;
+  const snapshot=[...actions];
+  void vision.analyze(base,()=>actions.length===snapshot.length && actions.every((a,i)=>a===snapshot[i]), action=>{
+    actions.push(action);future.length=0;rebuild();
+  });
+}
+const syncSuggestions=suggestionControls(actions,rebuild);
 try {
   syncSizeReadouts();
-  original = await createImageBitmap(await takeImage(location.hash.slice(1)));
+  original = await createImageBitmap(await takeImage(location.hash.slice(1),vision.account));
   const { settings } = await chrome.runtime.sendMessage({ type: 'GET_SETTINGS' });
   if (settings) {
     $('folder').value = settings.defaultFolder || 'snapdrop/photos';
@@ -319,4 +330,5 @@ try {
   canvas.hidden = false;
   $('export').disabled = $('tools').disabled = false;
   $('status').textContent = 'Your screenshot is ready to edit.';
+  analyzeImage();
 } catch (error) { $('status').textContent = error.message; }

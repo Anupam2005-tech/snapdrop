@@ -11,7 +11,8 @@
   <div id="app">
 
     <!-- ONBOARDING VIEW -->
-    <div id="view-onboarding" class="view">
+    <div id="view-loading" class="view" role="status">Checking sign-in…</div>
+    <div id="view-onboarding" class="view hidden">
       <div class="onboarding-content">
         <div class="logo-mark">
           <img src="../icons/icon128.png" width="56" height="56" alt="">
@@ -19,22 +20,7 @@
         <h1 class="onboarding-title">SnapDrop</h1>
         <p class="onboarding-subtitle">Capture, annotate and share.</p>
 
-        <div class="action-stack">
-          <button class="btn-primary btn-action" data-capture type="button">
-            <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-              <path d="M5 1v12a1 1 0 001 1h11M1 5h12a1 1 0 011 1v11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-            </svg>
-            <span>Capture Screenshot</span>
-          </button>
-          <p class="studio-note">Crop and annotate before saving.</p>
-          <button class="btn-primary btn-action record-button" data-record type="button">
-            <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-              <circle cx="9" cy="9" r="6.5" stroke="currentColor" stroke-width="1.7"/>
-              <circle cx="9" cy="9" r="3.2" fill="#e11d48"/>
-            </svg>
-            <span>Record Screen</span>
-          </button>
-        </div>
+
 
         <button id="btn-connect" class="btn-drive-connect" type="button">
           <svg width="16" height="16" viewBox="0 0 87.3 78" aria-hidden="true">
@@ -45,13 +31,9 @@
             <path d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/>
             <path d="M73.4 26.5l-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/>
           </svg>
-          <span>Connect Google Drive</span>
+          <span>Sign in with Google</span>
         </button>
-        <p class="onboarding-note">Connect Drive for cloud uploads and capture history.</p>
 
-        <div class="popup-footer">
-          <button id="btn-report-onboarding" class="report-entry" type="button" aria-label="Report a bug (Write a bug report)">Report a bug</button>
-        </div>
       </div>
     </div>
 
@@ -74,6 +56,7 @@
 
       <div class="main-center">
         <div class="capture-card">
+          <label><input type="checkbox" id="ai-permission"> Analyze captures with Google Cloud AI</label>
           <button id="btn-capture" class="btn-primary btn-action" data-capture type="button">
             <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
               <path d="M5 1v12a1 1 0 001 1h11M1 5h12a1 1 0 011 1v11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>

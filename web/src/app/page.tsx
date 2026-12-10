@@ -185,20 +185,19 @@ export default function HomePage() {
               </li>
               <li>
                 For <strong>Chrome, Edge, Opera, Ulaa, or Brave</strong>: extract{' '}
-                <code>SnapDrop-1.3.0-chromium.zip</code> and load unpacked at{' '}
+                <code>SnapDrop-1.4.0-chromium.zip</code> and load unpacked at{' '}
                 <code>chrome://extensions</code> (or your browser’s extensions
                 page).
               </li>
               <li>
                 For <strong>Firefox 140+</strong>: extract{' '}
-                <code>SnapDrop-1.3.0-firefox.zip</code> and load{' '}
+                <code>SnapDrop-1.4.0-firefox.zip</code> and load{' '}
                 <code>manifest.json</code> via <code>about:debugging</code> →{' '}
                 <strong>This Firefox</strong> → <strong>Load Temporary Add-on</strong>.
               </li>
             </ol>
             <p style={{ marginBottom: 0 }}>
-              Local downloads work everywhere without sign-in. For Drive uploads
-              outside Chrome, see our{' '}
+              Sign in to capture or record. For Drive uploads, see our{' '}
               <Link href="/docs/oauth">Multi-Browser Drive OAuth guide</Link>.
             </p>
           </div>

@@ -2,7 +2,7 @@
 
 SnapDrop opens a visible-tab screenshot in a local editor. Crop it, add annotations, then download the image or save it to Google Drive. Record Screen opens a separate recorder for local WebM videos.
 
-Screenshot processing runs in the browser and uploads go directly to your Drive via OAuth 2.0. The hosted report form uses Cloudflare Workers AI for optional edits and Formspree for email delivery. See [the privacy policy](screenshare-ext/store/PRIVACY.md).
+Screenshot processing runs in the browser and uploads go directly to your Drive via OAuth 2.0. Vertex AI can annotate captures with consent. Formspree handles bug reports. See [the privacy policy](screenshare-ext/store/PRIVACY.md).
 
 ---
 
@@ -49,7 +49,7 @@ chrome_Extension/
 1. **Google Chrome** (recommended over unbranded Chromium/Brave/Edge, because this extension uses `chrome.identity.getAuthToken()`, which relies on Chrome's built-in Google account sign-in).
 2. **A Google Account** signed into your Chrome profile (with Chrome Sync / account sign-in enabled for `chrome.identity`).
 3. **Git** (or download the repository as a ZIP).
-4. **Google Cloud Project OAuth Client ID** (see [Step 2: Configure Google Drive OAuth](#step-2-configure-google-drive-oauth) if the bundled client ID is restricted to the original author's test users).
+4. A configured publisher backend for Google sign-in.
 5. **Node.js (Optional)**: Only needed if you plan to modify `screenshare-ext/icons/master_icon.png` and regenerate icons. Pre-built icons are already included.
 
 ---
@@ -74,43 +74,9 @@ cd snapdrop
 
 ---
 
-### Step 2: Configure Google Drive OAuth
+### Step 2: Configure publisher sign-in
 
-`screenshare-ext/manifest.json` includes the original author's `oauth2.client_id` and a pinned `"key"`. If your Google account is not authorized on the author's OAuth consent screen (e.g., if the app is in **Testing** mode in Google Cloud), connecting Drive will fail with an OAuth access/verification error.
-
-To use your own Google Cloud OAuth Client ID:
-
-1. **Load the extension first** (see Step 3 below) and copy its **Extension ID** from `chrome://extensions` (for example, `abcdefghijklmnopqrstuvwxyzabcdef`).
-   - *Tip:* Because `screenshare-ext/manifest.json` contains a `"key"` field, Chrome assigns the same Extension ID on every machine. If you want a fresh Extension ID, remove `"key"` from `screenshare-ext/manifest.json` and reload the extension first.
-2. Open the [Google Cloud Console](https://console.cloud.google.com/) and create or select a project.
-3. Enable the **Google Drive API**:
-   - Go to **APIs & Services → Library**
-   - Search for **Google Drive API** and click **Enable**.
-4. Configure the **OAuth consent screen**:
-   - Go to **APIs & Services → OAuth consent screen** (or **Google Auth Platform**).
-   - Choose **External** (or Internal for Google Workspace).
-   - Fill in app name (`SnapDrop`), support email, and developer contact email.
-   - Add the two scopes used in `screenshare-ext/manifest.json`:
-     - `https://www.googleapis.com/auth/drive.file`
-     - `https://www.googleapis.com/auth/drive.metadata.readonly`
-   - Under **Audience / Test users**, add the Google email address(es) you will sign in with.
-5. Create the **OAuth 2.0 Client ID**:
-   - Go to **APIs & Services → Credentials → Create Credentials → OAuth client ID**.
-   - Set **Application type** to **Chrome Extension**.
-   - Paste your **Extension ID** into the **Item ID** field and click **Create**.
-6. Copy the generated **Client ID** and replace `oauth2.client_id` in `screenshare-ext/manifest.json`:
-   ```json
-   "oauth2": {
-     "client_id": "YOUR_CLIENT_ID.apps.googleusercontent.com",
-     "scopes": [
-       "https://www.googleapis.com/auth/drive.file",
-       "https://www.googleapis.com/auth/drive.metadata.readonly"
-     ]
-   }
-   ```
-7. Go back to `chrome://extensions` and click the **Reload** icon on the SnapDrop card.
-
----
+Follow [Studio deployment](docs/STUDIO-RELEASE.md) for OAuth, Google Picker, Vertex AI and the two signed store packages. Store users only sign in with Google.
 
 ### Step 3: Load the Unpacked Extension in Chrome
 
@@ -165,17 +131,7 @@ Follow the instructions for your operating system below. **Always select the `sc
 
 ### Bug reports
 
-Open **Report a bug** from the popup or website footer. The sparkle button sends the draft to Cloudflare Workers AI for copy editing. Review the edits and select **Send report** to submit it by email.
-
-### Browser compatibility without a paid backend
-
-Desktop Google Chrome is the current target. Brave, Opera, and Edge can load many Chromium extensions, but SnapDrop depends on Chrome account integration for `chrome.identity.getAuthToken()`. Loading successfully is only the first check. Verify screenshot capture, Google sign-in, Drive upload, sharing permissions, clipboard and shortcuts in each browser.
-
-1. Start with a local download mode. The capture and conversion flow can work without Drive sign-in. Use the same capture and UI code on Chromium browsers. Add a browser adapter for clipboard, permissions and capture availability where the APIs differ.
-2. Port Firefox separately with a Firefox manifest, background scripts in place of Chrome's extension service worker, and a normal extension document for clipboard work in place of `chrome.offscreen`. Test locally with Mozilla's `web-ext run` or Firefox's temporary add-on loader. Release Firefox builds need Mozilla signing, including builds distributed outside AMO. See the [MDN manifest reference](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/background) and [extension signing guide](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
-3. To share Drive sign-in across browsers, prototype `identity.launchWebAuthFlow()` with a Google-supported OAuth client and a verified HTTPS callback. Check Google’s redirect and verification rules for each store build before relying on this approach. If using a web application OAuth client, exchange codes on the server and keep its client secret there. Review Google’s verification requirements for Drive metadata access, or redesign folder selection around narrower access. Local download is the path that avoids hosting and OAuth verification entirely.
-
-Local development and manual browser testing can be done for free. Official store publishing, verified OAuth, and hosted services have separate terms and limits. Check the current requirements before promising free distribution or Drive support in every browser.
+The hosted form sends text privately through Formspree. AI is available in annotation tools after opt-in.
 
 ## Automated testing
 
@@ -255,28 +211,6 @@ npm run icons
 | **Capture fails on `chrome://` or blank pages** | Chrome's security model prevents `captureVisibleTab` on internal `chrome://` pages, `chrome-extension://` pages, and the Chrome Web Store. Test on any regular `https://` webpage. |
 
 
-### SnapDrop 1.3 browser packages
+### SnapDrop 1.4 release
 
-Run `python3 scripts/package-extension.py --out /tmp/snapdrop-builds`. Extract the Chromium package and load its folder with developer mode in Chrome, Brave, Edge, Opera or Ulaa. For Firefox 140 or newer, extract the Firefox package and select its manifest in about:debugging → This Firefox → Load Temporary Add-on. A permanent Firefox installation requires Mozilla signing.
-
-For Drive outside Google Chrome, register a Google OAuth **Web application** client with the exact URL returned by `chrome.identity.getRedirectURL()` in each installed extension's background console. Enable the Drive API and authorize your test accounts on the Google consent screen. Rebuild with `--web-client-id YOUR_PUBLIC_CLIENT_ID` and reload the extension. The client ID is public. The browser keeps the access token in session storage. Local image and video downloads require no account.
-
-After stopping a recording, expand Google Drive to choose a folder, set link access and upload the WebM. The private default requires a private destination folder.
-
-### Deploy the website to Vercel
-
-Use the existing Vercel project with the Next.js preset, Root Directory `web`, and domain `snapdrop.runs-on.dev`. Set `NEXT_PUBLIC_SITE_URL` to `https://snapdrop.runs-on.dev`. The extension opens `/report` on that domain by default. Set `--report-site` when packaging for a different site.
-
-Add these server-only variables in **Vercel → Project Settings → Environment Variables**. For local development, set them in `web/.env.local`. Configure separate credentials for preview deployments that should send mail or consume AI quota.
-
-| Variable | Where to get it |
-| --- | --- |
-| `FORMSPREE_FORM_ID` | Create a Formspree form, set and verify the notification inbox, and copy the ID at the end of `https://formspree.io/f/<id>`. The inbox is configured in Formspree. |
-| `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` | Create an Upstash Redis database and copy its REST URL and standard REST token. The rate limiter needs write access. |
-| `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` | Copy the Cloudflare account ID and create a scoped Workers AI API token for that account. The Vercel server calls `@cf/openai/gpt-oss-20b` over HTTPS. [Workers AI REST API setup](https://developers.cloudflare.com/workers-ai/get-started/rest-api/) |
-
-Set Formspree and Redis first to enable report delivery. Keep the Workers AI account on the free plan if you want Cloudflare to enforce its free quota. SnapDrop also limits polishing to 60 attempts per UTC day across instances. Sending and polishing have separate per-visitor limits, and sending works independently of the AI configuration and quota.
-
-Redeploy after setting the environment variables. On `/report`, submit a sample report and check the notification inbox. Then polish a sample draft and verify that the form preserves the original for undo. Check the provider dashboards if delivery or polishing fails. The hosted form only sends the report text and subject to Formspree and uses short-lived rate-limit counters keyed by a hashed IP in Redis.
-
-Before public store submission, run `python3 scripts/package-extension.py --out /tmp/snapdrop-release`. Upload the Chromium ZIP to Chrome Web Store, Microsoft Edge Add-ons and Opera Add-ons. Upload the Firefox ZIP to Mozilla Add-ons. Validate the published Chrome listing in Brave and Ulaa, and verify Drive sign-in with the production store IDs and a Google account outside the OAuth test list.
+See [Studio deployment and store distribution](docs/STUDIO-RELEASE.md).

@@ -7,7 +7,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--out', type=Path, required=True)
-parser.add_argument('--web-client-id', default='')
+
 parser.add_argument('--report-site', default='https://snapdrop.runs-on.dev')
 args = parser.parse_args()
 site = urlparse(args.report_site)
@@ -21,14 +21,14 @@ for folder in ('popup', 'studio'):
 assets.extend((root / 'icons').glob('icon*.png'))
 for browser in ('chromium', 'firefox'):
     manifest = json.loads((root / 'manifest.json').read_text())
+    manifest['host_permissions'] = [args.report_site.rstrip('/') + '/*' if host == 'https://snapdrop.runs-on.dev/*' else host for host in manifest['host_permissions']]
     if browser == 'firefox':
         manifest['background'] = {'scripts': ['background.js'], 'type': 'module'}
         manifest['browser_specific_settings'] = {'gecko': {
             'id': 'snapdrop@anupam2005-tech.github.io', 'strict_min_version': '140.0',
-            'data_collection_permissions': {'required': ['none']},
+            'data_collection_permissions': {'required': ['authenticationInfo'], 'optional': ['websiteContent', 'personalCommunications']},
         }}
-        for key in ('key', 'oauth2'):
-            manifest.pop(key)
+        manifest.pop('key', None)
         for perm in ('desktopCapture', 'offscreen'):
             manifest['permissions'].remove(perm)
     name = f"SnapDrop-{manifest['version']}-{browser}.zip"
@@ -36,10 +36,10 @@ for browser in ('chromium', 'firefox'):
         for path in assets:
             if path.name == 'manifest.json':
                 data = json.dumps(manifest, indent=2).encode()
+            elif path.name == 'background.js':
+                data = path.read_text().replace("const studioSite = 'https://snapdrop.runs-on.dev';", 'const studioSite = ' + json.dumps(args.report_site.rstrip('/')) + ';').encode()
             elif path.name == 'popup.js':
                 data = path.read_text().replace("'https://snapdrop.runs-on.dev/report'", json.dumps(args.report_site.rstrip('/') + '/report')).encode()
-            elif path.name == 'background.js':
-                data = path.read_text().replace("const WEB_OAUTH_CLIENT_ID = '';", 'const WEB_OAUTH_CLIENT_ID = ' + json.dumps(args.web_client_id) + ';').encode()
             else:
                 data = path.read_bytes()
             if browser == 'firefox' and path.suffix == '.js':

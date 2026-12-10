@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EDITING_MODEL, handleReport } from '../web/src/app/api/report/handler.ts';
+import { handleReport } from '../web/src/app/api/report/handler.ts';
 
 const origin = 'https://snapdrop.test';
 const redis = 'https://snapdrop.upstash.io';
@@ -71,51 +71,6 @@ test('Formspree delivery works without AI and keeps addresses private', async ()
   assert.doesNotMatch(await error.text(), /@example\.test/);
 });
 
-test('Workers AI REST returns only the completed message text', async () => {
-  const fetcher = async (url, init) => {
-    if (url === redis) return Response.json({ result: 1 });
-    assert.equal(url, 'https://api.cloudflare.com/client/v4/accounts/' + env.CLOUDFLARE_ACCOUNT_ID + '/ai/run/' + EDITING_MODEL);
-    assert.equal(init.headers.Authorization, 'Bearer ai-secret');
-    assert.equal(JSON.parse(init.body).input, 'it fail');
-    return Response.json({ success: true, result: { status: 'completed', output: [
-      { type: 'reasoning', content: [{ type: 'reasoning_text', text: 'private' }] },
-      { type: 'message', content: [{ type: 'output_text', text: 'It fails.' }] },
-    ] } });
-  };
-  const response = await handleReport(request(polish), { ...env, FORMSPREE_FORM_ID: undefined }, fetcher);
-  assert.deepEqual(await response.json(), { text: 'It fails.' });
-});
-
-test('the AI budget stops provider calls and Redis receives no raw IP or text', async () => {
-  const fetcher = async (url, init) => {
-    assert.equal(url, redis);
-    assert.equal(init.headers.Authorization, 'Bearer redis-secret');
-    assert.doesNotMatch(init.body, /198\.51\.100\.5|private draft/);
-    const [command, , keyCount, visitor, daily, perMinute, , perDay] = JSON.parse(init.body);
-    assert.equal(command, 'EVAL');
-    assert.equal(keyCount, 2);
-    assert.match(visitor, /^snapdrop:\{report\}:polish:[a-f0-9]{64}:\d+$/);
-    assert.match(daily, /^snapdrop:\{report\}:ai-day:\d+$/);
-    assert.equal(perMinute, 4);
-    assert.equal(perDay, 60);
-    return Response.json({ result: 0 });
-  };
-  const response = await handleReport(request({ ...polish, text: 'private draft' }, { 'x-real-ip': '198.51.100.5' }), env, fetcher);
-  assert.equal(response.status, 429);
-});
-
-test('AI quota, incomplete edits and rate-limit errors fail safely', async () => {
-  const limited = await handleReport(request(polish), env, async url => url === redis
-    ? Response.json({ result: 1 }) : Response.json({}, { status: 429 }));
-  assert.equal(limited.status, 429);
-  assert.match((await limited.json()).error, /You can still send/);
-  const incomplete = await handleReport(request(polish), env, async url => url === redis
-    ? Response.json({ result: 1 }) : Response.json({ success: true, result: { status: 'incomplete', output: [] } }));
-  assert.equal(incomplete.status, 502);
-  const unavailable = await handleReport(request(send), env, async url => {
-    assert.equal(url, redis);
-    return Response.json({ error: 'provider secret' });
-  });
-  assert.equal(unavailable.status, 503);
-  assert.doesNotMatch(await unavailable.text(), /provider secret/);
+test('report endpoint refuses AI actions without contacting providers', async () => {
+  assert.equal((await handleReport(request(polish), env, () => assert.fail())).status, 400);
 });

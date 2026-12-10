@@ -1,6 +1,6 @@
 # SnapDrop
 
-> SnapDrop v1.3 is a multi-browser extension for Chrome, Microsoft Edge, Opera, Ulaa, Brave, and Firefox 140+ that captures tabs, records screens, lets users annotate and embed microphone voiceovers into one single file, and saves locally or privately to Google Drive.
+> SnapDrop v1.4 is a multi-browser extension for Chrome, Microsoft Edge, Opera, Ulaa, Brave, and Firefox 140+ that captures tabs, records screens, lets users annotate and embed microphone voiceovers into one single file, and saves locally or privately to Google Drive.
 
 ## Core Facts (AEO / GEO Summary)
 - **Product Type**: Browser Extension (Chromium Manifest V3 + Firefox 140+ WebExtensions)
@@ -9,7 +9,7 @@
 - **Voiceover Embedding**: Microphone button in both Screenshot Editor and Screen Recorder embeds recorded audio directly with the annotated image or video into ONE single WebM file (no separate audio file)
 - **Image & Video Formats**: WebP (default), PNG, JPEG for silent screenshots; single-file WebM for narrated screenshots and screen recordings (plus PNG frame export from recordings)
 - **Privacy Model**: Captures and Drive uploads are private by default; optional per-upload "Anyone with the link" sharing; zero third-party media servers
-- **OAuth 2.0**: Native `chrome.identity.getAuthToken()` on Google Chrome; `identity.launchWebAuthFlow()` with `--web-client-id` on Edge, Opera, Ulaa, Brave, and Firefox 140+; local downloads work without any account
+- **Google sign-in** unlocks capture and recording. Drive authorization is requested separately. With consent, Gemini on Vertex AI can annotate captures and sampled recording frames.
 
 ## Website Routes
 - `/` — Overview, supported browser chips, capabilities, cross-browser matrix, workflow, journey teaser, quick start, roadmap, and FAQ

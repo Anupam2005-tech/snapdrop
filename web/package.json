@@ -12,6 +12,7 @@
   "dependencies": {
     "@fontsource/archivo-black": "5.3.1",
     "@fontsource/dm-sans": "5.3.1",
+    "google-auth-library": "^11.4.0",
     "next": "16.4.5",
     "react": "19.2.4",
     "react-dom": "19.2.4"

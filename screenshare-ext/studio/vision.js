@@ -1,0 +1,335 @@
+export function ask(message, initial) {
+  return new Promise((resolve) => {
+    const dialog = document.createElement("dialog");
+    const label = document.createElement("label");
+    label.textContent = message;
+    const field = document.createElement("textarea");
+    if (initial !== undefined) {
+      field.value = initial;
+      field.maxLength = 400;
+      label.append(field);
+    }
+    const yes = document.createElement("button"),
+      no = document.createElement("button");
+    yes.textContent = "Confirm";
+    no.textContent = "Cancel";
+    const finish = (value) => {
+      dialog.remove();
+      resolve(value);
+    };
+    yes.onclick = () => finish(initial === undefined ? true : field.value);
+    no.onclick = () => finish(null);
+    dialog.oncancel = (e) => {
+      e.preventDefault();
+      finish(null);
+    };
+    dialog.append(label, no, yes);
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+}
+const rpc = (operation, data) =>
+  chrome.runtime.sendMessage({
+    type: "STUDIO_REQUEST",
+    operation,
+    data,
+    account,
+  });
+let account;
+function signInButton(restore) {
+  const btn = document.createElement("button");
+  btn.textContent = "Sign in with Google";
+  btn.onclick = async () => {
+    btn.disabled = true;
+    try {
+      const r = await chrome.runtime.sendMessage({ type: "STUDIO_SIGN_IN" });
+      if (r.success) await restore();
+    } finally {
+      btn.disabled = false;
+    }
+  };
+  return btn;
+}
+export async function mountVision(onChange, onLost) {
+  const session = await chrome.runtime
+    .sendMessage({ type: "CHECK_AUTH" })
+    .catch(() => null);
+  if (!session?.authenticated || !session.account) {
+    document.body.hidden = false;
+    document.body.replaceChildren(signInButton(() => location.reload()));
+    throw Error("Sign-in required");
+  }
+  account = session.account;
+  const key = "ai:" + account,
+    toggle = document.querySelector("#ai-enabled"),
+    status = document.querySelector("#ai-status");
+  toggle.checked = Boolean((await chrome.storage.local.get(key))[key]);
+  let checkedAt = performance.now();
+  let generation = 0,
+    busy = false,
+    last = "",
+    signature = null,
+    locked = false;
+  function lock() {
+    if (locked) return;
+    locked = true;
+    generation++;
+    toggle.checked = false;
+    onLost?.();
+    const main = document.querySelector("main");
+    main.hidden = true;
+    main.inert = true;
+    const button = signInButton(async () => {
+      const session = await chrome.runtime.sendMessage({ type: "CHECK_AUTH" });
+      if (session.account !== account) {
+        button.title = "Use the original account to recover this draft.";
+        return;
+      }
+      locked = false;
+      button.remove();
+      main.hidden = false;
+      main.inert = false;
+      toggle.checked = Boolean((await chrome.storage.local.get(key))[key]);
+    });
+    document.body.prepend(button);
+  }
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (
+      area === "session" &&
+      changes.studioSession &&
+      changes.studioSession.newValue?.account !== account
+    )
+      lock();
+    if (
+      area === "local" &&
+      changes[key] &&
+      toggle.checked !== !!changes[key].newValue
+    ) {
+      generation++;
+      toggle.checked = !!changes[key].newValue;
+      last = "";
+    }
+  });
+  setInterval(async () => {
+    const current = await chrome.runtime
+      .sendMessage({ type: "CHECK_AUTH" })
+      .catch(() => null);
+    if (current?.account !== account) lock();
+    else checkedAt = performance.now();
+  }, 30000);
+  toggle.onchange = async () => {
+    let enabled = toggle.checked;
+    if (
+      enabled &&
+      typeof browser !== "undefined" &&
+      browser.runtime.getBrowserInfo
+    ) {
+      enabled = await browser.permissions
+        .request({ data_collection: ["websiteContent"] })
+        .catch(() => false);
+      toggle.checked = enabled;
+    }
+    if (
+      enabled &&
+      !(await ask(
+        "Send screenshots and selected recording frames to Google Cloud for automatic annotations? This choice is remembered for your account.",
+      ))
+    ) {
+      toggle.checked = false;
+      return;
+    }
+    generation++;
+    await chrome.storage.local.set({ [key]: enabled });
+    status.textContent = enabled ? "AI enabled" : "AI paused";
+    onChange?.();
+  };
+  const pick = document.createElement("button");
+  pick.type = "button";
+  pick.textContent = "Choose existing folder";
+  document.querySelector("#folder").after(pick);
+  pick.onclick = async () => {
+    const result = await chrome.runtime.sendMessage({ type: "PICK_FOLDER" });
+    if (result.folder)
+      document.querySelector("#folder").value = "drive-folder:" + result.folder;
+    else status.textContent = result.error;
+  };
+  document.body.hidden = false;
+  return {
+    account,
+    active: () => !locked,
+    async verify() {
+      if (locked) return false;
+      if (performance.now() - checkedAt < 4000) return true;
+      const current = await chrome.runtime
+        .sendMessage({ type: "CHECK_AUTH" })
+        .catch(() => null);
+      if (current?.account !== account) {
+        lock();
+        return false;
+      }
+      checkedAt = performance.now();
+      return true;
+    },
+    enabled: () => toggle.checked && !locked,
+    reset() {
+      generation++;
+      last = "";
+      signature = null;
+    },
+    async analyze(source, valid, accept) {
+      if (!toggle.checked || locked || busy) return false;
+      const w = source.videoWidth || source.width,
+        h = source.videoHeight || source.height;
+      if (!w || !h) return false;
+      const scale = Math.min(1, 1280 / Math.max(w, h));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(w * scale));
+      canvas.height = Math.max(1, Math.round(h * scale));
+      canvas
+        .getContext("2d")
+        .drawImage(source, 0, 0, canvas.width, canvas.height);
+      const small = document.createElement("canvas");
+      small.width = 48;
+      small.height = 32;
+      const sc = small.getContext("2d");
+      sc.drawImage(canvas, 0, 0, 48, 32);
+      const pixels = sc.getImageData(0, 0, 48, 32).data;
+      if (source.videoWidth && signature) {
+        let changed = 0;
+        for (let i = 0; i < pixels.length; i += 4)
+          if (
+            Math.abs(pixels[i] - signature[i]) +
+              Math.abs(pixels[i + 1] - signature[i + 1]) +
+              Math.abs(pixels[i + 2] - signature[i + 2]) >
+            32
+          )
+            changed++;
+        if (changed < 3) return false;
+      }
+      signature = pixels;
+      const image = canvas.toDataURL("image/jpeg", 0.68).split(",")[1];
+      if (image === last || image.length > 730000) return false;
+      last = image;
+      busy = true;
+      const revision = generation;
+      status.textContent = "Analyzing…";
+      try {
+        const result = await rpc("analyze", { image });
+        if (revision !== generation || !valid()) return true;
+        if (result.error) throw Error(result.error);
+        status.textContent = result.label
+          ? "Suggested by AI · " + result.label
+          : "No clear issue detected";
+        if (result.label)
+          accept({
+            tool: "text",
+            text: result.label,
+            color: "#7121ab",
+            size: Math.max(16, Math.round(w / 55)),
+            points: [{ x: 12, y: 12 }],
+            ai: true,
+            evidence: result.evidence,
+            box: result.box?.map((v, i) => (v * (i % 2 ? w : h)) / 1000),
+          });
+      } catch (e) {
+        if (revision === generation) status.textContent = e.message;
+      } finally {
+        busy = false;
+      }
+      return true;
+    },
+  };
+}
+export function suggestionControls(actions, refresh) {
+  const edit = document.querySelector("#ai-edit"),
+    share = document.querySelector("#ai-share");
+  const menu = document.createElement("select");
+  menu.setAttribute("aria-label", "AI suggestions");
+  edit.before(menu);
+  const remove = document.createElement("button");
+  remove.textContent = "Remove suggestion";
+  edit.after(remove);
+  const selected = () => actions[Number(menu.value)];
+  function sync() {
+    const old = menu.value;
+    menu.replaceChildren();
+    actions.forEach((a, i) => {
+      if (a.ai)
+        menu.add(
+          new Option(
+            (a.start === undefined ? "" : Math.floor(a.start) + "s · ") +
+              a.text,
+            i,
+          ),
+        );
+    });
+    if ([...menu.options].some((o) => o.value === old)) menu.value = old;
+    else menu.selectedIndex = menu.options.length - 1;
+    for (const el of [menu, edit, share, remove])
+      el.hidden = !menu.options.length;
+  }
+  const key = "correction-receipts:" + account;
+  const ids = new Set();
+  function receipt(id) {
+    if (ids.has(id)) return;
+    ids.add(id);
+    const btn = document.createElement("button");
+    btn.textContent = "Withdraw correction " + id.slice(0, 5);
+    btn.onclick = async () => {
+      if ((await rpc("withdraw", { id })).ok) {
+        ids.delete(id);
+        await chrome.storage.local.set({ [key]: [...ids] });
+        btn.remove();
+      }
+    };
+    share.after(btn);
+  }
+  chrome.storage.local
+    .get(key)
+    .then((data) => (data[key] || []).forEach(receipt));
+  edit.onclick = async () => {
+    const item = selected();
+    if (!item) return;
+    const revised = await ask("Edit AI annotation", item.text);
+    const index = actions.indexOf(item);
+    if (revised?.trim() && index >= 0) {
+      actions[index] = { ...item, text: revised.trim().slice(0, 100) };
+      refresh();
+      sync();
+    }
+  };
+  remove.onclick = () => {
+    if (selected()?.ai) {
+      actions.splice(Number(menu.value), 1);
+      refresh();
+      sync();
+    }
+  };
+  share.onclick = async () => {
+    const item = selected();
+    if (!item) return;
+    if (
+      typeof browser !== "undefined" &&
+      browser.runtime.getBrowserInfo &&
+      !(await browser.permissions
+        .request({ data_collection: ["personalCommunications"] })
+        .catch(() => false))
+    )
+      return;
+    const text = await ask(
+      "Share this text for review and improvement for everyone. Remove personal information. Only this text is shared.",
+      item.text,
+    );
+    if (!text?.trim()) return;
+    const result = await rpc("feedback", { text: text.trim().slice(0, 400) });
+    if (!result.id) {
+      document.querySelector("#ai-status").textContent =
+        "Feedback could not be submitted";
+      return;
+    }
+    receipt(result.id);
+    await chrome.storage.local.set({ [key]: [...ids] });
+  };
+  sync();
+  return sync;
+}

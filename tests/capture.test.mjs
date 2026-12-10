@@ -46,7 +46,7 @@ function captureFixture(options = {}) {
       drafts.delete(key);
       return blob;
     },
-    Blob, URLSearchParams, crypto, btoa,
+    Blob, AbortSignal, URLSearchParams, crypto, btoa,
     createImageBitmap: async () => ({ width: 1600, height: 900, close() {} }),
     OffscreenCanvas: class {
       constructor(width, height) { calls.thumbnails.push({ width, height }); }
@@ -54,6 +54,7 @@ function captureFixture(options = {}) {
       convertToBlob({ type }) { return new Blob(['image'], { type }); }
     },
     fetch: async (url, request = {}) => {
+      if (url.endsWith('/api/studio/session')) return Response.json({account:'fixture'});
       if (url === screenshot) return fetch(screenshot);
       const { pathname, searchParams } = new URL(url);
       if (pathname === '/drive/v3/files') {
@@ -122,6 +123,7 @@ function captureFixture(options = {}) {
         },
       },
       storage: {
+        session:{get:async()=>options.guest?{}:{studioSession:{account:'fixture',token:'fixture'},driveSession:{account:'fixture',token,expires:Date.now()+3600000}},remove:async()=>{calls.removedTokens.push(token);token='refreshed';}},
         local: {
           get: async () => ({ captures: [...history] }),
           set: async ({ captures }) => { history = captures; },
@@ -249,4 +251,10 @@ test('recordings respect destination privacy and only share after explicit conse
   assert.equal(sharedFolder.calls.uploads.length, 0);
   assert.equal((await sharedFolder.record(true)).success, true);
   assert.equal(sharedFolder.calls.writes.length, 1);
+});
+
+test('guest commands and popup messages never open capture tools',async()=>{
+  const f=captureFixture({guest:true});await f.shortcut();
+  assert.equal((await f.openPanel('OPEN_RECORDER')).success,false);
+  assert.equal(f.calls.captures,0);assert.equal(f.calls.panel,undefined);
 });

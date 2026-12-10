@@ -11,7 +11,7 @@ export const SITE_META = {
   shortDescription:
     'Crop, annotate, narrate with your mic, and record screens across Chrome, Edge, Opera, Ulaa, Brave, and Firefox 140+.',
   githubRepo: 'https://github.com/Anupam2005-tech/snapdrop',
-  version: '1.3.0',
+  version: '1.4.0',
   defaultFolder: 'snapdrop/photos',
   shortcuts: {
     mac: 'Cmd + Shift + S',
@@ -63,7 +63,7 @@ export const SUPPORTED_BROWSERS = [
   {
     name: 'Google Chrome',
     engine: 'Chromium · MV3',
-    packageFile: 'SnapDrop-1.3.0-chromium.zip',
+    packageFile: 'SnapDrop-1.4.0-chromium.zip',
     extensionsUrl: 'chrome://extensions',
     driveAuth: 'Native Chrome Google sign-in (getAuthToken)',
     tone: 'white' as const,
@@ -71,41 +71,41 @@ export const SUPPORTED_BROWSERS = [
   {
     name: 'Microsoft Edge',
     engine: 'Chromium · MV3',
-    packageFile: 'SnapDrop-1.3.0-chromium.zip',
+    packageFile: 'SnapDrop-1.4.0-chromium.zip',
     extensionsUrl: 'edge://extensions',
-    driveAuth: 'Web OAuth (--web-client-id) or local downloads',
+    driveAuth: 'Google sign-in; optional Drive access',
     tone: 'lilac' as const,
   },
   {
     name: 'Brave',
     engine: 'Chromium · MV3',
-    packageFile: 'SnapDrop-1.3.0-chromium.zip',
+    packageFile: 'SnapDrop-1.4.0-chromium.zip',
     extensionsUrl: 'brave://extensions',
-    driveAuth: 'Web OAuth (--web-client-id) or local downloads',
+    driveAuth: 'Google sign-in; optional Drive access',
     tone: 'lime' as const,
   },
   {
     name: 'Opera',
     engine: 'Chromium · MV3',
-    packageFile: 'SnapDrop-1.3.0-chromium.zip',
+    packageFile: 'SnapDrop-1.4.0-chromium.zip',
     extensionsUrl: 'opera://extensions',
-    driveAuth: 'Web OAuth (--web-client-id) or local downloads',
+    driveAuth: 'Google sign-in; optional Drive access',
     tone: 'white' as const,
   },
   {
     name: 'Ulaa',
     engine: 'Chromium · MV3',
-    packageFile: 'SnapDrop-1.3.0-chromium.zip',
+    packageFile: 'SnapDrop-1.4.0-chromium.zip',
     extensionsUrl: 'ulaa://extensions',
-    driveAuth: 'Web OAuth (--web-client-id) or local downloads',
+    driveAuth: 'Google sign-in; optional Drive access',
     tone: 'lilac' as const,
   },
   {
     name: 'Firefox 140+',
     engine: 'Gecko · WebExtensions',
-    packageFile: 'SnapDrop-1.3.0-firefox.zip',
+    packageFile: 'SnapDrop-1.4.0-firefox.zip',
     extensionsUrl: 'about:debugging',
-    driveAuth: 'Web OAuth (--web-client-id) or local downloads',
+    driveAuth: 'Google sign-in; optional Drive access',
     tone: 'lime' as const,
   },
 ];
@@ -180,7 +180,7 @@ export const FEATURES = [
     badge: '06 / REPORTS',
     title: 'Editable & AI bug reports.',
     description:
-      'Send an issue privately to SnapDrop and optionally polish the wording with Cloudflare Workers AI.',
+      'Send an issue privately to SnapDrop.',
     tone: 'lime' as const,
   },
 ];
@@ -278,7 +278,7 @@ export const FAQ_ITEMS = [
   {
     question: 'How does Google Drive sign-in work on Edge, Opera, Ulaa, Brave, and Firefox?',
     answer:
-      'Google Chrome uses built-in chrome.identity.getAuthToken(). On Edge, Opera, Ulaa, Brave, and Firefox 140+, SnapDrop uses launchWebAuthFlow() when packaged with --web-client-id YOUR_PUBLIC_CLIENT_ID. Local image/video/voiceover downloads work on every browser without any Google account.',
+      'Sign in with Google in the extension. Drive asks for separate permission when saving files.',
   },
   {
     question: 'Does SnapDrop store my media or OAuth tokens on external servers?',
@@ -288,7 +288,7 @@ export const FAQ_ITEMS = [
   {
     question: 'Which Google Drive OAuth scopes does SnapDrop use?',
     answer:
-      'SnapDrop uses drive.file (create and manage files SnapDrop creates) and drive.metadata.readonly (folder autocomplete). It cannot read unrelated Drive files.',
+      'SnapDrop requests drive.file access for files it creates or that you explicitly select.',
   },
   {
     question: 'Why does capture fail on browser internal pages like chrome:// or about:?',

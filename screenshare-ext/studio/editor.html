@@ -7,8 +7,9 @@
   <link rel="stylesheet" href="studio.css">
   <link rel="stylesheet" href="../studio/controls.css">
 </head>
-<body>
+<body hidden>
   <main class="editor-shell">
+    <div><label><input id="ai-enabled" type="checkbox"> AI annotations</label> <span id="ai-status" role="status"></span> <button id="ai-edit">Edit suggestion</button> <button id="ai-share">Share correction</button></div>
     <header class="editor-topbar">
       <fieldset id="tools" class="toolbar" aria-label="Annotation tools" disabled>
         <div class="tool-group" role="group" aria-label="Drawing tools">

@@ -11,7 +11,8 @@ export function getActionBounds(points) {
   };
 }
 
-export function drawAnnotation(context, action) {
+export function drawAnnotation(context, action, time) {
+  if(action.start!==undefined && (time<action.start||time>=action.end))return;
   const { points, color, size, tool } = action;
   const a = points[0];
   const b = points.at(-1);
@@ -20,6 +21,7 @@ export function drawAnnotation(context, action) {
   context.lineCap = context.lineJoin = 'round';
   context.strokeStyle = context.fillStyle = color;
 
+  if(action.ai && action.box){const [top,left,bottom,right]=action.box;context.lineWidth=3;context.strokeRect(left,top,right-left,bottom-top);}
   if (tool === 'cover' || tool === 'crop') {
     const { x, y, w, h } = getActionBounds(points);
     if (tool === 'cover') {
@@ -34,7 +36,8 @@ export function drawAnnotation(context, action) {
   } else if (tool === 'text') {
     context.font = `700 ${size}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
     context.textBaseline = 'top';
-    context.fillText(action.text, a.x, a.y);
+    if(action.ai){context.fillStyle='#fff';context.fillRect(a.x-4,a.y-3,Math.min(context.canvas.width-a.x,context.measureText(action.text).width+8),size+8);context.fillStyle=color;}
+    context.fillText(action.text, a.x, a.y,context.canvas.width-a.x);
   } else {
     context.beginPath();
     context.moveTo(a.x, a.y);
@@ -400,7 +403,7 @@ export async function renderAnnotatedVideo(videoBlob, actions, extraVoiceBlob = 
       for (const item of activeAnnotations) {
         outCtx.save();
         outCtx.translate(-item.offsetX, -item.offsetY);
-        drawAnnotation(outCtx, item.action);
+        drawAnnotation(outCtx, item.action,video.currentTime);
         outCtx.restore();
       }
       rafId = requestAnimationFrame(paintFrame);
@@ -427,7 +430,7 @@ export async function renderAnnotatedVideo(videoBlob, actions, extraVoiceBlob = 
     for (const item of activeAnnotations) {
       outCtx.save();
       outCtx.translate(-item.offsetX, -item.offsetY);
-      drawAnnotation(outCtx, item.action);
+      drawAnnotation(outCtx, item.action,video.currentTime);
       outCtx.restore();
     }
 

@@ -88,6 +88,7 @@ const voice = createVoiceController({
     const btn = $('mic-btn');
     const label = $('mic-label');
     btn.dataset.recording = String(state === 'recording');
+    label.hidden = state !== 'recording';
     $('mic-wave').hidden = state !== 'recording';
     btn.setAttribute('aria-pressed', String(state === 'recording' || state === 'ready'));
     btn.disabled = state === 'requesting';
@@ -113,6 +114,8 @@ const voice = createVoiceController({
       $('voice-bar').hidden = true;
       voiceDirty = false;
     }
+    btn.setAttribute('aria-label', label.textContent);
+    btn.title = label.textContent;
   },
 });
 
@@ -230,6 +233,10 @@ function stepHistory(from, to) {
 function changeCrop(value) {
   cropSelection = value;
   $('crop-actions').hidden = !value;
+  if (value) {
+    const { w, h } = getActionBounds(value.points);
+    $('crop-size').value = `${w} × ${h}`;
+  }
 }
 
 function suggestionOffset(action) {
@@ -309,7 +316,7 @@ document.addEventListener('keydown', event => {
     $(event.shiftKey ? 'redo' : 'undo').click();
   } else if (!event.ctrlKey && !event.metaKey && !event.altKey && keyboardTools[key]) {
     document.querySelector(`[data-tool="${keyboardTools[key]}"]`).click();
-  } else if (event.key === 'Enter' && cropSelection && event.target === document.body) {
+  } else if (event.key === 'Enter' && cropSelection && [document.body, canvas].includes(event.target)) {
     event.preventDefault();
     $('crop-apply').click();
   }
@@ -422,7 +429,7 @@ function preview() {
     ctx.restore();
   }
   const box = aiResize?.box || visibleSuggestionBox();
-  if (box && !cropSelection && !gesture && !$('canvas-ai').hidden) {
+  if (box && tool !== 'crop' && !gesture && !$('canvas-ai').hidden) {
     const [top, left, bottom, right] = box;
     paintHandles({ x: left, y: top, w: right - left, h: bottom - top });
   }
@@ -483,9 +490,11 @@ function refresh() {
     cropToUndo = null;
     $('status-undo').hidden = true;
   }
-  syncSuggestions();
   canvas.width = base.width;
   canvas.height = base.height;
+  canvas.style.setProperty('--capture-width', `${base.width}px`);
+  canvas.style.setProperty('--capture-ratio', base.width / base.height);
+  syncSuggestions();
   preview();
   $('undo').disabled = !past.length;
   $('redo').disabled = !future.length;
@@ -520,7 +529,8 @@ function position(event) {
 for (const button of document.querySelectorAll('[data-tool]')) {
   button.onclick = () => {
     tool = button.dataset.tool;
-    if (tool !== 'crop') { changeCrop(null); preview(); }
+    if (tool !== 'crop') changeCrop(null);
+    preview();
     document.querySelector('[aria-pressed=true][data-tool]')?.setAttribute('aria-pressed', 'false');
     button.setAttribute('aria-pressed', 'true');
     $('hint').textContent = hints[tool];
@@ -536,7 +546,7 @@ canvas.onpointerdown = event => {
   const point = position(event);
   pointer = event.pointerId;
   const box = visibleSuggestionBox();
-  if (box && !$('canvas-ai').hidden && !cropSelection) {
+  if (box && tool !== 'crop' && !$('canvas-ai').hidden) {
     const [top, left, bottom, right] = box;
     const rect = { x: left, y: top, w: right-left, h: bottom-top };
     const handle = nearestHandle(point, rect);
@@ -674,8 +684,13 @@ function commitTextEdit() {
 }
 
 canvas.onpointerleave = () => { cursor = null; if (!gesture && original) preview(); };
-canvas.onlostpointercapture = () => { gesture = resizing = aiResize = textDrag = null; preview(); };
-$('crop-apply').onclick = () => {
+canvas.onlostpointercapture = event => {
+  if (event.pointerId !== pointer) return;
+  pointer = undefined;
+  gesture = resizing = aiResize = textDrag = null;
+  preview();
+};
+function applyCrop() {
   if (!cropSelection) return;
   remember();
   actions.push(cropSelection);
@@ -684,15 +699,23 @@ $('crop-apply').onclick = () => {
   changeCrop(null);
   refresh();
   showStatus('Crop applied.');
+}
+$('crop-apply').onclick = () => {
+  applyCrop();
+  canvas.focus({ preventScroll: true });
 };
 $('status-undo').onclick = () => {
   if (cropToUndo && actions.at(-1) === cropToUndo) {
     stepHistory(past, future);
     showStatus('Crop undone.');
-    $('crop-cancel').closest('main')?.querySelector('[data-tool="crop"]')?.focus();
+    canvas.focus({ preventScroll: true });
   }
 };
-$('crop-cancel').onclick = () => { changeCrop(null); preview(); };
+$('crop-cancel').onclick = () => {
+  changeCrop(null);
+  preview();
+  canvas.focus({ preventScroll: true });
+};
 $('undo').onclick = () => stepHistory(past, future);
 $('redo').onclick = () => stepHistory(future, past);
 
@@ -761,6 +784,7 @@ async function prepareExportBlob() {
 
 $('download').onclick = async () => {
   try {
+    applyCrop();
     const exportedActions = [...actions];
     const { blob, ext } = await prepareExportBlob();
     const link = document.createElement('a');
@@ -793,6 +817,7 @@ $('folder').oninput = () => {
 };
 
 $('upload').onclick = async () => {
+  applyCrop();
   $('export').disabled = true;
   $('tools').disabled = true;
   canvas.inert = true;

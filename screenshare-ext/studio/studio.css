@@ -2,6 +2,8 @@
   box-sizing: border-box;
 }
 
+:root { color-scheme: only light; }
+
 [hidden] {
   display: none !important;
 }
@@ -143,7 +145,7 @@ input[type="color"] {
   height: 24px;
   padding: 0;
   border: 1px solid #d4d4d8;
-  border-radius: 6px;
+  border-radius: 50%;
   background: transparent;
   cursor: pointer;
 }
@@ -154,8 +156,9 @@ input[type="color"]::-webkit-color-swatch-wrapper {
 
 input[type="color"]::-webkit-color-swatch {
   border: none;
-  border-radius: 4px;
+  border-radius: 50%;
 }
+input[type="color"]::-moz-color-swatch { border: none; border-radius: 50%; }
 
 .size-stepper {
   display: inline-flex;

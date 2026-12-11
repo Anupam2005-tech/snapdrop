@@ -95,6 +95,8 @@ async function mockExtension(context, authenticated = true) {
           state.requests.push(message);
           switch (message.type) {
             case 'CHECK_AUTH': return { authenticated, account: authenticated?'fixture':undefined };
+            case 'STUDIO_SIGN_IN':
+              return new Promise(resolve => { state.finishSignIn = resolve; });
             case 'STUDIO_REQUEST': {
               if (message.operation === 'analyze' && message.data.provider !== 'cloudflare-workers-ai')
                 throw new Error('Cloudflare consent is required');
@@ -184,8 +186,10 @@ test('capture opens a local editor with crop, annotation, undo and explicit expo
   const originalUrl = page.url();
   await page.getByRole('button', { name: 'Settings' }).click();
   const permission = page.getByRole('checkbox', { name: 'AI Agent' });
-  page.once('dialog', dialog => dialog.accept());
   await permission.check();
+  await page.getByRole('button', { name: 'Enable AI Agent' }).click();
+  await page.waitForFunction(() => document.getElementById('ai-permission').checked &&
+    !document.getElementById('ai-permission').disabled);
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'Capture Screenshot' }).click();
   const editor = page.frameLocator('iframe[title="Edit screenshot"]');
@@ -235,7 +239,7 @@ test('capture opens a local editor with crop, annotation, undo and explicit expo
   assert.equal(await image.evaluate(el => el.width), 240);
   await editor.getByRole('button', { name: 'Redo', exact: true }).click();
   const downloaded = page.waitForEvent('download');
-  await editor.getByText('Download image', { exact: true }).click();
+  await editor.getByRole('button', { name: 'Download image', exact: true }).click();
   assert.match((await downloaded).suggestedFilename(), /\.jpeg$/);
   assert.equal(await frameState(() => fixture.requests.some(m => m.type === 'SAVE_EDITED_IMAGE')), false);
   await frameState(() => { fixture.rejectSave = true; });
@@ -279,6 +283,38 @@ test('in-page screenshot editor uses the available preview at both desktop sizes
   assert.equal(await page.evaluate(() => document.documentElement.style.overflow), 'scroll');
 });
 
+test('crop maps a scaled capture to image pixels and keeps the selection when exporting', async (t) => {
+  const { page, context } = await open(t, { width: 900, height: 660 });
+  await mockExtension(context);
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.goto(`${origin}/screenshare-ext/popup/popup.html`);
+  await mountPanelFixture(page);
+  await page.evaluate(() => { fixture.captureSize = [960, 1920]; });
+  await page.getByRole('button', { name: 'Capture Screenshot' }).click();
+  const editor = page.frameLocator('iframe[title="Edit screenshot"]');
+  const image = editor.locator('#image');
+  await image.waitFor();
+  const box = await image.boundingBox();
+  assert.ok(Math.abs(box.height - box.width * 2) < 2);
+  assert.equal(await editor.locator('#tools').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(247, 243, 232)');
+
+  await page.mouse.move(box.x + box.width / 4, box.y + box.height / 4);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 3 / 4, box.y + box.height * 3 / 4);
+  await page.mouse.up();
+  const apply = editor.getByRole('button', { name: 'Apply crop' });
+  await apply.waitFor();
+  assert.match(await editor.locator('#crop-size').textContent(), /^48[01] × 96[01]$/);
+  await editor.locator('#editor-format-value').click();
+  await editor.getByRole('option', { name: 'PNG' }).click();
+  const started = page.waitForEvent('download');
+  await editor.getByRole('button', { name: 'Download image', exact: true }).click();
+  const file = await readFile(await (await started).path());
+  assert.ok(Math.abs(file.readUInt32BE(16) - 480) <= 2);
+  assert.ok(Math.abs(file.readUInt32BE(20) - 960) <= 2);
+  assert.equal(await apply.isVisible(), false);
+});
+
 test('recorder handles picker cancellation, live AI consent, pause, resume and a downloadable WebM', async (t) => {
   const { page, context } = await open(t, { width: 1000, height: 800 });
   await mockExtension(context);
@@ -296,12 +332,14 @@ test('recorder handles picker cancellation, live AI consent, pause, resume and a
     navigator.mediaDevices.getDisplayMedia = async () => {
       if (!attempts++) throw new DOMException('Cancelled', 'NotAllowedError');
       const source = document.createElement('canvas');
+      source.width = 128;
+      source.height = 96;
       const stream = source.captureStream(15);
       const ctx = source.getContext('2d');
       let frame = 0;
       const timer = setInterval(() => {
         ctx.fillStyle = (++frame % 2) ? 'red' : 'blue';
-        ctx.fillRect(0, 0, 20, 20);
+        ctx.fillRect(0, 0, source.width, source.height);
       }, 50);
       window.fixture.track = stream.getVideoTracks()[0];
       window.addEventListener('pagehide', () => clearInterval(timer));
@@ -341,12 +379,43 @@ test('recorder handles picker cancellation, live AI consent, pause, resume and a
   assert.match(await suggestions.locator('option:checked').textContent(), /\ds · Payment failed/);
   await recorder.getByRole('button', { name: 'Remove suggestion', exact: true }).click();
   assert.equal(await suggestions.isVisible(), false);
-  const downloaded = page.waitForEvent('download');
-  await link.click();
-  assert.match((await downloaded).suggestedFilename(), /\.webm$/);
+  const overlay = recorder.locator('#overlay');
+  const box = await overlay.boundingBox();
+  assert.ok(box && box.height > 0);
+  await recorder.getByRole('button', { name: 'Crop', exact: true }).click();
+  await page.mouse.move(box.x + 4, box.y + 4);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 3, box.y + box.height / 3);
+  await page.mouse.up();
+  await page.mouse.move(box.x + box.width / 4, box.y + box.height / 4);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 3 / 4, box.y + box.height * 3 / 4);
+  await page.mouse.up();
+  const frameSaved = page.waitForEvent('download');
+  await recorder.getByRole('button', { name: 'Save frame PNG' }).click();
+  const png = await readFile(await (await frameSaved).path());
+  assert.ok(Math.abs(png.readUInt32BE(16) - 64) <= 2);
+  assert.ok(Math.abs(png.readUInt32BE(20) - 48) <= 2);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const downloaded = page.waitForEvent('download');
+    await link.click();
+    const webm = await downloaded;
+    assert.match(webm.suggestedFilename(), /\.webm$/);
+    const file = await readFile(await webm.path());
+    assert.deepEqual([...file.subarray(0, 4)], [0x1a, 0x45, 0xdf, 0xa3]);
+    const dimensions = await page.evaluate(async data => {
+      const video = document.createElement('video');
+      const ready = new Promise((resolve, reject) => {
+        video.onloadedmetadata = () => resolve([video.videoWidth, video.videoHeight]);
+        video.onerror = () => reject(new Error('Downloaded video could not be decoded'));
+      });
+      video.src = 'data:video/webm;base64,' + data;
+      return ready;
+    }, file.toString('base64'));
+    assert.ok(Math.abs(dimensions[0] - 64) <= 2);
+    assert.ok(Math.abs(dimensions[1] - 48) <= 2);
+  }
   assert.equal(await recordingFrame.evaluate(() => fixture.track.readyState), 'ended');
-  const header = await link.evaluate(async el => [...new Uint8Array(await (await fetch(el.href)).arrayBuffer()).slice(0, 4)]);
-  assert.deepEqual(header, [0x1a, 0x45, 0xdf, 0xa3]);
   await page.getByRole('button', { name: 'Close Screen recorder' }).click();
   assert.equal(await page.locator('iframe[title="Screen recorder"]').count(), 0);
 });
@@ -354,9 +423,14 @@ test('recorder handles picker cancellation, live AI consent, pause, resume and a
 test('history searches legacy captures by filename, folder and date and copies their links', async (t) => {
   const { page, context } = await open(t);
   await mockExtension(context);
+  await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto(`${origin}/screenshare-ext/popup/popup.html`);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  assert.equal(await page.locator('#view-settings').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(247, 243, 232)');
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.getByRole('button', { name: 'History' }).click();
   await page.getByRole('button', { name: 'Search captures' }).click();
+  assert.equal(await page.getByRole('dialog').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(247, 243, 232)');
   const search = page.getByRole('searchbox', { name: 'Filename, folder or date' });
   const item = page.locator('#history-list').getByText('<img alt=fixture>checkout.png', { exact: true });
   for (const query of ['checkout.png', 'QA/', '2026-06-02']) {
@@ -443,6 +517,16 @@ test('signed-out popup exposes sign-in as its only action',async t=>{
   const {page,context}=await open(t);await mockExtension(context,false);
   await page.goto(origin+'/screenshare-ext/popup/popup.html');await page.getByRole('button',{name:'Sign in with Google'}).waitFor();
   assert.equal(await page.getByRole('button').count(),1);
+  assert.ok(await page.locator('#app').evaluate(el => el.getBoundingClientRect().height < 390));
+  const signIn = page.getByRole('button', { name: 'Sign in with Google' });
+  await signIn.click();
+  await page.getByText('Opening the Google account picker…').waitFor();
+  assert.equal(await signIn.isDisabled(), true);
+  await page.evaluate(() => fixture.finishSignIn({ success: false, code: 'access_denied' }));
+  await page.getByText(/Drive access was declined/).waitFor();
+  assert.equal(await signIn.isDisabled(), false);
+  assert.equal(await page.getByRole('checkbox', { name: 'Connect Google Drive' }).isChecked(), false);
+  assert.equal(await page.getByRole('button', { name: 'Capture Screenshot' }).count(), 0);
 });
 
 test('public homepage and legal copy work without JavaScript or sign-in', {

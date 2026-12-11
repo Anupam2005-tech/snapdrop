@@ -1,4 +1,4 @@
-#view-settings, #delete-dialog, #history-dialog {
+#view-settings, #delete-dialog, #history-dialog, #ai-consent-dialog {
   font: 14px/1.45 var(--ui-font);
   background: var(--paper);
   color: var(--ink);
@@ -9,16 +9,16 @@
   border-color: var(--ink);
 }
 #view-settings .top-bar button { color: var(--ink); min-width: 32px; min-height: 32px; }
-#view-settings .settings-list { display: grid; gap: var(--space-3); padding: var(--space-3); }
+#view-settings .settings-list { display: grid; gap: var(--space-2); padding: var(--space-3); }
 .settings-panel {
   display: grid; gap: var(--space-2); padding: var(--space-3);
-  border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--paper-2);
+  border: 1px solid var(--line); border-radius: var(--radius-md); background: #fff;
 }
 .settings-panel h2 { font: 700 14px var(--ui-font); margin: 0; }
 .settings-panel p { color: var(--ink); font-size: 12px; margin: 0; }
 .settings-panel a { color: inherit; text-decoration-color: var(--violet); text-underline-offset: 3px; }
 #view-settings .setting-label { color: var(--ink); font: 600 12px var(--mono-font); }
-#view-settings .input, #delete-dialog .input {
+#view-settings .input, #delete-dialog .input, #history-dialog .input {
   color: var(--ink); background: var(--paper); border: 1px solid var(--ink);
   border-radius: var(--radius-sm); min-height: 32px;
 }
@@ -32,6 +32,7 @@
 .settings-switch input {
   appearance: none; inline-size: 40px; block-size: 24px;
   border: 1px solid var(--ink); border-radius: 20px; background: var(--paper);
+  flex: 0 0 auto; cursor: pointer;
 }
 .settings-switch input::before {
   content: ''; display: block; inline-size: 16px; block-size: 16px; margin: 3px;
@@ -44,5 +45,10 @@
 .settings-danger-text { color: var(--danger); }
 .settings-danger-text:disabled { opacity: .45; cursor: default; }
 #view-settings .setting-version { color: var(--ink); font: 12px var(--mono-font); opacity: .72; }
-#delete-dialog, #history-dialog { border: var(--border-heavy); border-radius: var(--radius-lg); box-shadow: var(--shadow-soft); }
+#delete-dialog, #history-dialog, #ai-consent-dialog { border: var(--border-heavy); border-radius: var(--radius-lg); box-shadow: var(--shadow-soft); }
+#ai-consent-dialog button[value="enable"] { background: var(--violet-soft); }
+#view-history:has(#history-dialog[open]) { min-height: 340px; }
+#history-dialog .dialog-heading { margin-bottom: 8px; }
+#history-dialog .dialog-heading h2 { margin: 0; }
+#history-dialog label { display: block; margin-bottom: 4px; font-size: 12px; }
 #delete-dialog .delete-confirm { display: block; margin: 8px 0 4px; font-size: 12px; }

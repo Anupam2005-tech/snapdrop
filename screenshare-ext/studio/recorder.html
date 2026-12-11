@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Screen recorder · SnapDrop</title>
   <link rel="stylesheet" href="studio.css">
-  <link rel="stylesheet" href="../studio/controls.css">
+  <link rel="stylesheet" href="controls.css">
+  <link rel="stylesheet" href="tokens.css">
 </head>
 <body hidden>
   <main class="editor-shell">
@@ -27,35 +28,20 @@
 
       <fieldset id="tools" class="toolbar" aria-label="Annotation tools" hidden>
         <div class="tool-group" role="group" aria-label="Drawing tools">
-          <button type="button" class="tool-btn" data-tool="crop" aria-pressed="true">
-            <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-              <path d="M5 1v12a1 1 0 001 1h11M1 5h12a1 1 0 011 1v11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-            </svg>
-            <span>Crop</span>
+          <button type="button" class="tool-btn" data-tool="crop" aria-pressed="true" aria-label="Crop" title="Crop">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v12h12M2 6h12v12M6 6l8 8"/></svg>
           </button>
-          <button type="button" class="tool-btn" data-tool="pen" aria-pressed="false">
-            <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-              <path d="M12.8 2.7a1.8 1.8 0 012.5 2.5L6.2 14.3 2.5 15.5l1.2-3.7 9.1-9.1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-            </svg>
-            <span>Draw</span>
+          <button type="button" class="tool-btn" data-tool="pen" aria-pressed="false" aria-label="Draw" title="Draw">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c2-3 5-6 7-7 3-2 3 1 1 4-2 4-3 6-1 6 1 0 3-3 4-4 2-2 4-1 3 1l-1 2 2-1"/></svg>
           </button>
-          <button type="button" class="tool-btn" data-tool="arrow" aria-pressed="false">
-            <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-              <path d="M4 14L14 4M7 4h7v7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            <span>Arrow</span>
+          <button type="button" class="tool-btn" data-tool="arrow" aria-pressed="false" aria-label="Arrow" title="Arrow">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15 15 3M8 3h7v7"/></svg>
           </button>
-          <button type="button" class="tool-btn" data-tool="text" aria-pressed="false">
-            <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-              <path d="M3.5 4.5V3h11v1.5M9 3v12M6.5 15h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            <span>Text</span>
+          <button type="button" class="tool-btn" data-tool="text" aria-pressed="false" aria-label="Text" title="Text">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5V3h12v2M9 3v12m-3 0h6"/></svg>
           </button>
-          <button type="button" class="tool-btn" data-tool="cover" aria-pressed="false">
-            <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-              <rect x="2.5" y="4" width="13" height="10" rx="2" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.6"/>
-            </svg>
-            <span>Cover</span>
+          <button type="button" class="tool-btn" data-tool="cover" aria-pressed="false" aria-label="Cover" title="Cover">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="9" height="9" rx="2"/><path d="M11 4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2"/></svg>
           </button>
         </div>
 
@@ -63,7 +49,6 @@
 
         <div class="style-group">
           <label class="ink-control" for="ink">
-            <span>Ink</span>
             <input type="color" id="ink" value="#6533db" aria-label="Ink color">
           </label>
 
@@ -78,28 +63,26 @@
 
         <span class="toolbar-divider" aria-hidden="true"></span>
 
-        <button type="button" class="tool-btn mic-btn" id="mic-btn" title="Record voice note to embed into this video">
+        <button type="button" class="tool-btn mic-btn" id="mic-btn" aria-label="Voice note" title="Record voice note to embed into this video">
           <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
             <rect x="6.5" y="2" width="5" height="9" rx="2.5" stroke="currentColor" stroke-width="1.6"/>
             <path d="M4 8.5a5 5 0 0010 0M9 13.5V16M6.5 16h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
           </svg>
-          <span id="mic-label">Voice note</span>
+          <span id="mic-label" hidden>Voice note</span>
         </button>
 
         <span class="toolbar-divider" aria-hidden="true"></span>
 
         <div class="history-group">
-          <button type="button" class="tool-btn" id="undo" disabled>
+          <button type="button" class="tool-btn" id="undo" aria-label="Undo" title="Undo" disabled>
             <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
               <path d="M4.5 7.5H11a4 4 0 110 8H8M4.5 7.5L7.5 4.5M4.5 7.5l3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-            <span>Undo</span>
           </button>
-          <button type="button" class="tool-btn" id="redo" disabled>
+          <button type="button" class="tool-btn" id="redo" aria-label="Redo" title="Redo" disabled>
             <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
               <path d="M13.5 7.5H7a4 4 0 100 8h3M13.5 7.5l-3-3M13.5 7.5l-3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-            <span>Redo</span>
           </button>
         </div>
       </fieldset>

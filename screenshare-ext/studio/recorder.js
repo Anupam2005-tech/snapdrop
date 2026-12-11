@@ -6,7 +6,9 @@ import {
   drawAnnotation,
   formatDuration,
   getActionBounds,
+  getVideoCrop,
   mixAudioTracks,
+  paintVideoFrame,
   pickWebmMime,
   renderAnnotatedVideo,
 } from './media-embed.js';
@@ -113,6 +115,7 @@ const postVoice = createVoiceController({
     const btn = $('mic-btn');
     const label = $('mic-label');
     btn.dataset.recording = String(state === 'recording');
+    label.hidden = state !== 'recording';
     btn.setAttribute('aria-pressed', String(state === 'recording' || state === 'ready'));
     btn.disabled = state === 'requesting';
 
@@ -139,6 +142,8 @@ const postVoice = createVoiceController({
       $('voice-bar').hidden = true;
       bakedBlob = null;
     }
+    btn.setAttribute('aria-label', label.textContent);
+    btn.title = label.textContent;
   },
 });
 
@@ -187,7 +192,10 @@ previewEl.addEventListener('timeupdate',()=>renderOverlay());
 function renderOverlay() {
   syncSuggestions();
   octx.clearRect(0, 0, overlay.width, overlay.height);
-  for (const action of actions) drawAnnotation(octx, action,previewEl.currentTime);
+  const crop = gesture?.tool === 'crop' ? gesture : actions.findLast(action => action.tool === 'crop');
+  for (const action of actions) {
+    if (action.tool !== 'crop' || action === crop) drawAnnotation(octx, action, previewEl.currentTime);
+  }
   if (gesture) drawAnnotation(octx, gesture);
   $('undo').disabled = !actions.length;
   $('redo').disabled = !future.length;
@@ -370,7 +378,7 @@ async function resolveFinalRecordingBlob() {
 
 $('download').addEventListener('click', async event => {
   const needsBake = actions.length > 0 || !!postVoice.getBlob();
-  if (!needsBake || bakedBlob) {
+  if (!needsBake) {
     unsavedClip = false;
     updatePanel();
     return;
@@ -394,14 +402,11 @@ $('download').addEventListener('click', async event => {
 
 $('snapshot').onclick = () => {
   if (!previewEl.videoWidth) return;
+  const crop = getVideoCrop(previewEl, actions);
   const snap = document.createElement('canvas');
-  snap.width = previewEl.videoWidth;
-  snap.height = previewEl.videoHeight;
-  const sctx = snap.getContext('2d');
-  sctx.drawImage(previewEl, 0, 0, snap.width, snap.height);
-  for (const action of actions) {
-    if (action.tool !== 'crop') drawAnnotation(sctx, action,previewEl.currentTime);
-  }
+  snap.width = crop.w;
+  snap.height = crop.h;
+  paintVideoFrame(snap.getContext('2d'), previewEl, crop, actions.filter(action => action.tool !== 'crop'));
   snap.toBlob(blob => {
     if (!blob) return;
     const a = document.createElement('a');

@@ -11,7 +11,7 @@ export function getActionBounds(points) {
   };
 }
 
-export function drawAnnotation(context, action, time) {
+export function drawAnnotation(context, action, time, sourceWidth = context.canvas.width) {
   if(action.start!==undefined && (time<action.start||time>=action.end))return;
   const { points, color, size, tool } = action;
   const a = points[0];
@@ -36,8 +36,8 @@ export function drawAnnotation(context, action, time) {
   } else if (tool === 'text') {
     context.font = `700 ${size}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
     context.textBaseline = 'top';
-    if(action.ai){context.fillStyle='#fff';context.fillRect(a.x-4,a.y-3,Math.min(context.canvas.width-a.x,context.measureText(action.text).width+8),size+8);context.fillStyle=color;}
-    context.fillText(action.text, a.x, a.y,context.canvas.width-a.x);
+    if(action.ai){context.fillStyle='#fff';context.fillRect(a.x-4,a.y-3,Math.min(sourceWidth-a.x,context.measureText(action.text).width+8),size+8);context.fillStyle=color;}
+    context.fillText(action.text, a.x, a.y, sourceWidth - a.x);
   } else {
     context.beginPath();
     context.moveTo(a.x, a.y);
@@ -303,6 +303,24 @@ async function ensureVideoMetadata(video) {
   }
 }
 
+export function getVideoCrop(video, actions) {
+  // Every selection is drawn on the full recording preview.
+  const crop = actions.findLast(action => action.tool === 'crop');
+  return crop ? getActionBounds(crop.points) : {
+    x: 0, y: 0, w: video.videoWidth, h: video.videoHeight,
+  };
+}
+
+export function paintVideoFrame(context, video, crop, annotations) {
+  const { width, height } = context.canvas;
+  context.drawImage(video, crop.x, crop.y, crop.w, crop.h, 0, 0, width, height);
+  context.save();
+  context.scale(width / crop.w, height / crop.h);
+  context.translate(-crop.x, -crop.y);
+  for (const action of annotations) drawAnnotation(context, action, video.currentTime, video.videoWidth);
+  context.restore();
+}
+
 /**
  * Re-renders a recorded WebM clip with crop/annotations and optional voice note
  * into one single WebM file. Waits for BOTH video playback and voiceover to complete.
@@ -325,23 +343,8 @@ export async function renderAnnotatedVideo(videoBlob, actions, extraVoiceBlob = 
   try {
     await ensureVideoMetadata(video);
 
-    let cropRect = { x: 0, y: 0, w: video.videoWidth || 1280, h: video.videoHeight || 720 };
-    const activeAnnotations = [];
-    for (const action of actions) {
-      if (action.tool === 'crop') {
-        const b = getActionBounds(action.points);
-        if (b.w > 0 && b.h > 0) {
-          cropRect = {
-            x: cropRect.x + b.x,
-            y: cropRect.y + b.y,
-            w: Math.min(b.w, (video.videoWidth || 1280) - (cropRect.x + b.x)),
-            h: Math.min(b.h, (video.videoHeight || 720) - (cropRect.y + b.y)),
-          };
-        }
-      } else {
-        activeAnnotations.push({ action, offsetX: cropRect.x, offsetY: cropRect.y });
-      }
-    }
+    const cropRect = getVideoCrop(video, actions);
+    const annotations = actions.filter(action => action.tool !== 'crop');
 
     const outCanvas = document.createElement('canvas');
     outCanvas.width = Math.max(2, cropRect.w);
@@ -395,17 +398,7 @@ export async function renderAnnotatedVideo(videoBlob, actions, extraVoiceBlob = 
     let rafId = 0;
     function paintFrame() {
       if (!exporting) return;
-      outCtx.drawImage(
-        video,
-        cropRect.x, cropRect.y, cropRect.w, cropRect.h,
-        0, 0, outCanvas.width, outCanvas.height,
-      );
-      for (const item of activeAnnotations) {
-        outCtx.save();
-        outCtx.translate(-item.offsetX, -item.offsetY);
-        drawAnnotation(outCtx, item.action,video.currentTime);
-        outCtx.restore();
-      }
+      paintVideoFrame(outCtx, video, cropRect, annotations);
       rafId = requestAnimationFrame(paintFrame);
     }
 
@@ -422,17 +415,7 @@ export async function renderAnnotatedVideo(videoBlob, actions, extraVoiceBlob = 
     await Promise.all([videoDone, voiceDone]);
     exporting = false;
     cancelAnimationFrame(rafId);
-    outCtx.drawImage(
-      video,
-      cropRect.x, cropRect.y, cropRect.w, cropRect.h,
-      0, 0, outCanvas.width, outCanvas.height,
-    );
-    for (const item of activeAnnotations) {
-      outCtx.save();
-      outCtx.translate(-item.offsetX, -item.offsetY);
-      drawAnnotation(outCtx, item.action,video.currentTime);
-      outCtx.restore();
-    }
+    paintVideoFrame(outCtx, video, cropRect, annotations);
 
     await new Promise(resolve => setTimeout(resolve, 120));
     if (recorder.state !== 'inactive') recorder.stop();

@@ -7,7 +7,7 @@
   font-weight: 100 800; font-display: swap;
 }
 :root {
-  color-scheme: light dark;
+  color-scheme: only light;
   --ink: #17131f; --paper: #f7f3e8; --paper-2: #efe9d8;
   --violet: #6b3fe0; --violet-soft: #e4daff; --lime: #c9f560; --danger: #a51d35;
   --line: #17131f24; --control-ink: #17131f; --on-violet: #fff;
@@ -17,12 +17,6 @@
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px;
   --ui-font: 'Space Grotesk', system-ui, sans-serif;
   --mono-font: 'JetBrains Mono', ui-monospace, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ink: #f4ecff; --paper: #15111c; --paper-2: #241c30; --violet-soft: #39275a;
-    --line: #f4ecff32; --danger: #ff929f; --shadow-soft: 0 12px 40px #0008;
-  }
 }
 :focus-visible {
   outline: 2px solid var(--violet) !important;

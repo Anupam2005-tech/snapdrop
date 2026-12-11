@@ -41,7 +41,7 @@ async function checkAuth() {
   if (res?.authenticated) {
     state.account=res.account;
     const key='ai:cloudflare:'+res.account;
-    const settings=await chrome.storage.local.get(key);
+    const settings=await chrome.storage.local.get(key).catch(() => ({}));
     if(revision!==authRevision)return;
     $('#ai-permission').checked=!!settings[key];
     showView('main');
@@ -181,42 +181,81 @@ $$('[data-record]').forEach(button => button.addEventListener('click', async () 
   }
 }));
 
-// ---- Connect button (shows Google account picker) ----
-$('#btn-connect').addEventListener('click', async () => {
-  const revision=++authRevision;
-  $('#btn-connect').disabled = true;
+const signInButton = $('#btn-connect');
+const signInStatus = $('#sign-in-status');
+function showSignInStatus(message, error = false) {
+  signInStatus.textContent = message;
+  signInStatus.hidden = !message;
+  signInStatus.toggleAttribute('data-error', error);
+}
+
+signInButton.addEventListener('click', async () => {
+  const revision = ++authRevision;
+  const spinner = signInButton.querySelector('.account-spinner');
+  const mark = signInButton.querySelector('.google-mark');
+  signInButton.disabled = true;
+  signInButton.setAttribute('aria-busy', 'true');
+  spinner.hidden = false;
+  mark.style.display = 'none';
+  showSignInStatus('Opening the Google account picker…');
   try {
-    showToast('Opening Google account picker...', 'success');
     let ai = $('#consent-ai').checked;
     if (ai && typeof browser !== 'undefined' && browser.runtime.getBrowserInfo) {
       ai = await browser.permissions.request({ data_collection: ['websiteContent'] }).catch(() => false);
     }
     const res = await chrome.runtime.sendMessage({ type: 'STUDIO_SIGN_IN', drive: $('#consent-drive').checked, ai });
     if(revision!==authRevision)return;
-    if (res.success) {
+    if (res?.success) {
+      showSignInStatus('');
       await checkAuth();
-      showToast('Signed in to SnapDrop.');
+      if (state.authenticated) showToast('Signed in to SnapDrop.');
     } else {
-      if (res.code === 'access_denied' && $('#consent-drive').checked) {
+      if (res?.code === 'access_denied' && $('#consent-drive').checked) {
         $('#consent-drive').checked = false;
-        showToast('Drive access was declined. Sign in again to capture locally.', 'error');
-      } else showToast(res.error || 'Connection cancelled', 'error');
+        showSignInStatus('Drive access was declined. Sign in again to capture locally.', true);
+      } else showSignInStatus(res?.error || 'Sign-in was cancelled. Try again when you’re ready.', true);
     }
   } catch (err) {
-    showToast(err.message || 'Connection failed', 'error');
-  } finally { $('#btn-connect').disabled = false; }
+    if (revision === authRevision) showSignInStatus(err.message || 'Could not sign in. Please try again.', true);
+  } finally {
+    if (revision !== authRevision && !signInStatus.hasAttribute('data-error')) showSignInStatus('');
+    spinner.hidden = true;
+    mark.style.display = '';
+    signInButton.removeAttribute('aria-busy');
+    signInButton.disabled = false;
+  }
 });
 
-$('#ai-permission').onchange=async event=>{
-  if(!state.authenticated || !state.account)return;
+$('#ai-permission').onchange = async event => {
+  if (!state.authenticated || !state.account) return;
+  const toggle = event.target;
   const account = state.account;
   const revision = authRevision;
-  let enabled=event.target.checked;
-  if(enabled && typeof browser!=='undefined' && browser.runtime.getBrowserInfo) enabled=await browser.permissions.request({data_collection:['websiteContent']}).catch(()=>false);
-  if(enabled)enabled=confirm('Send screenshots and selected recording frames to AI Agent for automatic annotations? Audio and full recordings stay local.');
-  if (revision !== authRevision || account !== state.account) return;
-  event.target.checked=enabled;
-  await chrome.storage.local.set({['ai:cloudflare:'+account]:enabled});
+  let enabled = toggle.checked;
+  toggle.disabled = true;
+  try {
+    if (enabled && typeof browser !== 'undefined' && browser.runtime.getBrowserInfo) {
+      enabled = await browser.permissions.request({ data_collection: ['websiteContent'] }).catch(() => false);
+    }
+    if (revision !== authRevision) return;
+    if (enabled) {
+      const dialog = $('#ai-consent-dialog');
+      dialog.returnValue = 'cancel';
+      dialog.showModal();
+      await new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
+      enabled = dialog.returnValue === 'enable';
+    }
+    if (revision !== authRevision || account !== state.account) return;
+    await chrome.storage.local.set({ ['ai:cloudflare:' + account]: enabled });
+    toggle.checked = enabled;
+  } catch {
+    if (revision !== authRevision) return;
+    toggle.checked = !toggle.checked;
+    showToast('Could not save the AI setting. Try again.', 'error');
+  } finally {
+    toggle.disabled = false;
+    if (revision === authRevision) toggle.focus();
+  }
 };
 
 async function finishAccountAction(deleting = false) {
@@ -350,6 +389,10 @@ document.addEventListener('keydown', (e) => {
 
 // ---- Init ----
 chrome.storage.onChanged.addListener((changes, area)=>{
-  if(area==='session' && changes.studioSession){state.authenticated=false;showView('loading');checkAuth();}
+  if (area !== 'session' || !changes.studioSession) return;
+  for (const dialog of $$('dialog[open]')) dialog.close('cancel');
+  state.authenticated = false;
+  showView('loading');
+  checkAuth();
 });
 checkAuth();

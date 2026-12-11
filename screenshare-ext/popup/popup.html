@@ -17,32 +17,32 @@
     <div id="view-onboarding" class="view hidden">
       <div class="onboarding-content">
         <div class="logo-mark">
-          <img src="../icons/icon128.png" width="56" height="56" alt="">
+          <img src="../icons/icon128.png" width="44" height="44" alt="">
         </div>
         <h1 class="onboarding-title">SnapDrop</h1>
-        <p class="onboarding-subtitle">Capture, annotate and share.</p>
-
-
-
+        <p class="onboarding-subtitle">Sign in to capture and annotate your screen.</p>
         <fieldset class="consent-options" aria-label="Optional features">
-          <label><input id="consent-drive" type="checkbox" checked> Connect Google Drive</label>
-          <p>Approve access in Google to save captures. You can still download locally.</p>
-          <label><input id="consent-ai" type="checkbox"> Enable AI Agent</label>
-          <p>Sends screenshots or selected recording frames for annotation. <a href="https://sdrop.org/privacy#optional-ai" target="_blank" rel="noopener noreferrer">Privacy details</a></p>
+          <div class="consent-row">
+            <label class="settings-switch"><span>Connect Google Drive</span><input id="consent-drive" type="checkbox" checked aria-describedby="consent-drive-description"></label>
+            <p id="consent-drive-description">Save captures to Drive or download them locally.</p>
+          </div>
+          <div class="consent-row">
+            <label class="settings-switch"><span>Enable AI Agent</span><input id="consent-ai" type="checkbox" aria-describedby="consent-ai-description"></label>
+            <p id="consent-ai-description">Sends screenshots or selected recording frames for annotation. <a href="https://sdrop.org/privacy#optional-ai" target="_blank" rel="noopener noreferrer">Privacy details</a></p>
+          </div>
         </fieldset>
         <button id="btn-account-retry" class="btn-primary" type="button" hidden>Finish account action</button>
         <button id="btn-connect" class="btn-drive-connect" type="button">
-          <svg width="16" height="16" viewBox="0 0 87.3 78" aria-hidden="true">
-            <path d="M6.6 66.85l3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8H0c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/>
-            <path d="M43.65 25L29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3L1.2 48.5A9.06 9.06 0 000 53h27.5z" fill="#00ac47"/>
-            <path d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5H59.8l5.85 11.4z" fill="#ea4335"/>
-            <path d="M43.65 25L57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/>
-            <path d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/>
-            <path d="M73.4 26.5l-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/>
+          <svg class="google-mark" width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#4285f4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4 6.1v5.1h6.5c3.8-3.5 6.1-8.7 6.1-14.9z"/>
+            <path fill="#34a853" d="M24 44c5.4 0 10-1.8 13.4-4.6L31 34.3c-1.8 1.2-4.2 1.9-7 1.9-5.2 0-9.7-3.5-11.3-8.3H6v5.2A20 20 0 0 0 24 44z"/>
+            <path fill="#fbbc05" d="M12.7 27.9a12 12 0 0 1 0-7.8v-5.2H6a20 20 0 0 0 0 18.2l6.7-5.2z"/>
+            <path fill="#ea4335" d="M24 11.8c3 0 5.7 1.1 7.8 3.1l5.8-5.8A19.2 19.2 0 0 0 24 4 20 20 0 0 0 6 14.9l6.7 5.2c1.6-4.8 6-8.3 11.3-8.3z"/>
           </svg>
+          <span class="account-spinner" hidden aria-hidden="true"></span>
           <span>Sign in with Google</span>
         </button>
-
+        <p id="sign-in-status" class="sign-in-status" role="status" hidden></p>
       </div>
     </div>
 
@@ -64,20 +64,18 @@
       </div>
 
       <div class="main-center">
-        <div class="capture-card">
-          <button id="btn-capture" class="btn-primary btn-action" data-capture type="button">
-            <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-              <path d="M5 1v12a1 1 0 001 1h11M1 5h12a1 1 0 011 1v11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        <div class="capture-card" role="group" aria-label="Capture tools">
+          <button id="btn-capture" class="btn-primary btn-action" data-capture type="button" aria-label="Capture Screenshot" title="Capture screenshot">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M8 4H5a1 1 0 0 0-1 1v3m12-4h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3m-8 0H5a1 1 0 0 1-1-1v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+              <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/>
             </svg>
-            <span>Capture Screenshot</span>
           </button>
-          <p class="studio-note">Crop and annotate before saving.</p>
-          <button class="btn-primary btn-action record-button" data-record type="button">
-            <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-              <circle cx="9" cy="9" r="6.5" stroke="currentColor" stroke-width="1.7"/>
-              <circle cx="9" cy="9" r="3.2" fill="#e11d48"/>
+          <button class="btn-primary btn-action record-button" data-record type="button" aria-label="Record Screen" title="Record screen">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.7"/>
+              <circle cx="12" cy="12" r="4.2" fill="#e5484d"/>
             </svg>
-            <span>Record Screen</span>
           </button>
         </div>
       </div>
@@ -152,6 +150,16 @@
           </details>
         </section>
         <div id="setting-version" class="setting-version"></div>
+        <dialog id="ai-consent-dialog" aria-labelledby="ai-consent-title">
+          <form method="dialog">
+            <h2 id="ai-consent-title">Enable AI annotations?</h2>
+            <p>SnapDrop sends screenshots and selected recording frames to the AI Agent to suggest annotations. Audio and full recordings stay local.</p>
+            <div class="dialog-actions">
+              <button class="settings-ghost" value="cancel" autofocus>Cancel</button>
+              <button class="settings-ghost" value="enable">Enable AI Agent</button>
+            </div>
+          </form>
+        </dialog>
         <dialog id="delete-dialog" aria-labelledby="delete-dialog-title">
           <form method="dialog">
             <h2 id="delete-dialog-title">Delete your SnapDrop account?</h2>

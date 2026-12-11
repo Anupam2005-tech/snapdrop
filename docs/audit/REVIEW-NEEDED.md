@@ -25,3 +25,4 @@ Please review and confirm each item below before merging/resubmitting to Google 
    - Fix `https://www.sdrop.org` (`HTTP 502`) in Vercel Project → Settings → Domains so `www.sdrop.org` performs a `301`/`308` redirect to `https://sdrop.org`.
    - Ensure Vercel Attack Challenge Mode / Bot Protection is disabled for Googlebot / `Google-InspectionTool`.
    - Update README intro and GitHub repository description to match `SnapDrop: screenshots that explain themselves.`
+

@@ -42,3 +42,4 @@
 - **`/roadmap` (`roadmap/page.tsx`):** Hardcodes `v1.3`, mentions `inside Chrome` instead of `in your browser`.
 - **`/faq` (`faq/page.tsx`):** Hardcodes `v1.3`, `getAuthToken`, `SaaS`; missing key questions (Google sign-in, AI non-generation, pricing, `snapdrop.net` disambiguation, store status).
 - **`/report` (`report/page.tsx`):** Needs guidance on what to include, expected response expectations, GitHub issues link, and support email placeholder.
+

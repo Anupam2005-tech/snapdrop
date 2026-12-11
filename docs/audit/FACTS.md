@@ -23,3 +23,4 @@
 | Free pricing (`$0`) | `/`, `/faq`, JSON-LD | `[VERIFY]` | `web/src/app/layout.tsx:96` | Flag for owner confirmation in `REVIEW-NEEDED.md` |
 | Support email address | `/`, `/privacy`, `/terms`, `/report` | Missing (`[VERIFY]`) | Not present in `web/src/lib/site-config.ts` | Use `[VERIFY: support email]` placeholder/link to `/report` and flag in `REVIEW-NEEDED.md` |
 | Header logo (`/icon.svg`) vs OG/manifest logo (`/snapdrop-logo.png`) vs OAuth consent screen logo | All | `[VERIFY]` | `web/src/app/icon.svg`, `web/public/snapdrop-logo.png` | Use unified purple "S" icon across header, favicon, apple-icon, and manifest; owner confirms exact match with Cloud Console |
+

@@ -1,38 +1,30 @@
 import type { Metadata } from 'next';
-import { SITE_META, SITE_URL } from './site-config';
+import { SITE_META, SITE_URL } from '@/config/site';
 
 interface PageMetadataInput {
   title: string;
   description: string;
   path: string;
-  keywords?: string[];
   type?: 'website' | 'article';
   noIndex?: boolean;
+  absoluteTitle?: boolean;
 }
 
 export function buildPageMetadata({
   title,
   description,
   path,
-  keywords = [],
   type = 'website',
   noIndex = false,
+  absoluteTitle = false,
 }: PageMetadataInput): Metadata {
   const canonicalPath = path.startsWith('/') ? path : `/${path}`;
   const canonicalUrl = `${SITE_URL}${canonicalPath === '/' ? '' : canonicalPath}`;
+  const ogTitle = absoluteTitle ? title : `${title} | ${SITE_META.name}`;
 
   return {
-    title,
+    title: absoluteTitle ? { absolute: title } : title,
     description,
-    keywords: [
-      'SnapDrop',
-      'Chrome screenshot extension',
-      'screenshot to Google Drive',
-      'Google Drive screenshot uploader',
-      'Manifest V3 extension',
-      'WebP screenshot Chrome',
-      ...keywords,
-    ],
     alternates: {
       canonical: canonicalUrl,
     },
@@ -57,15 +49,14 @@ export function buildPageMetadata({
       type,
       url: canonicalUrl,
       siteName: SITE_META.name,
-      title: `${title} — ${SITE_META.name}`,
+      title: ogTitle,
       description,
       locale: 'en_US',
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${title} — ${SITE_META.name}`,
+      title: ogTitle,
       description,
     },
   };
 }
-

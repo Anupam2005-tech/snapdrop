@@ -1,3 +1,4 @@
+import { BrowserIcon } from './BrowserIcon';
 import { SUPPORTED_BROWSERS } from '@/config/site';
 import { safeExternalLinkProps } from '@/lib/security';
 
@@ -9,18 +10,15 @@ export function BrowserMatrix() {
         {[0, 1].map((copy) => (
           <div className="marquee-group" key={copy}>
             {SUPPORTED_BROWSERS.map((browser) => (
-              <div className={`marquee-card tone-${browser.tone}`} key={browser.name}>
-                <div className="marquee-top"><span className="marquee-dot">●</span></div>
-                <p>{browser.name}</p>
-                <p className="marquee-meta"><code>{browser.where}</code></p>
-              </div>
+              <div className="marquee-card" key={browser.name}><BrowserIcon name={browser.name} />{browser.name}</div>
             ))}
           </div>
         ))}
       </div>
     </div>
-    <div className="table-wrap">
-      <table className="brutal-table">
+    <p className="marquee-caption">Chromium MV3 · Firefox 140+</p>
+    <div className="table-wrap" role="region" aria-label="Browser installation table" tabIndex={0}>
+      <table className="site-table">
         <thead>
           <tr>
             <th scope="col">Browser</th>

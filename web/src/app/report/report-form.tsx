@@ -6,10 +6,12 @@ export function ReportForm() {
   const [email, setEmail] = useState('');
   const [busy, wait] = useState(false);
   const [status, say] = useState('');
+  const [sent, setSent] = useState(false);
 
   async function submit() {
     if (busy || !text.trim() || !email.trim()) return;
     wait(true);
+    setSent(false);
     say('Sending…');
     try {
       const response = await fetch('/api/report', {
@@ -23,6 +25,7 @@ export function ReportForm() {
       }
       edit('');
       setEmail('');
+      setSent(true);
       say('Report submitted. Thank you for telling us.');
     } catch (error) {
       say(error instanceof Error ? error.message : 'Please try again.');
@@ -39,7 +42,8 @@ export function ReportForm() {
         void submit();
       }}
     >
-      <div className="report-tools"><label htmlFor="report-email">Your email</label></div>
+      <label className="field" htmlFor="report-email">
+      <span>Your email</span>
       <input
         id="report-email"
         name="email"
@@ -50,12 +54,11 @@ export function ReportForm() {
         readOnly={busy}
         value={email}
         onChange={(event) => { setEmail(event.target.value); say(''); }}
-        placeholder="you@example.com"
+        placeholder=" "
         className="report-email"
       />
-      <div className="report-tools">
-        <label htmlFor="report-text">Your report</label>
-      </div>
+      </label>
+      <label className="field" htmlFor="report-text"><span>Your report</span>
       <textarea
         id="report-text"
         required
@@ -66,15 +69,16 @@ export function ReportForm() {
           edit(e.target.value);
           say('');
         }}
-        placeholder="When I click…"
+        placeholder=" "
       />
+      </label>
       <div className="report-actions">
         <small>{text.length} / 6000</small>
         <button className="button" disabled={busy || !text.trim() || !email.trim()}>
           Send report <span aria-hidden="true">↗</span>
         </button>
       </div>
-      <p role="status">{status}</p>
+      <p role="status" className={sent ? 'report-success' : undefined}>{sent && <span aria-hidden="true">✦ </span>}{status}</p>
     </form>
   );
 }

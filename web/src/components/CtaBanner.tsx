@@ -21,7 +21,7 @@ export function CtaBanner({
     <section className="section-block section-divider" aria-label="Call to action">
       <div className="cta-banner">
         <div>
-          <h2>{title}</h2>
+          <h2>{title === 'Ready to drop your first screenshot?' ? <>Ready to drop your first <em className="accent">screenshot?</em></> : title}</h2>
           <p className="section-lead">{description}</p>
         </div>
         <div className="button-row" style={{ marginTop: 0 }}>

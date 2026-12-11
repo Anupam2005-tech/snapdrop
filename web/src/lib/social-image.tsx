@@ -10,8 +10,8 @@ export async function renderSocialImage(title: string, description: string) {
   return new ImageResponse(
     <div style={{
       display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
-      backgroundColor: '#faf6ea', color: '#231e26', width: '100%', height: '100%',
-      border: '12px solid #231e26', padding: '56px 64px', fontFamily: 'sans-serif',
+      backgroundColor: '#ffffff', color: '#0e0e12', width: '100%', height: '100%',
+      padding: '56px 64px', fontFamily: 'sans-serif',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', fontSize: 32, gap: 16 }}>
         <img src={`data:image/png;base64,${image.toString('base64')}`} width={60} height={60} alt="" />
@@ -23,7 +23,7 @@ export async function renderSocialImage(title: string, description: string) {
           {description}
         </div>
       </div>
-      <div style={{ display: 'flex', fontSize: 24, color: '#5c35ad' }}>sdrop.org</div>
+      <div style={{ display: 'flex', fontSize: 24, color: '#4b2dd0', backgroundColor: '#f1edff', borderRadius: 20, padding: '8px 20px', alignSelf: 'flex-start' }}>↖  sdrop.org</div>
     </div>,
     socialImageSize,
   );

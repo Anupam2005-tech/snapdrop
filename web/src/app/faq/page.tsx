@@ -12,7 +12,7 @@ export default function FaqPage() {
       <section className="section-block">
         <Breadcrumbs items={[{ label: 'FAQ', href: '/faq' }]} />
         <span className="eyebrow">Answers &amp; Diagnostics</span>
-        <h1 className="page-title">FAQ &amp; Troubleshooting.</h1>
+        <h1 className="page-title">FAQ &amp; <em className="accent">Troubleshooting.</em></h1>
         <p className="section-lead">
           Find answers about SnapDrop’s capture tools, browser installation, Google sign-in, and how your data is used.
         </p>
@@ -28,7 +28,7 @@ export default function FaqPage() {
           Common issues &amp; fixes
         </h2>
         <div className="table-wrap">
-          <table className="brutal-table">
+          <table className="site-table">
             <thead>
               <tr>
                 <th>Symptom</th>

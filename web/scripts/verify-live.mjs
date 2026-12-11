@@ -23,7 +23,7 @@ for (const path of paths) {
   contents.set(path, html);
   const footer = html.match(/<footer[\s\S]*?<\/footer>/)?.[0];
   const main = html.match(/<main[^>]*>[\s\S]*?<\/main>/)?.[0];
-  assert.ok(footer?.includes('Built by') && footer.includes('Anupam'));
+  assert.ok(footer?.includes('Made with love and passion by') && footer.includes('Anupam'));
   assert.match(footer, /href="\/privacy"[^>]*>Privacy Policy/);
   assert.match(footer, /href="\/terms"[^>]*>Terms of Service/);
   assert.doesNotMatch(footer, /href="\/(?:sitemap\.xml|llms(?:-full)?\.txt)"/);
@@ -53,8 +53,8 @@ for (const path of paths) {
   const types = schema.map((data) => data['@type']);
   if (path === '/') {
     for (const type of ['WebSite', 'Person', 'SoftwareApplication']) assert.ok(types.includes(type));
-    assert.match(main, /<h1 id="hero-heading">SnapDrop: [^<]+<\/h1>/);
-    assert.ok(main.includes('Capture screenshots and record your screen'));
+    assert.match(main, /<h1 id="hero-heading">Screenshots that <em[^>]*>explain<\/em> themselves\.<\/h1>/);
+    assert.ok(main.includes('Capture, annotate, add a voice note'));
     assert.match(main, /Why SnapDrop asks for Google access/);
     assert.match(main, /This website is public/);
     assert.match(main, /href="\/privacy"/);
@@ -91,7 +91,9 @@ for (const path of ['/', '/privacy', '/terms']) {
   for (const userAgent of ['Googlebot', 'Google-InspectionTool', 'Mozilla/5.0 (Linux; Android 13) Mobile Chrome']) {
     const response = await fetch(BASE + path, { redirect: 'manual', headers: { 'User-Agent': userAgent } });
     assert.equal(response.status, 200, `${userAgent} denied access to ${path}`);
-    assert.match(await response.text(), /<h1[^>]*>SnapDrop/);
+    const html = await response.text();
+    assert.match(html, path === '/' ? /<h1[^>]*>Screenshots that/ : /<h1[^>]*>SnapDrop/);
+    assert.match(html, /<meta name="application-name" content="SnapDrop"/);
   }
 }
 

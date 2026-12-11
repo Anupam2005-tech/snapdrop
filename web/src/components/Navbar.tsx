@@ -9,7 +9,15 @@ import { NAV_LINKS, SITE_META } from '@/config/site';
 export function Navbar() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const header = useRef<HTMLElement>(null);
   const menuToggle = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const sync = () => header.current?.toggleAttribute('data-scrolled', window.scrollY > 8);
+    sync();
+    window.addEventListener('scroll', sync, { passive: true });
+    return () => window.removeEventListener('scroll', sync);
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -24,7 +32,7 @@ export function Navbar() {
   }, [menuOpen]);
 
   return (
-    <header className="site-header">
+    <header className="site-header" ref={header}>
       <div className="header-inner">
         <Link
           className="wordmark"

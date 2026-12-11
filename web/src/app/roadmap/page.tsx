@@ -12,7 +12,7 @@ export default function RoadmapPage() {
       <section className="section-block">
         <Breadcrumbs items={[{ label: 'Roadmap', href: '/roadmap' }]} />
         <span className="eyebrow eyebrow-lilac">What’s Next</span>
-        <h1 className="page-title">SnapDrop roadmap</h1>
+        <h1 className="page-title">SnapDrop <em className="accent">roadmap</em></h1>
         <p className="section-lead">
           SnapDrop stays focused on fast capture-to-Drive workflows. Here is
           what you can use now and what is planned for future releases.
@@ -26,7 +26,7 @@ export default function RoadmapPage() {
 
       <section className="section-block section-divider" aria-labelledby="principles-heading">
         <div className="callout-box">
-          <span className="card-badge">PRODUCT PRINCIPLES</span>
+          <span className="card-badge">Product principles</span>
           <h2 id="principles-heading" style={{ marginTop: '0.4rem' }}>
             Local first. Private by default.
           </h2>

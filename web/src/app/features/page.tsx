@@ -11,7 +11,7 @@ export default function FeaturesPage() {
     <>
       <section className="section-block">
         <Breadcrumbs items={[{ label: 'Features', href: '/features' }]} />
-        <h1 className="page-title">Capture, annotate, narrate, ship.</h1>
+        <h1 className="page-title">Capture, annotate, narrate, <em className="accent">ship.</em></h1>
         <p className="section-lead">
           SnapDrop lets you mark up screenshots and screen recordings in your
           browser. Add a voice note and export one file, then download it or
@@ -25,7 +25,7 @@ export default function FeaturesPage() {
       <section id="shortcuts" className="section-block section-divider" aria-labelledby="shortcuts-heading">
         <h2 id="shortcuts-heading">Keyboard shortcuts</h2>
         <div className="table-wrap">
-          <table className="brutal-table">
+          <table className="site-table">
             <thead><tr><th scope="col">Operating system</th><th scope="col">Default shortcut</th><th scope="col">Notes</th></tr></thead>
             <tbody>
               {SHORTCUTS.map(({ os, shortcut, notes }) => (
@@ -38,7 +38,7 @@ export default function FeaturesPage() {
       <section className="section-block section-divider" aria-labelledby="formats-heading">
         <h2 id="formats-heading">Export formats</h2>
         <div className="table-wrap">
-          <table className="brutal-table">
+          <table className="site-table">
             <thead><tr><th scope="col">Capture</th><th scope="col">Output</th><th scope="col">Notes</th></tr></thead>
             <tbody>
               {FORMATS.map(({ input, output, notes }) => (
@@ -51,7 +51,7 @@ export default function FeaturesPage() {
       <section className="section-block section-divider" aria-labelledby="limits-heading">
         <h2 id="limits-heading">Editor and history limits</h2>
         <div className="table-wrap">
-          <table className="brutal-table">
+          <table className="site-table">
             <thead><tr><th scope="col">Setting</th><th scope="col">Limit</th></tr></thead>
             <tbody>
               {LIMITS.map(({ item, limit }) => (

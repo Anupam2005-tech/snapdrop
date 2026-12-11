@@ -1,15 +1,16 @@
 import type { Metadata, Viewport } from 'next';
-import '@fontsource/archivo-black/latin-400.css';
-import '@fontsource/dm-sans/latin-400.css';
-import '@fontsource/dm-sans/latin-500.css';
-import '@fontsource/dm-sans/latin-700.css';
+import localFont from 'next/font/local';
 import './globals.css';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { SITE_META, SITE_URL } from '@/config/site';
 
+const geist = localFont({ src: '../../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2', weight: '100 900', variable: '--font-geist', display: 'swap' });
+const mono = localFont({ src: '../../node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2', weight: '100 900', variable: '--font-geist-mono', display: 'swap', preload: false });
+const instrument = localFont({ src: '../../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2', weight: '400', style: 'italic', variable: '--font-instrument', display: 'swap' });
+
 export const viewport: Viewport = {
-  themeColor: '#faf6ea',
+  themeColor: '#ffffff',
   width: 'device-width',
   initialScale: 1,
 };
@@ -70,6 +71,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      className={`${geist.variable} ${mono.variable} ${instrument.variable}`}
       data-scroll-behavior="smooth"
     >
       <body suppressHydrationWarning>

@@ -24,7 +24,7 @@ export default function PrivacyPage() {
   };
 
   return (
-    <>
+    <div className="prose">
       <JsonLd id="privacy-schema" data={legalSchema} />
 
       <section className="section-block">
@@ -32,7 +32,7 @@ export default function PrivacyPage() {
         <time className="eyebrow" dateTime={SITE_META.lastUpdated.privacy}>
           Last updated: {SITE_META.lastUpdated.privacyDisplay}
         </time>
-        <h1 className="page-title">SnapDrop Privacy Policy</h1>
+        <h1 className="page-title">SnapDrop Privacy <em className="accent">Policy</em></h1>
         <p className="section-lead">
           SnapDrop is a browser extension built by {SITE_META.author.name} for
           capturing, annotating, narrating, and saving screenshots and screen
@@ -41,9 +41,13 @@ export default function PrivacyPage() {
           <code>{SITE_URL}</code>.
         </p>
 
-        <nav className="callout-box" aria-label="Privacy policy table of contents" style={{ marginTop: '1.5rem' }}>
+
+      </section>
+
+      <div className="prose-layout">
+        <nav className="callout-box prose-toc" aria-label="Privacy policy table of contents">
           <strong>Contents</strong>
-          <ol className="card-list" style={{ columns: 2 }}>
+          <ol className="card-list">
             <li><a href="#at-a-glance">At a glance</a></li>
             <li><a href="#who-we-are">Who we are</a></li>
             <li><a href="#what-snapdrop-does">What SnapDrop is and does</a></li>
@@ -60,8 +64,7 @@ export default function PrivacyPage() {
             <li><a href="#contact">Contact</a></li>
           </ol>
         </nav>
-      </section>
-
+      <div className="prose-body">
       <section id="at-a-glance" className="section-block section-divider" aria-labelledby="glance-heading">
         <h2 id="glance-heading">1. At a glance</h2>
         <ul className="card-list">
@@ -125,7 +128,7 @@ export default function PrivacyPage() {
       <section id="information-accessed" className="section-block section-divider" aria-labelledby="table-heading">
         <h2 id="table-heading">4. Information we access</h2>
         <div className="table-wrap" role="region" aria-labelledby="table-heading" tabIndex={0} style={{ marginTop: '1rem' }}>
-          <table className="brutal-table">
+          <table className="site-table">
             <thead>
               <tr>
                 <th>Data</th>
@@ -403,6 +406,8 @@ export default function PrivacyPage() {
           . You can also review our <Link href="/terms">Terms of Service</Link>.
         </p>
       </section>
-    </>
+      </div>
+      </div>
+    </div>
   );
 }

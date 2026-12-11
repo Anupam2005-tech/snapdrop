@@ -12,7 +12,7 @@ export default function ReportPage() {
   return (
     <section className="section-block report-page">
       <Breadcrumbs items={[{ label: 'Report a bug', href: '/report' }]} />
-      <h1>Report a bug</h1>
+      <h1 className="page-title">Report a <em className="accent">bug</em></h1>
       <p>Send a SnapDrop issue privately to the maintainer. Reports do not have a guaranteed response time.</p>
       <ul className="card-list">
         <li>Include your browser and extension version, the steps you tried, and what you expected to happen.</li>

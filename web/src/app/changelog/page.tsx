@@ -19,7 +19,7 @@ export default function ChangelogPage() {
       }} />
       <section className="section-block">
         <Breadcrumbs items={[{ label: 'Changelog', href: '/changelog' }]} />
-        <h1 className="page-title">SnapDrop Changelog</h1>
+        <h1 className="page-title">SnapDrop <em className="accent">Changelog</em></h1>
         <p className="section-lead">See when capture tools, browser support, and sign-in changed in the SnapDrop repository.</p>
       </section>
       {CHANGELOG_ENTRIES.map(({ version, date, title, highlights, commit }) => (

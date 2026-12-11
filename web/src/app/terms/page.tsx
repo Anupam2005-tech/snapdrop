@@ -21,7 +21,7 @@ export default function TermsPage() {
   };
 
   return (
-    <>
+    <div className="prose">
       <JsonLd id="terms-schema" data={termsSchema} />
 
       <section className="section-block">
@@ -29,7 +29,7 @@ export default function TermsPage() {
         <time className="eyebrow" dateTime={SITE_META.lastUpdated.terms}>
           Last updated: {SITE_META.lastUpdated.termsDisplay}
         </time>
-        <h1 className="page-title">SnapDrop Terms of Service</h1>
+        <h1 className="page-title">SnapDrop Terms of <em className="accent">Service</em></h1>
         <p className="section-lead">
           These Terms of Service govern your use of the SnapDrop browser
           extension and the website at <code>{SITE_URL}</code>, maintained by{' '}
@@ -154,6 +154,6 @@ export default function TermsPage() {
           . Read our <Link href="/privacy">Privacy Policy</Link>.
         </p>
       </section>
-    </>
+    </div>
   );
 }

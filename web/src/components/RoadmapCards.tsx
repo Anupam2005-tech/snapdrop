@@ -8,7 +8,7 @@ export function RoadmapCards({ detailed = false }: { detailed?: boolean }) {
         <Reveal key={item.id} delayMs={idx * 75}>
           <article
             id={item.id}
-            className={`brutal-card tone-${item.tone}`}
+            className={`site-card tone-${item.tone}`}
             style={{ height: '100%' }}
           >
             <span className="card-badge">{item.badgeLabel}</span>

@@ -25,7 +25,7 @@ export default function InstallPage() {
       <JsonLd id="install-schema" data={applicationSchema} />
       <section className="section-block">
         <Breadcrumbs items={[{ label: 'Install', href: '/install' }]} />
-        <h1 className="page-title">Get SnapDrop.</h1>
+        <h1 className="page-title">Get <em className="accent">SnapDrop.</em></h1>
         <p className="section-lead">
           SnapDrop has extension builds for Chrome, Edge, Brave, Opera, Ulaa,
           and Firefox 140+. Open the extension and sign in with Google to
@@ -43,7 +43,7 @@ export default function InstallPage() {
           ? <ul className="card-list">{downloads.map(({ label, url }) => <li key={label}><a {...safeExternalLinkProps(url)}>{label}</a></li>)}</ul>
           : <p>Release ZIP links will appear here when available. Developers can build both packages using the instructions below.</p>}
         <div className="cards-2">
-          <article className="brutal-card">
+          <article className="site-card">
             <h3>Chrome, Edge, Brave, Opera, and Ulaa</h3>
             <ol className="install-list">
               <li>Extract <code>{archiveName('chromium')}</code>.</li>
@@ -51,7 +51,7 @@ export default function InstallPage() {
               <li>Enable <strong>Developer mode</strong>, choose <strong>Load unpacked</strong>, and select the extracted folder.</li>
             </ol>
           </article>
-          <article className="brutal-card tone-lilac">
+          <article className="site-card tone-lilac">
             <h3>Firefox 140+</h3>
             <ol className="install-list">
               <li>Extract <code>{archiveName('firefox')}</code>.</li>

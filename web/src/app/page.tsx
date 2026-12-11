@@ -1,5 +1,7 @@
 import Link from 'next/link';
-import { HeroIllustration } from '@/components/HeroIllustration';
+import { CollabStage } from '@/components/hero/collab/CollabStage';
+import { BrowserIcon } from '@/components/BrowserIcon';
+import { QuickStart } from '@/components/QuickStart';
 import { FeatureGrid } from '@/components/FeatureGrid';
 import { BrowserMatrix } from '@/components/BrowserMatrix';
 import { WorkflowSteps } from '@/components/WorkflowSteps';
@@ -8,7 +10,7 @@ import { FaqSection } from '@/components/FaqSection';
 import { CtaBanner } from '@/components/CtaBanner';
 import { Reveal } from '@/components/Reveal';
 import { buildPageMetadata } from '@/lib/seo';
-import { FAQ_ITEMS, SITE_META, SITE_URL, SUPPORTED_BROWSERS } from '@/config/site';
+import { archiveName, FAQ_ITEMS, SITE_META, SITE_URL, SUPPORTED_BROWSERS } from '@/config/site';
 import { JsonLd } from '@/components/JsonLd';
 import { applicationSchema } from '@/lib/application-schema';
 import { safeExternalLinkProps } from '@/lib/security';
@@ -41,39 +43,28 @@ export default function HomePage() {
       ]} />
       <section className="hero" aria-labelledby="hero-heading">
         <div className="hero-copy">
-          <span className="eyebrow">Browser extension</span>
-          <h1 id="hero-heading">SnapDrop: A Tool for Testing .</h1>
-          <p>
-            Capture screenshots and record your screen to document bugs, give
-            feedback, or share a walkthrough. Annotate the capture, add an
-            optional voice note, then download it or save it privately to
-            Google Drive.
-          </p>
-          <p>This website is public. You don&apos;t need to sign in to read about SnapDrop.</p>
+          <span className="eyebrow"><i className="release-dot" aria-hidden="true" /> v{SITE_META.version} · Browser extension</span>
+          <h1 id="hero-heading">Screenshots that <em className="accent">explain</em> themselves.</h1>
+          <p className="hero-summary">Capture, annotate, add a voice note, and drop it privately into Google Drive.</p>
+          <div className="button-row">
+            <Link className="button" href="/install">Get SnapDrop <span aria-hidden="true">↘</span></Link>
+            <a className="button-secondary" href="#watch-the-build">Watch the build <span aria-hidden="true">▶</span></a>
+          </div>
           <div className="browser-strip" aria-label="Supported browsers">
-            {SUPPORTED_BROWSERS.map(({ name: browser }) => (
-              <span key={browser} className="browser-chip">
-                {browser}
-              </span>
+            {SUPPORTED_BROWSERS.map(({ name }) => (
+              <span key={name} className="browser-chip"><BrowserIcon name={name} />{name}</span>
             ))}
           </div>
-          <div className="button-row">
-            <Link className="button" href="/install">
-              Get SnapDrop <span aria-hidden="true">↘</span>
-            </Link>
-            <Link className="button-secondary" href="#how-it-works">
-              See how it works <span aria-hidden="true">→</span>
-            </Link>
-          </div>
+          <p className="hero-public">This website is public. You don&apos;t need to sign in to read about SnapDrop.</p>
         </div>
-        <HeroIllustration />
+        <CollabStage />
       </section>
 
       {/* AEO Direct-Answer Summary */}
       <section className="section-block section-divider" aria-labelledby="tldr-heading">
         <Reveal>
           <div className="callout-box tone-lime">
-            <h2 id="tldr-heading">What is SnapDrop?</h2>
+            <h2 id="tldr-heading">What is <em className="accent">SnapDrop?</em></h2>
             <p className="section-lead">
               {SITE_META.descriptor}
             </p>
@@ -113,7 +104,7 @@ export default function HomePage() {
           <div className="section-header">
             <div>
               <span className="eyebrow eyebrow-lilac">Capabilities</span>
-              <h2 id="features-heading">Built for fast visual handoffs.</h2>
+              <h2 id="features-heading">Built for fast visual <em className="accent">handoffs.</em></h2>
               <p className="section-lead">
                 Full annotation studio, single-file voiceover embedding, screen
                 recording, and private-by-default Google Drive sync.
@@ -124,7 +115,7 @@ export default function HomePage() {
             </Link>
           </div>
         </Reveal>
-        <FeatureGrid />
+        <FeatureGrid bento />
       </section>
 
       {/* Multi-Browser Support Matrix */}
@@ -163,18 +154,31 @@ export default function HomePage() {
         <WorkflowSteps />
       </section>
 
+      <section className="section-block" aria-labelledby="privacy-band">
+        <div className="callout-box tone-lilac">
+          <h2 id="privacy-band">Private by <em className="accent">default.</em></h2>
+          <ul className="card-list">
+            <li>Your Drive saves are private unless you choose link sharing.</li>
+            <li>Screenshot and recording edits are processed in your browser.</li>
+            <li>Optional AI suggests text annotations for visible issues.</li>
+          </ul>
+          <Link href="/privacy">Read the Privacy Policy <span aria-hidden="true">↗</span></Link>
+        </div>
+      </section>
+
       {/* Origin Story / Journey Teaser */}
       <section className="section-block section-divider" aria-labelledby="journey-heading">
         <Reveal>
           <div className="callout-box tone-lilac">
-            <span className="card-badge">HOW IT STARTED</span>
+            <span className="card-badge">Origin story</span>
             <h2 id="journey-heading" style={{ marginTop: '0.4rem' }}>
-              From a screenshot shortcut to six browsers + voiceover.
+              From a shortcut to six <em className="accent">browsers.</em>
             </h2>
             <p className="section-lead">
               I built SnapDrop to organize my screenshots, then added an editor,
               screen recording, and voice notes that travel with a capture.
             </p>
+            <div className="mini-timeline"><span>Screenshot shortcut</span><span>Annotation studio</span><span>Recording, voice notes and Firefox</span></div>
             <div className="button-row">
               <Link className="button" href="/journey">
                 Read Our Journey <span aria-hidden="true">↘</span>
@@ -182,6 +186,11 @@ export default function HomePage() {
             </div>
           </div>
         </Reveal>
+      </section>
+
+      <section className="section-block section-divider" aria-labelledby="quick-heading">
+        <div className="section-header"><h2 id="quick-heading">Quick <em className="accent">start.</em></h2></div>
+        <QuickStart repo={SITE_META.repo} archives={[archiveName('chromium'), archiveName('firefox')]} />
       </section>
 
       {/* Roadmap */}
@@ -217,7 +226,7 @@ export default function HomePage() {
         </Reveal>
       </section>
 
-      <CtaBanner title="Your next bug report starts with a capture" />
+      <CtaBanner />
     </>
   );
 }

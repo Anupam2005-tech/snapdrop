@@ -13,7 +13,7 @@ export default function JourneyPage() {
       <section className="section-block">
         <Breadcrumbs items={[{ label: 'Our Journey', href: '/journey' }]} />
         <span className="eyebrow">How It Started</span>
-        <h1 className="page-title">From one shortcut to six browsers.</h1>
+        <h1 className="page-title">From one shortcut to six <em className="accent">browsers.</em></h1>
         <p className="section-lead">
           I built SnapDrop to keep my screenshots organized and make it
           easier to explain what happened. I added annotations, recording,
@@ -25,7 +25,7 @@ export default function JourneyPage() {
         <div className="cards-3">
           {JOURNEY_MILESTONES.map((item, idx) => (
             <Reveal key={item.era} delayMs={idx * 80}>
-              <article className={`brutal-card tone-${item.tone}`} style={{ height: '100%' }}>
+              <article className={`site-card tone-${item.tone}`} style={{ height: '100%' }}>
                 <span className="card-badge">{item.era}</span>
                 <h2>{item.title}</h2>
                 <p>{item.story}</p>

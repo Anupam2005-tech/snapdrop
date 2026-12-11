@@ -4,7 +4,7 @@ export default function NotFound() {
   return (
     <section className="section-block">
       <div className="callout-box tone-lilac">
-        <span className="card-badge">404 · PAGE NOT FOUND</span>
+        <span className="card-badge">404 · Page not found</span>
         <h1 className="page-title" style={{ marginTop: '0.5rem' }}>
           Missed the drop.
         </h1>

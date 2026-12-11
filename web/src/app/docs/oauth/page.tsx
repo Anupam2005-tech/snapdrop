@@ -11,7 +11,7 @@ export default function OAuthDocsPage() {
   const googlePermissions = safeExternalLinkProps('https://myaccount.google.com/permissions');
 
   return (
-    <>
+    <div className="prose">
       <section className="section-block">
         <Breadcrumbs
           items={[
@@ -20,7 +20,7 @@ export default function OAuthDocsPage() {
           ]}
         />
         <span className="eyebrow eyebrow-lilac">Google Access</span>
-        <h1 className="page-title">Google sign-in and Drive access</h1>
+        <h1 className="page-title">Google sign-in and Drive <em className="accent">access</em></h1>
         <p className="section-lead">
           This website is public and requires no account. Inside the SnapDrop
           extension, Google sign-in identifies your account session, and Google
@@ -32,7 +32,7 @@ export default function OAuthDocsPage() {
         <div className="callout-box tone-lime">
           <h2 id="scopes-heading">Exact Google permissions requested</h2>
           <div className="table-wrap" style={{ marginTop: '1rem' }}>
-            <table className="brutal-table">
+            <table className="site-table">
               <thead>
                 <tr>
                   <th>Scope</th>
@@ -105,6 +105,6 @@ export default function OAuthDocsPage() {
       </section>
 
       <CtaBanner />
-    </>
+    </div>
   );
 }

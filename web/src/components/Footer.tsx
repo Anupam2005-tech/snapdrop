@@ -1,3 +1,5 @@
+'use client';
+
 import Link from 'next/link';
 import Image from 'next/image';
 import { FOOTER_COLUMNS, SITE_META } from '@/config/site';
@@ -7,8 +9,14 @@ export function Footer() {
   const authorLink = safeExternalLinkProps(SITE_META.author.githubUrl);
 
   return (
-    <footer className="site-footer">
-      <div className="footer-orbit" aria-hidden="true" />
+    <footer className="site-footer" onPointerMove={event => {
+      if (event.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const node = event.currentTarget;
+      node.style.setProperty('--footer-x', event.clientX - node.getBoundingClientRect().left + 'px');
+      node.style.setProperty('--footer-y', event.clientY - node.getBoundingClientRect().top + 'px');
+      node.toggleAttribute('data-cursor', true);
+    }} onPointerLeave={event => event.currentTarget.removeAttribute('data-cursor')}>
+      <span className="footer-cursor" aria-hidden="true">↖ Anupam</span>
       <div className="footer-inner">
         <div className="footer-grid">
           <div className="footer-brand">
@@ -72,7 +80,7 @@ export function Footer() {
                 <Link href="/report">Contact &amp; bug reports</Link> ·{' '}
               </>
             )}
-            Built by <a {...authorLink}>{SITE_META.author.name}</a>
+            Made with love and passion by <a {...authorLink}>{SITE_META.author.name}</a>
           </span>
         </div>
       </div>

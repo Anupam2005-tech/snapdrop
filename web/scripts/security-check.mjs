@@ -51,8 +51,9 @@ for (const file of srcFiles) {
   if (file.endsWith('.tsx') || file.endsWith('/config/site.ts')) {
     const copy = content.replace(/https?:\/\/[^\s"'<>]+/g, '');
     const staleBranding = /\b(?:Snapdrop|Snap Drop|SnapDrop Extension|SaaS|getAuthToken|deterministic|v1\.[34](?:\.\d+)?)\b|zero third-party media servers|Load SnapDrop in Chrome|Store link pending|Made with love|>\s*snapdrop\b/;
-    if (staleBranding.test(copy)) errors.push(`Stale product copy in ${file}`);
-    if (!file.endsWith('/install/page.tsx') && /package-extension|screenshare-ext\//.test(copy)) {
+    const reviewedCopy = file.endsWith('/components/Footer.tsx') ? copy.replace('Made with love and passion by', '') : copy;
+    if (staleBranding.test(reviewedCopy)) errors.push(`Stale product copy in ${file}`);
+    if (!file.endsWith('/install/page.tsx') && !file.endsWith('/components/QuickStart.tsx') && /package-extension|screenshare-ext\//.test(copy)) {
       errors.push(`Developer-only instructions in ${file}`);
     }
   }

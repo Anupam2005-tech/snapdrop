@@ -42,8 +42,8 @@ export interface NavItem {
 
 export const NAV_LINKS: NavItem[] = [
   { label: 'Features', href: '/features' },
-  { label: 'How it works', href: '/#how-it-works' },
-  { label: 'Install', href: '/install' },
+  { label: 'Our Journey', href: '/journey' },
+  { label: 'Roadmap', href: '/roadmap' },
   { label: 'FAQ', href: '/faq' },
 ];
 
@@ -53,6 +53,7 @@ export const FOOTER_COLUMNS = [
     links: [
       { label: 'Home', href: '/' },
       { label: 'Features', href: '/features' },
+      { label: 'How it works', href: '/#how-it-works' },
       { label: 'Roadmap', href: '/roadmap' },
       { label: 'Changelog', href: '/changelog' },
       { label: 'Our Journey', href: '/journey' },

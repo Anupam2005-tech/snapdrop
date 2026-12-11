@@ -42,7 +42,7 @@ export default function HomePage() {
       <section className="hero" aria-labelledby="hero-heading">
         <div className="hero-copy">
           <span className="eyebrow">Browser extension</span>
-          <h1 id="hero-heading">SnapDrop: screenshots that explain themselves.</h1>
+          <h1 id="hero-heading">SnapDrop: A Tool for Testing .</h1>
           <p>
             Capture screenshots and record your screen to document bugs, give
             feedback, or share a walkthrough. Annotate the capture, add an

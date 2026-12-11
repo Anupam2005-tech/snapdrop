@@ -16,7 +16,7 @@ For Google branding review, set the app name to **SnapDrop**. Verify the `sdrop.
 | STUDIO_DRIVE_TOKEN_KEY | Server-only base64 key for Drive refresh credentials. Generate a unique key with `openssl rand -base64 32` and add it as a Production Secret before deploying. Keep the same key across redeploys. Rotating it requires affected users to reconnect Drive. |
 | GOOGLE_PICKER_API_KEY / GOOGLE_PROJECT_NUMBER | Browser-restricted Picker key for the site and project number for the same Google project. Enable Drive API and Picker API. |
 | UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN | Server-only Redis REST credentials for sessions, single-use OAuth codes, quota counters and feedback. The Vercel integration's `KV_REST_API_URL` and `KV_REST_API_TOKEN` also work as a pair. Use the write-capable token. |
-| FORMSPREE_FORM_ID | xvkrgbab. Verify the notification inbox and allow submissions from sdrop.org if form restrictions are enabled. The form submits an email address and message. |
+| WEB3FORMS_ACCESS_KEY | Use the access key associated with the Web3Forms recipient inbox. Add it as a Vercel Production Secret before deploying the switch. Remove the previous Formspree setting after verifying delivery. The form submits a reply address and message. |
 | CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN | Account ID and server-only Workers AI API token from the same Cloudflare account. |
 | WORKERS_AI_DAILY_REQUEST_LIMIT | Positive global daily request cap. Start with 25 for a pilot. Zero disables AI. Per-account use is also capped at 120 calls/day. |
 | VISION_REVIEWED_GUIDANCE | Optional reviewed guidance (up to 2,000 characters), versioned with each deployment. Roll back to the previous deployment to revert it. |

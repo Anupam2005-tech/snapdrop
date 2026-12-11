@@ -9,7 +9,7 @@ const env = {
   UPSTASH_REDIS_REST_TOKEN: 'redis-secret',
   CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32),
   CLOUDFLARE_API_TOKEN: 'ai-secret',
-  FORMSPREE_FORM_ID: 'abcd1234',
+  WEB3FORMS_ACCESS_KEY: '00000000-0000-4000-8000-000000000001',
 };
 const send = { action: 'send', text: 'Broken capture', email: 'reporter@example.com' };
 const polish = { action: 'polish', text: 'it fail' };
@@ -48,9 +48,9 @@ test('canonical, Vercel preview and loopback browser origins survive Next URL no
   }
 });
 
-test('Formspree delivery works without AI and keeps addresses private', async () => {
+test('Web3Forms delivery works without AI and keeps the key and recipient private', async () => {
   const sendEnv = { ...env, CLOUDFLARE_API_TOKEN: undefined };
-  const data = { ...send, recipient: 'untrusted@example.test' };
+  const data = { ...send, recipient: 'untrusted@example.test', access_key: 'untrusted-key' };
   const fetcher = async (url, init) => {
     if (url === redis) {
       const [command, , keyCount, key, limit, ttl] = JSON.parse(init.body);
@@ -61,22 +61,35 @@ test('Formspree delivery works without AI and keeps addresses private', async ()
       assert.equal(ttl, 60);
       return Response.json({ result: 1 });
     }
-    assert.equal(url, 'https://formspree.io/f/abcd1234');
-    assert.deepEqual(JSON.parse(init.body), { subject: 'SnapDrop bug report', message: 'Broken capture', email: 'reporter@example.com' });
+    assert.equal(url, 'https://api.web3forms.com/submit');
+    assert.equal(init.method, 'POST');
+    assert.equal(init.headers['Content-Type'], 'application/json');
+    assert.deepEqual(JSON.parse(init.body), {
+      access_key: sendEnv.WEB3FORMS_ACCESS_KEY,
+      subject: 'SnapDrop bug report',
+      message: 'Broken capture',
+      email: 'reporter@example.com',
+    });
     assert.equal(init.headers.Authorization, undefined);
-    return Response.json({ next: 'https://formspree.io/thanks' });
+    return Response.json({ success: true, message: 'Email sent successfully' });
   };
   assert.deepEqual(await (await handleReport(request(data), sendEnv, fetcher)).json(), { accepted: true });
   const marketplaceEnv = {
-    FORMSPREE_FORM_ID: sendEnv.FORMSPREE_FORM_ID,
+    WEB3FORMS_ACCESS_KEY: sendEnv.WEB3FORMS_ACCESS_KEY,
     KV_REST_API_URL: redis,
     KV_REST_API_TOKEN: 'redis-secret',
   };
   assert.deepEqual(await (await handleReport(request(data), marketplaceEnv, fetcher)).json(), { accepted: true });
-  const error = await handleReport(request(data), sendEnv, async url => url === redis
-    ? Response.json({ result: 1 }) : Response.json({ errors: ['inbox@example.test'] }, { status: 422 }));
-  assert.equal(error.status, 502);
-  assert.doesNotMatch(await error.text(), /@example\.test/);
+});
+
+test('delivery failures keep provider details private and never claim the report was sent', async () => {
+  for (const [status, expected] of [[200, 502], [403, 502], [429, 429]]) {
+    const response = await handleReport(request(send), env, async url => url === redis
+      ? Response.json({ result: 1 })
+      : Response.json({ success: false, message: 'inbox@example.test' }, { status }));
+    assert.equal(response.status, expected);
+    assert.doesNotMatch(await response.text(), /@example\.test|accepted/);
+  }
 });
 
 test('report endpoint refuses AI actions without contacting providers', async () => {

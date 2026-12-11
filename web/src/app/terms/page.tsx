@@ -119,7 +119,7 @@ export default function TermsPage() {
         <p>
           SnapDrop relies on browser APIs and third-party services such as
           Google Drive, Vercel, Upstash Redis, Cloudflare Workers AI, and
-          Formspree. Features may change, pause, or become unavailable without
+          Web3Forms. Features may change, pause, or become unavailable without
           notice. To the extent permitted by law, SnapDrop is provided &ldquo;as
           is&rdquo; and &ldquo;as available&rdquo; without warranties of
           uninterrupted availability, accuracy, or fitness for a particular

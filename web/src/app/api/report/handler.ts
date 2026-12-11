@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import { upstashCredentials } from '../../../lib/upstash-config.ts';
 
 interface ReportEnv extends Record<string, string | undefined> {
-  FORMSPREE_FORM_ID?: string;
+  WEB3FORMS_ACCESS_KEY?: string;
 }
 
 // Check every budget before incrementing any of them, atomically across instances.
@@ -113,10 +113,10 @@ export async function handleReport(request: Request, env: ReportEnv, fetcher = f
     return fail('Enter a valid email address so we can reply.', 400);
   }
 
-  const { FORMSPREE_FORM_ID: form } = env;
+  const accessKey = env.WEB3FORMS_ACCESS_KEY?.trim();
   const credentials = upstashCredentials(env);
   const serviceUnavailable = 'The report service is unavailable. Your report is still here.';
-  if (!form || !/^[a-z0-9]+$/i.test(form)) {
+  if (!accessKey || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(accessKey)) {
     return fail('Report delivery is unavailable. Your report is still here.', 503);
   }
   if (!credentials) {
@@ -133,21 +133,21 @@ export async function handleReport(request: Request, env: ReportEnv, fetcher = f
 
   const unconfirmed = 'Report delivery could not be confirmed. Your report is still here.';
   try {
-    const response = await providerPost(fetcher, `https://formspree.io/f/${form}`,
-      { subject: 'SnapDrop bug report', email, message: text }, 10000);
+    const response = await providerPost(fetcher, 'https://api.web3forms.com/submit',
+      { access_key: accessKey, subject: 'SnapDrop bug report', email, message: text }, 10000);
     if (!response.ok) {
-      console.warn('SnapDrop report delivery rejected by Formspree', { status: response.status });
+      console.warn('SnapDrop report delivery rejected by Web3Forms', { status: response.status });
       if (response.status === 429) return fail('The report inbox is busy. Try again later.', 429);
       return fail(unconfirmed, 502);
     }
     const result = await response.json().catch(() => null);
-    if (!result || result.error || result.errors?.length || (result.ok !== true && typeof result.next !== 'string')) {
-      console.warn('SnapDrop received an unexpected Formspree response', { status: response.status });
+    if (result?.success !== true) {
+      console.warn('SnapDrop did not receive a Web3Forms success confirmation', { status: response.status });
       return fail(unconfirmed, 502);
     }
     return Response.json({ accepted: true });
   } catch {
-    console.warn('SnapDrop could not reach Formspree');
+    console.warn('SnapDrop could not reach Web3Forms');
     return fail(unconfirmed, 502);
   }
 }

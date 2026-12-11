@@ -1,89 +1,80 @@
 'use client';
 
-import Link from 'next/link';
 import Image from 'next/image';
+import Link from 'next/link';
+import PushpinTearFooter from '@/components/ui/pushpin-tear-footer';
 import { FOOTER_COLUMNS, SITE_META } from '@/config/site';
 import { safeExternalLinkProps } from '@/lib/security';
 
 export function Footer() {
-  const authorLink = safeExternalLinkProps(SITE_META.author.githubUrl);
+  const author = safeExternalLinkProps(SITE_META.author.githubUrl);
+  const repository = safeExternalLinkProps(SITE_META.repo);
 
   return (
-    <footer className="site-footer" onPointerMove={event => {
-      if (event.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const node = event.currentTarget;
-      node.style.setProperty('--footer-x', event.clientX - node.getBoundingClientRect().left + 'px');
-      node.style.setProperty('--footer-y', event.clientY - node.getBoundingClientRect().top + 'px');
-      node.toggleAttribute('data-cursor', true);
-    }} onPointerLeave={event => event.currentTarget.removeAttribute('data-cursor')}>
-      <span className="footer-cursor" aria-hidden="true">↖ Anupam</span>
-      <div className="footer-inner">
-        <div className="footer-grid">
-          <div className="footer-brand">
-            <Link className="wordmark" href="/">
-              <Image
-                className="brand-mark"
-                src={SITE_META.logo.svgPath}
-                width="32"
-                height="32"
-                alt={SITE_META.logo.alt}
-              />{' '}
-              {SITE_META.name}
+    <PushpinTearFooter
+      sheet={
+        <div className="tpf-inner">
+          <div className="tpf-top">
+            <div className="tpf-tools">
+              <button type="button" aria-label="Back to top" title="Back to top" onClick={() => {
+                const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+                window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' });
+              }}>
+                <svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M10 15V5m-4 4 4-4 4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              <a {...repository} aria-label="SnapDrop on GitHub" title="SnapDrop on GitHub">
+                <svg width="17" height="17" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.49c-2.23.48-2.7-.95-2.7-.95-.36-.92-.89-1.16-.89-1.16-.72-.49.06-.48.06-.48.8.05 1.22.82 1.22.82.71 1.22 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.96 0-.88.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.66 7.66 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.08-1.87 3.75-3.65 3.95.29.25.54.74.54 1.48v2.19c0 .21.14.46.55.38A8 8 0 0 0 8 0Z" />
+                </svg>
+              </a>
+            </div>
+            <Link href="/" className="tpf-logo" aria-label="SnapDrop home">
+              <Image src={SITE_META.logo.svgPath} width={34} height={34} alt={SITE_META.logo.alt} />
             </Link>
-            <p>{SITE_META.tagline}</p>
-            <p style={{ fontSize: '0.92rem' }}>{SITE_META.shortDescription}</p>
-            <span className="meta-pill">
-              v{SITE_META.version} · Chrome · Edge · Brave · Opera · Ulaa · Firefox
-            </span>
+            <Link className="tpf-contact" href="/report">
+              <span className="tpf-contact-long">Contact &amp; bug reports</span>
+              <span className="tpf-contact-short">Contact</span>
+            </Link>
           </div>
 
-          {FOOTER_COLUMNS.map((col) => (
-            <div key={col.title} className="footer-col">
-              <h2>{col.title}</h2>
-              <ul className="footer-links">
-                {col.links.map((item) => {
-                  const isExternal = 'external' in item && item.external;
-                  if (isExternal) {
-                    const ext = safeExternalLinkProps(item.href);
-                    return (
-                      <li key={item.label}>
-                        <a {...ext}>{item.label}</a>
-                      </li>
-                    );
-                  }
-                  return (
-                    <li key={item.label}>
-                      <Link href={item.href}>{item.label}</Link>
-                    </li>
-                  );
-                })}
-              </ul>
+          <div className="tpf-grid">
+            <div className="tpf-summary">
+              <strong>{SITE_META.tagline}</strong>
+              <p>{SITE_META.shortDescription}</p>
+              <span className="meta-pill">v{SITE_META.version}</span>
             </div>
-          ))}
+            {FOOTER_COLUMNS.map(column => (
+              <nav key={column.title} className="tpf-column" aria-label={column.title}>
+                <h2>{column.title}</h2>
+                <ul>
+                  {column.links.map(link => (
+                    <li key={link.label}>
+                      {'external' in link && link.external
+                        ? <a {...safeExternalLinkProps(link.href)}>{link.label}</a>
+                        : <Link href={link.href}>{link.label}</Link>}
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
+          </div>
         </div>
-
-        <div className="footer-bottom">
-          <span>
-            © 2026 {SITE_META.name} ·{' '}
-            <Link href="/privacy">Privacy Policy</Link> ·{' '}
-            <Link href="/terms">Terms of Service</Link>
-          </span>
-          <span>
-            {SITE_META.supportEmail ? (
-              <>
-                Contact:{' '}
-                <a href={`mailto:${SITE_META.supportEmail}`}>{SITE_META.supportEmail}</a>{' '}
-                ·{' '}
-              </>
-            ) : (
-              <>
-                <Link href="/report">Contact &amp; bug reports</Link> ·{' '}
-              </>
-            )}
-            Made with love and passion by <a {...authorLink}>{SITE_META.author.name}</a>
-          </span>
+      }
+      paper={
+        <div className="tpf-inner">
+          <Link href="/" className="tpf-word" aria-label="SnapDrop home">{SITE_META.name}</Link>
+          <div className="tpf-print">
+            <span>© 2026 {SITE_META.name}</span>
+            <nav aria-label="Legal">
+              <Link href="/privacy">Privacy Policy</Link>
+              <Link href="/terms">Terms of Service</Link>
+            </nav>
+            <span>Made with love and passion by <a {...author}>{SITE_META.author.name}</a></span>
+          </div>
         </div>
-      </div>
-    </footer>
+      }
+    />
   );
 }

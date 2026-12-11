@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type HTMLAttributes } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import './text-dia.css';
 
 export interface DiaTextProps extends HTMLAttributes<HTMLSpanElement> {
@@ -18,11 +18,18 @@ const wordTransition = {
 export function DiaText({ words, duration = 2000, className, ...props }: DiaTextProps) {
   const [index, setIndex] = useState(0);
   const [ready, setReady] = useState(false);
-  const reducedMotion = useReducedMotion();
+  const [reducedMotion, setReducedMotion] = useState(false);
   const count = words.length;
   const first = words[0];
 
-  useEffect(() => { setReady(true); }, []);
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setReducedMotion(preference.matches);
+    sync();
+    setReady(true);
+    preference.addEventListener('change', sync);
+    return () => preference.removeEventListener('change', sync);
+  }, []);
 
   useEffect(() => {
     if (reducedMotion || count < 2 || !Number.isFinite(duration) || duration <= 0) return;

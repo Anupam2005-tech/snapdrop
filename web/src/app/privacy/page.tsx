@@ -8,7 +8,7 @@ import { OAUTH_SCOPES, SITE_META, SITE_URL } from '@/config/site';
 export const metadata = buildPageMetadata({
   title: 'Privacy Policy',
   description:
-    'Read the SnapDrop Privacy Policy: what Google account and Drive data is accessed, how captures and voice notes stay in your browser, optional AI details, retention, and deletion.',
+    'See what data SnapDrop accesses, how it uses Google sign-in and Drive, what optional AI processes, and how to delete your data.',
   path: '/privacy',
 });
 

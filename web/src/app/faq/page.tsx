@@ -2,14 +2,13 @@ import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { FaqSection } from '@/components/FaqSection';
 import { CtaBanner } from '@/components/CtaBanner';
 import { buildPageMetadata } from '@/lib/seo';
-import { FAQ_ITEMS } from '@/lib/site-config';
+import { FAQ_ITEMS } from '@/config/site';
 
 export const metadata = buildPageMetadata({
   title: 'FAQ & Troubleshooting',
   description:
-    'Answers to common questions about SnapDrop Chrome extension: privacy, Google Drive OAuth scopes, Chrome vs Chromium support, shortcuts, and troubleshooting.',
+    'Answers to common SnapDrop questions about browsers, Google sign-in and Drive access, private captures, AI annotations, and keyboard shortcuts.',
   path: '/faq',
-  keywords: ['SnapDrop FAQ', 'chrome.identity.getAuthToken error', 'captureVisibleTab chrome://'],
 });
 
 export default function FaqPage() {
@@ -20,8 +19,7 @@ export default function FaqPage() {
         <span className="eyebrow">Answers &amp; Diagnostics</span>
         <h1 className="page-title">FAQ &amp; Troubleshooting.</h1>
         <p className="section-lead">
-          Direct answers for users, teams, and AI search assistants on how
-          SnapDrop captures, secures, and uploads browser screenshots.
+          Find answers about SnapDrop’s capture tools, browser installation, Google sign-in, and how your data is used.
         </p>
       </section>
 
@@ -44,45 +42,16 @@ export default function FaqPage() {
             </thead>
             <tbody>
               <tr>
-                <td>
-                  <strong>OAuth2 not granted / bad client id</strong>
-                </td>
-                <td>
-                  Your Google account is not listed as a Test User on the
-                  bundled development Client ID. Follow the{' '}
-                  <a href="/docs/oauth">OAuth Setup Guide</a> to add your own
-                  Chrome Extension Client ID.
-                </td>
+                <th scope="row">Google says access is blocked</th>
+                <td>Check the account you selected. During Google’s OAuth testing period, sign-in is limited to approved test accounts. See the <a href="/docs/oauth">Google sign-in guide</a>.</td>
               </tr>
               <tr>
-                <td>
-                  <strong>getAuthToken fails on Linux or Brave</strong>
-                </td>
-                <td>
-                  <code>chrome.identity.getAuthToken</code> requires official
-                  Google Chrome signed into a Google profile. Unbranded Chromium
-                  and forks cannot complete that flow.
-                </td>
+                <th scope="row">Browser cannot load the extension</th>
+                <td>Extract the package for your browser and select the folder containing <code>manifest.json</code>. Follow the <a href="/install">installation instructions</a>.</td>
               </tr>
               <tr>
-                <td>
-                  <strong>Manifest error on Load unpacked</strong>
-                </td>
-                <td>
-                  Ensure you selected the <code>screenshare-ext/</code>{' '}
-                  subfolder (where <code>manifest.json</code> lives), not the
-                  outer repository root.
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <strong>Capture fails on chrome:// or Web Store</strong>
-                </td>
-                <td>
-                  Chrome restricts <code>captureVisibleTab</code> on internal{' '}
-                  <code>chrome://</code> URLs, extension pages, and the Chrome
-                  Web Store. Test on any regular <code>https://</code> site.
-                </td>
+                <th scope="row">The capture editor cannot open</th>
+                <td>Test on a regular webpage. Internal browser pages and extension stores restrict what extensions can do.</td>
               </tr>
             </tbody>
           </table>

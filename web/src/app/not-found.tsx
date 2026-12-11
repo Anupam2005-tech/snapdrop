@@ -10,7 +10,7 @@ export default function NotFound() {
         </h1>
         <p className="section-lead">
           That route does not exist on SnapDrop. Jump back to the homepage or
-          open the Chrome installation guide.
+          open the installation guide for your browser.
         </p>
         <div className="button-row">
           <Link href="/" className="button">

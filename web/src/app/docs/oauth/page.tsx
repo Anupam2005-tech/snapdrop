@@ -8,7 +8,7 @@ import { OAUTH_SCOPES, SUPPORTED_BROWSERS } from '@/config/site';
 export const metadata = buildPageMetadata({
   title: 'Google Sign-In and Drive Setup',
   description:
-    'Understand how SnapDrop requests Google sign-in (openid) and Google Drive access (drive.file) across Chrome, Edge, Brave, Opera, Ulaa, and Firefox 140+, and how to revoke access.',
+    'Learn how SnapDrop uses Google sign-in and Drive permissions, what each scope allows, and how to revoke access.',
   path: '/docs/oauth',
 });
 

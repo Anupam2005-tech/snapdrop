@@ -8,7 +8,7 @@ import { SITE_META, SITE_URL } from '@/config/site';
 export const metadata = buildPageMetadata({
   title: 'Terms of Service',
   description:
-    'Read the SnapDrop Terms of Service: extension license, Google accounts, user-owned captures, acceptable use including AI non-consensual imagery bans, disclaimers, and contact.',
+    'Read the SnapDrop Terms of Service for Google sign-in, capture ownership, acceptable use, optional AI, and contact information.',
   path: '/terms',
 });
 

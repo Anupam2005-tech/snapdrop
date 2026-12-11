@@ -11,10 +11,10 @@ interface CtaBannerProps {
 
 export function CtaBanner({
   title = 'Ready to drop your first screenshot?',
-  description = 'Load SnapDrop in Chrome, connect your Google Drive account, and copy your first screenshot link.',
+  description = 'Install SnapDrop in a supported browser. Sign in to capture and choose where to save.',
   primaryLabel = 'Install SnapDrop',
   primaryHref = '/install',
-  secondaryLabel = 'OAuth Setup Guide',
+  secondaryLabel = 'Set up Google Drive',
   secondaryHref = '/docs/oauth',
 }: CtaBannerProps) {
   return (

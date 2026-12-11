@@ -1,29 +1,39 @@
+import Link from 'next/link';
 import { ROADMAP_ITEMS } from '@/config/site';
-import { Reveal } from './Reveal';
+import { ProductIcon, type ProductIconName } from './ProductIcon';
+
+const icons: Record<string, ProductIconName> = {
+  markup: 'annotate',
+  record: 'screen-recording',
+  write: 'ai-annotations',
+  'clip-trim': 'trim',
+};
+
+const statusIcons = { shipped: '✓', beta: '●', planned: '○' };
 
 export function RoadmapCards({ detailed = false }: { detailed?: boolean }) {
   return (
-    <div className="cards-3">
-      {ROADMAP_ITEMS.map((item, idx) => (
-        <Reveal key={item.id} delayMs={idx * 75}>
-          <article
-            id={item.id}
-            className={`site-card tone-${item.tone}`}
-            style={{ height: '100%' }}
-          >
-            <span className="card-badge">{item.badgeLabel}</span>
+    <>
+      <div className={`roadmap-grid${detailed ? ' roadmap-grid-detailed' : ''}`}>
+        {ROADMAP_ITEMS.map(item => (
+          <article key={item.id} id={item.id} className="site-card roadmap-card" data-status={item.status}>
+            <div className="roadmap-card-top">
+              <span className="product-icon"><ProductIcon name={icons[item.id]} /></span>
+              <span className="roadmap-status">
+                <span className="roadmap-status-mark" aria-hidden="true">{statusIcons[item.status]}</span>
+                {item.badgeLabel}
+              </span>
+            </div>
             <h3>{item.title}</h3>
             <p>{item.summary}</p>
-            {detailed && (
-              <ul className="card-list">
-                {item.bullets.map((bullet) => (
-                  <li key={bullet}>{bullet}</li>
-                ))}
-              </ul>
-            )}
+            {detailed && <ul className="card-list">{item.bullets.map(bullet => <li key={bullet}>{bullet}</li>)}</ul>}
           </article>
-        </Reveal>
-      ))}
-    </div>
+        ))}
+      </div>
+      <Link href="/report" className="roadmap-feedback">
+        <span>Missing something?</span>
+        <strong>Tell us <span aria-hidden="true">→</span></strong>
+      </Link>
+    </>
   );
 }

@@ -538,7 +538,7 @@ test('public homepage and legal copy work without JavaScript or sign-in', {
     await page.goto(website);
     await page.getByRole('heading', { name: 'Why SnapDrop asks for Google access' }).waitFor();
     const legal = page.locator('main').getByRole('link', { name: 'Privacy Policy', exact: true }).first();
-    assert.equal(await legal.evaluate(el => getComputedStyle(el.closest('.reveal-block')).opacity), '1');
+    assert.equal(await legal.evaluate(el => getComputedStyle(el.closest('section')).opacity), '1');
     await legal.click();
     await page.getByRole('heading', { name: 'SnapDrop Privacy Policy', exact: true }).waitFor();
     await page.getByRole('contentinfo').getByRole('link', { name: 'Terms of Service' }).first().click();

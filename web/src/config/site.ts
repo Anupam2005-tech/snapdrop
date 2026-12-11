@@ -315,7 +315,6 @@ export const ROADMAP_ITEMS: Array<{
   title: string;
   summary: string;
   bullets: string[];
-  tone: 'white' | 'lilac' | 'lime';
 }> = [
   {
     id: 'markup',
@@ -329,7 +328,6 @@ export const ROADMAP_ITEMS: Array<{
       'Crop, arrow, freehand draw, and opaque cover redaction',
       'Voice notes bundled with your screenshot into one WebM file',
     ],
-    tone: 'white',
   },
   {
     id: 'record',
@@ -342,7 +340,6 @@ export const ROADMAP_ITEMS: Array<{
       'Tab, window, or full-screen recording with pause and resume',
       'Overlay annotations and post-recording voice note embedding',
     ],
-    tone: 'lilac',
   },
   {
     id: 'write',
@@ -356,7 +353,6 @@ export const ROADMAP_ITEMS: Array<{
       'Optional opt-in AI text annotation suggestions (no image/video generation)',
       'Planned: attach captured frames directly to structured report templates',
     ],
-    tone: 'lime',
   },
   {
     id: 'clip-trim',
@@ -365,7 +361,6 @@ export const ROADMAP_ITEMS: Array<{
     title: 'Trim recordings',
     summary: 'Timeline trimming would let you remove unwanted time before exporting a recording.',
     bullets: ['This feature is planned.'],
-    tone: 'white',
   },
 ];
 

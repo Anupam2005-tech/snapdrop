@@ -3,7 +3,7 @@ import localFont from 'next/font/local';
 import './globals.css';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
-import { SITE_META, SITE_URL } from '@/config/site';
+import { SITE_META, SITE_URL, SUPPORTED_BROWSERS } from '@/config/site';
 
 const geist = localFont({ src: '../../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2', weight: '100 900', variable: '--font-geist', display: 'swap' });
 const mono = localFont({ src: '../../node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2', weight: '100 900', variable: '--font-geist-mono', display: 'swap', preload: false });
@@ -78,7 +78,10 @@ export default function RootLayout({
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>
-        <Navbar />
+        <Navbar stores={{
+          Chrome: SUPPORTED_BROWSERS.find(browser => browser.name === 'Google Chrome')?.storeUrl,
+          Firefox: SUPPORTED_BROWSERS.find(browser => browser.packageType === 'firefox')?.storeUrl,
+        }} />
         <main id="main-content">{children}</main>
         <Footer />
       </body>

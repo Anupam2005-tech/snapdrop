@@ -8,12 +8,13 @@ import { FaqSection } from '@/components/FaqSection';
 import { CtaBanner } from '@/components/CtaBanner';
 import { Reveal } from '@/components/Reveal';
 import { buildPageMetadata } from '@/lib/seo';
-import { FAQ_ITEMS, SITE_META } from '@/lib/site-config';
+import { FAQ_ITEMS, SITE_META } from '@/config/site';
 import { safeExternalLinkProps } from '@/lib/security';
 
 export const metadata = buildPageMetadata({
-  title: 'Screenshots & Screen Recordings to Drive',
-  description: SITE_META.description,
+  title: SITE_META.homeTitle,
+  description: SITE_META.homeDescription,
+  absoluteTitle: true,
   path: '/',
 });
 
@@ -27,20 +28,22 @@ const BROWSER_NAMES = [
 ];
 
 export default function HomePage() {
-  const repoLink = safeExternalLinkProps(SITE_META.githubRepo);
+  const googlePermissions = safeExternalLinkProps('https://myaccount.google.com/permissions');
+  const googlePolicy = safeExternalLinkProps('https://developers.google.com/terms/api-services-user-data-policy');
 
   return (
     <>
       <section className="hero" aria-labelledby="hero-heading">
         <div className="hero-copy">
           <span className="eyebrow">Browser extension</span>
-          <h1 id="hero-heading">SnapDrop</h1>
+          <h1 id="hero-heading">SnapDrop: screenshots that explain themselves.</h1>
           <p>
             Capture screenshots and record your screen to document bugs, give
             feedback, or share a walkthrough. Annotate the capture, add an
             optional voice note, then download it or save it privately to
             Google Drive.
           </p>
+          <p>This website is public. You don&apos;t need to sign in to read about SnapDrop.</p>
           <div className="browser-strip" aria-label="Supported browsers">
             {BROWSER_NAMES.map((browser) => (
               <span key={browser} className="browser-chip">
@@ -52,8 +55,8 @@ export default function HomePage() {
             <Link className="button" href="/install">
               Get SnapDrop <span aria-hidden="true">↘</span>
             </Link>
-            <Link className="button-secondary" href="/journey">
-              Our Journey →
+            <Link className="button-secondary" href="#how-it-works">
+              See how it works <span aria-hidden="true">→</span>
             </Link>
           </div>
         </div>
@@ -66,18 +69,36 @@ export default function HomePage() {
           <div className="callout-box tone-lime">
             <h2 id="tldr-heading">What is SnapDrop?</h2>
             <p className="section-lead">
-              The SnapDrop website is public. Google sign-in unlocks the capture
-              tools in the extension. Saving to Google Drive requires a separate
-              permission for the files and folders you use with SnapDrop.
+              {SITE_META.descriptor}
             </p>
             <p>
-              Optional AI suggests text annotations for visible software issues
-              in captures. SnapDrop’s AI feature does not generate images or
-              video. Read the <Link href="/privacy">SnapDrop Privacy Policy</Link>{' '}
-              for details about Google data and AI processing.
+              Optional AI suggests text annotations for visible software issues.
+              SnapDrop does not generate or distribute AI-generated images or video,
+              including non-consensual intimate imagery. See the{' '}
+              <Link href="/privacy">Privacy Policy</Link> and{' '}
+              <Link href="/terms">Terms of Service</Link>.
             </p>
           </div>
         </Reveal>
+      </section>
+
+      <section className="section-block section-divider" aria-labelledby="google-access-heading">
+        <h2 id="google-access-heading">Why SnapDrop asks for Google access</h2>
+        <ul className="card-list">
+          <li><strong>Google sign-in.</strong> The extension uses your unique Google account ID to start a session before you capture or record. It requests <code>openid</code>.</li>
+          <li><strong>Google Drive.</strong> When you save or pick a destination folder, SnapDrop requests <code>drive.file</code> to work with files and folders it creates or that you select. Link sharing is optional.</li>
+          <li>SnapDrop does not sell Google user data, use it for advertising, or use it to train AI models. You can withdraw access in <a {...googlePermissions}>Google Account Permissions</a>.</li>
+        </ul>
+        <p>
+          SnapDrop&apos;s use and transfer to any other app of information received from Google APIs will adhere to the{' '}
+          <a {...googlePolicy}>Google API Services User Data Policy</a>, including the Limited Use requirements.
+        </p>
+        <p>
+          Read the <Link href="/privacy">Privacy Policy</Link> and <Link href="/terms">Terms of Service</Link>.
+          For questions, {SITE_META.supportEmail
+            ? <a href={`mailto:${SITE_META.supportEmail}`}>{SITE_META.supportEmail}</a>
+            : <Link href="/report">contact SnapDrop</Link>}.
+        </p>
       </section>
 
       {/* Key Features */}
@@ -121,15 +142,14 @@ export default function HomePage() {
       </section>
 
       {/* How It Works */}
-      <section className="section-block section-divider" aria-labelledby="workflow-heading">
+      <section id="how-it-works" className="section-block section-divider" aria-labelledby="workflow-heading">
         <Reveal>
           <div className="section-header">
             <div>
               <span className="eyebrow eyebrow-lilac">Workflow</span>
               <h2 id="workflow-heading">How SnapDrop works.</h2>
               <p className="section-lead">
-                Four deterministic steps inside your browser—zero third-party
-                media servers.
+                Capture, edit, and combine your notes in your browser before you export.
               </p>
             </div>
           </div>
@@ -146,61 +166,14 @@ export default function HomePage() {
               From a screenshot shortcut to six browsers + voiceover.
             </h2>
             <p className="section-lead">
-              SnapDrop started to eliminate cluttered screenshot folders, evolved
-              into an in-browser annotation studio, and expanded in v1.3 with
-              WebM screen recording, single-file voiceover notes, and Firefox &amp;
-              Chromium browser packages.
+              I built SnapDrop to organize my screenshots, then added an editor,
+              screen recording, and voice notes that travel with a capture.
             </p>
             <div className="button-row">
               <Link className="button" href="/journey">
                 Read Our Journey <span aria-hidden="true">↘</span>
               </Link>
             </div>
-          </div>
-        </Reveal>
-      </section>
-
-      {/* Quick Install */}
-      <section
-        id="install"
-        className="section-block section-divider"
-        aria-labelledby="install-heading"
-      >
-        <Reveal>
-          <div className="section-header">
-            <div>
-              <span className="eyebrow">Quick Start</span>
-              <h2 id="install-heading">Load it in any supported browser.</h2>
-            </div>
-            <Link className="button" href="/install">
-              Full Browser Install Guide <span aria-hidden="true">↘</span>
-            </Link>
-          </div>
-
-          <div className="callout-box">
-            <ol className="install-list">
-              <li>
-                Build the Chromium &amp; Firefox packages with{' '}
-                <code>python3 scripts/package-extension.py --out /tmp/snapdrop-builds</code>{' '}
-                (or download from the <a {...repoLink}>SnapDrop repository ↗</a>).
-              </li>
-              <li>
-                For <strong>Chrome, Edge, Opera, Ulaa, or Brave</strong>: extract{' '}
-                <code>SnapDrop-1.4.2-chromium.zip</code> and load unpacked at{' '}
-                <code>chrome://extensions</code> (or your browser’s extensions
-                page).
-              </li>
-              <li>
-                For <strong>Firefox 140+</strong>: extract{' '}
-                <code>SnapDrop-1.4.2-firefox.zip</code> and load{' '}
-                <code>manifest.json</code> via <code>about:debugging</code> →{' '}
-                <strong>This Firefox</strong> → <strong>Load Temporary Add-on</strong>.
-              </li>
-            </ol>
-            <p style={{ marginBottom: 0 }}>
-              Sign in to capture or record. For Drive uploads, see our{' '}
-              <Link href="/docs/oauth">Multi-Browser Drive OAuth guide</Link>.
-            </p>
           </div>
         </Reveal>
       </section>
@@ -216,7 +189,7 @@ export default function HomePage() {
             <div>
               <span className="eyebrow eyebrow-lilac">Roadmap</span>
               <h2 id="roadmap-heading">What shipped &amp; what’s next.</h2>
-              <p className="section-lead">v1.3 highlights and upcoming releases.</p>
+              <p className="section-lead">See what is available today and what is planned.</p>
             </div>
             <Link className="button-secondary" href="/roadmap">
               Detailed roadmap →
@@ -238,7 +211,7 @@ export default function HomePage() {
         </Reveal>
       </section>
 
-      <CtaBanner />
+      <CtaBanner title="Your next bug report starts with a capture" />
     </>
   );
 }

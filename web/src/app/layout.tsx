@@ -1,24 +1,13 @@
 import type { Metadata, Viewport } from 'next';
-import { Archivo_Black, DM_Sans } from 'next/font/google';
+import '@fontsource/archivo-black/latin-400.css';
+import '@fontsource/dm-sans/latin-400.css';
+import '@fontsource/dm-sans/latin-500.css';
+import '@fontsource/dm-sans/latin-700.css';
 import './globals.css';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { JsonLd } from '@/components/JsonLd';
 import { SITE_META, SITE_URL } from '@/config/site';
-
-const dmSans = DM_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '700'],
-  variable: '--font-dm-sans',
-  display: 'swap',
-});
-
-const archivoBlack = Archivo_Black({
-  subsets: ['latin'],
-  weight: '400',
-  variable: '--font-archivo-black',
-  display: 'swap',
-});
 
 export const viewport: Viewport = {
   themeColor: '#faf6ea',
@@ -117,11 +106,6 @@ export default function RootLayout({
       },
       sameAs: [SITE_META.repo],
       description: SITE_META.descriptor,
-      offers: {
-        '@type': 'Offer',
-        price: '0',
-        priceCurrency: 'USD',
-      },
       featureList: [
         'Tab capture with crop, draw, arrow, text, and cover redaction tools',
         'Adjustable pen stroke width and annotation text size',
@@ -136,7 +120,6 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${dmSans.variable} ${archivoBlack.variable}`}
       data-scroll-behavior="smooth"
     >
       <body>

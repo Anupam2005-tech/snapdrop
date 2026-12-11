@@ -1,4 +1,4 @@
-"""Build unpacked-compatible Chromium and Firefox extension ZIPs."""
+"""Build manual-install Chromium and Firefox ZIPs and an Edge Add-ons submission ZIP."""
 import argparse
 import json
 from urllib.parse import urlparse
@@ -20,16 +20,18 @@ for folder in ('popup', 'studio'):
     assets.extend((root / folder).glob('*.*'))
 assets.extend((root / 'icons').glob('icon*.png'))
 assets.extend(path for path in (root / 'fonts').glob('*') if path.is_file())
-for browser in ('chromium', 'firefox'):
+for browser in ('chromium', 'firefox', 'edge'):
     manifest = json.loads((root / 'manifest.json').read_text())
     manifest['host_permissions'] = [args.report_site.rstrip('/') + '/*' if host == 'https://sdrop.org/*' else host for host in manifest['host_permissions']]
+    if browser in ('firefox', 'edge'):
+        # Edge Add-ons assigns the extension ID and rejects a manifest key.
+        manifest.pop('key', None)
     if browser == 'firefox':
         manifest['background'] = {'scripts': ['background.js'], 'type': 'module'}
         manifest['browser_specific_settings'] = {'gecko': {
             'id': 'snapdrop@anupam2005-tech.github.io', 'strict_min_version': '140.0',
             'data_collection_permissions': {'required': ['authenticationInfo'], 'optional': ['websiteContent', 'personalCommunications']},
         }}
-        manifest.pop('key', None)
         for perm in ('desktopCapture', 'offscreen'):
             manifest['permissions'].remove(perm)
     name = f"SnapDrop-{manifest['version']}-{browser}.zip"

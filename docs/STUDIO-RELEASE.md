@@ -48,3 +48,9 @@ Feedback is separate from capture consent. Review the private Redis keys matchin
 Generate both submission ZIPs with `python3 scripts/package-extension.py --out /tmp/snapdrop-release`. Upload Chromium to Chrome Web Store, Edge Add-ons and Opera Add-ons. Submit Firefox to AMO for signing. Register the resulting callback URLs and test the installed release with an account outside Google's test-user list. Verify capture and recording on Brave and Ulaa using the published Chromium listing. Set CHROME_STORE_URL, EDGE_STORE_URL, OPERA_STORE_URL and FIREFOX_STORE_URL to their approved listings, then rebuild the site. The install page displays availability for each store. No end-user API key or developer mode is required for a signed listing.
 
 Test cancellation, session expiry, service-worker restart, account switching, sign-out during analysis, timed WebM export and a real private Drive upload. Confirm inbox delivery separately. Verify live credentials, consent, inference quality, and quota usage before widening the rollout.
+
+## Microsoft Edge Add-ons package
+
+Run `python3 scripts/package-extension.py --out /tmp/snapdrop-builds` and submit `SnapDrop-<version>-edge.zip` in Partner Center. The Edge store ZIP omits the manifest `key` field because Partner Center assigns the extension ID. Use the Chromium ZIP for manual installations with the existing ID.
+
+Before testing Google sign-in with the Edge store build, append its exact `chrome.identity.getRedirectURL()` value to the existing `EXTENSION_REDIRECT_URLS` allowlist and redeploy the backend.

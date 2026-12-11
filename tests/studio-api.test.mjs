@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { createRequire } from "node:module";
+import { accountKey, hash, sealRefreshToken, sessionRecord } from "../web/src/app/api/studio/accounts.ts";
+const { OAuth2Client } = createRequire(new URL("../web/package.json", import.meta.url))("google-auth-library");
 import { POST, GET } from "../web/src/app/api/studio/[operation]/route.ts";
 const ctx = (operation) => ({ params: Promise.resolve({ operation }) });
 const redis = "https://snapdrop.upstash.io";
@@ -88,12 +91,12 @@ test("legacy consent and exhausted quota cannot send images to Cloudflare", asyn
     (await POST(req("analyze", { image: capture.image }, token), ctx("analyze"))).status,
     409,
   );
-  assert.deepEqual(commands.splice(0), ["GET"]);
+  assert.deepEqual(commands.splice(0), ["GET", "GET"]);
   assert.equal(
     (await POST(req("analyze", capture, token), ctx("analyze"))).status,
     429,
   );
-  assert.deepEqual(commands, ["GET", "EVAL"]);
+  assert.deepEqual(commands, ["GET", "GET", "EVAL"]);
 });
 
 test("studio sends a consented JPEG to Gemma on Workers AI and returns a normalized suggestion", async (t) => {
@@ -126,5 +129,87 @@ test("studio sends a consented JPEG to Gemma on Workers AI and returns a normali
     evidence: "Visible error",
     box: [30, 20, 200, 800],
   });
-  assert.equal(calls.mock.callCount(), 3);
+  assert.equal(calls.mock.callCount(), 4);
+});
+
+test("sign-in requests offline Drive authorization only when the user opts in", async (t) => {
+  const redirect = "https://snapdrop-fixture.chromiumapp.org/";
+  configure(t, { GOOGLE_CLIENT_ID: "test", GOOGLE_CLIENT_SECRET: "test", EXTENSION_REDIRECT_URLS: redirect });
+  t.mock.method(globalThis, "fetch", async () => Response.json({ result: "OK" }));
+  for (const purpose of ["login", "login-drive"]) {
+    const url = new URL("https://sdrop.org/api/studio/login");
+    url.search = new URLSearchParams({ redirect, challenge: "a".repeat(43), purpose });
+    const response = await GET(new Request(url), ctx("login"));
+    assert.equal(response.status, 302);
+    const params = new URL(response.headers.get("location")).searchParams;
+    if (purpose === "login-drive") {
+      assert.equal(params.get("access_type"), "offline");
+      assert.ok(params.get("scope").includes("https://www.googleapis.com/auth/drive.file"));
+    } else {
+      assert.equal(params.get("access_type"), null);
+      assert.equal(params.get("scope"), "openid");
+    }
+  }
+});
+
+test("Drive access refresh stays authenticated and never returns the refresh credential", async (t) => {
+  configure(t, {
+    GOOGLE_CLIENT_ID: "fixture",
+    GOOGLE_CLIENT_SECRET: "fixture",
+    STUDIO_DRIVE_TOKEN_KEY: Buffer.alloc(32, 7).toString("base64"),
+  });
+  const tokenHash = hash(token);
+  const sealed = sealRefreshToken("drive-refresh", account);
+  assert.ok(sealed && !sealed.includes("drive-refresh"));
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    assert.equal(url, redis);
+    const [command, key] = JSON.parse(init.body);
+    assert.equal(command, "GET");
+    const result = key === "session:" + tokenHash ? JSON.stringify({ account, issued: Date.now() })
+      : key === sessionRecord(account, tokenHash) ? sealed : null;
+    return Response.json({ result });
+  });
+  t.mock.method(OAuth2Client.prototype, "refreshAccessToken", async function () {
+    assert.equal(this.credentials.refresh_token, "drive-refresh");
+    return { credentials: { access_token: "access", expiry_date: 1234 } };
+  });
+  const response = await POST(req("drive-token", {}, token), ctx("drive-token"));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { account, token: "access", expires: 1234 });
+});
+
+test("account deletion removes corrections and Drive credentials and invalidates previously issued sessions", async (t) => {
+  configure(t);
+  const tokenHash = hash(token);
+  const sessionKey = "session:" + tokenHash;
+  const session = JSON.stringify({ account, issued: Date.now() - 1000 });
+  const namespace = accountKey(account);
+  const feedback = namespace + ":feedback:sample";
+  const legacy = "feedback:" + account + ":sample";
+  const drive = sessionRecord(account, tokenHash);
+  const otherHash = hash("b".repeat(43));
+  const otherSession = "session:" + otherHash;
+  const records = new Map([[sessionKey, session], [otherSession, session], [feedback, "example"], [legacy, "example"], [drive, "encrypted"]]);
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    assert.equal(url, redis);
+    const [command, key, value, pattern] = JSON.parse(init.body);
+    let result;
+    switch (command) {
+      case "GET": result = records.get(key) ?? null; break;
+      case "SET": records.set(key, value); result = "OK"; break;
+      case "DEL": records.delete(key); result = 1; break;
+      case "SSCAN": result = ["0", [tokenHash, otherHash]]; break;
+      case "SCAN": result = ["0", [...records.keys()].filter(item => item.startsWith(pattern.slice(0, -1)))]; break;
+      case "EXPIRE":
+      case "EVAL": result = 1; break;
+      default: assert.fail("Unexpected Redis command " + command);
+    }
+    return Response.json({ result });
+  });
+  assert.equal((await POST(req("delete", {}, token), ctx("delete"))).status, 400);
+  assert.equal((await POST(req("delete", { confirm: "delete" }, token), ctx("delete"))).status, 202);
+  assert.equal((await POST(req("session", {}, "b".repeat(43)), ctx("session"))).status, 401);
+  assert.equal((await POST(req("delete", { confirm: "delete" }, token), ctx("delete"))).status, 200);
+  assert.equal((await POST(req("session", {}, token), ctx("session"))).status, 401);
+  for (const key of [feedback, legacy, drive, otherSession]) assert.equal(records.has(key), false);
 });

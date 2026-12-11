@@ -92,7 +92,7 @@ export default function HomePage() {
         <h2 id="google-access-heading">Why SnapDrop asks for Google access</h2>
         <ul className="card-list">
           <li><strong>Google sign-in.</strong> The extension uses your unique Google account ID to start a session before you capture or record. It requests <code>openid</code>.</li>
-          <li><strong>Google Drive.</strong> When you save or pick a destination folder, SnapDrop requests <code>drive.file</code> to work with files and folders it creates or that you select. Link sharing is optional.</li>
+          <li><strong>Google Drive.</strong> When you connect Google Drive during sign-in or later, SnapDrop requests <code>drive.file</code> to work with files and folders it creates or that you select. Link sharing is optional.</li>
           <li>SnapDrop does not sell Google user data, use it for advertising, or use it to train AI models. You can withdraw access in <a {...googlePermissions}>Google Account Permissions</a>.</li>
         </ul>
         <p>

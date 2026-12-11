@@ -103,9 +103,14 @@ export async function handleReport(request: Request, env: ReportEnv, fetcher = f
     return fail('Invalid report payload.', error instanceof RangeError ? 413 : 400);
   }
   const text = typeof data?.text === 'string' ? data.text.trim() : '';
+  const email = typeof data?.email === 'string' ? data.email.trim() : '';
   const action = data?.action;
   if (!text || text.length > 6000 || action !== 'send') {
     return fail('Enter a report of up to 6,000 characters.', 400);
+  }
+
+  if (email.length > 254 || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)) {
+    return fail('Enter a valid email address so we can reply.', 400);
   }
 
   const { FORMSPREE_FORM_ID: form } = env;
@@ -126,15 +131,23 @@ export async function handleReport(request: Request, env: ReportEnv, fetcher = f
     return fail(serviceUnavailable, 503);
   }
 
+  const unconfirmed = 'Report delivery could not be confirmed. Your report is still here.';
   try {
     const response = await providerPost(fetcher, `https://formspree.io/f/${form}`,
-      { subject: 'SnapDrop bug report', message: text }, 10000);
-    const result = response.ok ? await response.json() : null;
-    if (!result || result.error || result.errors || (result.ok !== true && typeof result.next !== 'string')) {
-      return fail('The service could not confirm submission. Your report is still here.', 502);
+      { subject: 'SnapDrop bug report', email, message: text }, 10000);
+    if (!response.ok) {
+      console.warn('SnapDrop report delivery rejected by Formspree', { status: response.status });
+      if (response.status === 429) return fail('The report inbox is busy. Try again later.', 429);
+      return fail(unconfirmed, 502);
+    }
+    const result = await response.json().catch(() => null);
+    if (!result || result.error || result.errors?.length || (result.ok !== true && typeof result.next !== 'string')) {
+      console.warn('SnapDrop received an unexpected Formspree response', { status: response.status });
+      return fail(unconfirmed, 502);
     }
     return Response.json({ accepted: true });
   } catch {
-    return fail('The service could not confirm submission. Your report is still here.', 502);
+    console.warn('SnapDrop could not reach Formspree');
+    return fail(unconfirmed, 502);
   }
 }

@@ -105,7 +105,7 @@ function captureFixture(options = {}) {
         if (options.blocksInjection) throw new Error('Cannot access contents of the page.');
         return [{ documentId: 'webpage' }];
       } },
-      windows: { create: async options => { calls.window = options; } },
+      windows: { get: async () => ({ width: 1366, height: 768 }), create: async options => { calls.window = options; } },
       identity: {
         getAuthToken: (_settings, callback) => callback(token),
         removeCachedAuthToken: ({ token: expired }, callback) => {
@@ -203,9 +203,9 @@ test('overlapping capture requests do not start a second upload', async () => {
 test('popup capture opens the editor without uploading or changing history', async () => {
   const fixture = captureFixture();
   assert.equal((await fixture.openPanel()).success, true);
-  assert.equal(fixture.calls.panel.mode, 'editor');
-  assert.equal(fixture.calls.panel.key, 'draft');
-  await fixture.shortcut();
+  assert.equal(fixture.calls.window.type, 'normal');
+  assert.equal(fixture.calls.window.url, 'studio/editor.html#draft');
+  assert.equal(fixture.calls.panel, undefined);
   assert.equal(fixture.calls.captures, 1);
   assert.equal(fixture.calls.uploads.length, 0);
   assert.equal(fixture.history().length, 0);
@@ -221,7 +221,8 @@ test('explicit save uploads the edited pixels without recapturing the tab', asyn
 test('shortcut opens an editor and recorder opens without capturing a screenshot', async () => {
   const editor = captureFixture();
   await editor.shortcut();
-  assert.equal(editor.calls.panel.mode, 'editor');
+  assert.equal(editor.calls.window.type, 'normal');
+  assert.equal(editor.calls.window.url, 'studio/editor.html#draft');
   assert.equal(editor.calls.uploads.length, 0);
 
   const recorder = captureFixture();
@@ -234,7 +235,7 @@ test('restricted pages open a floating recorder or editor after capturing the or
   for (const [request, mode] of [['OPEN_RECORDER', 'recorder'], ['OPEN_EDITOR', 'editor']]) {
     const fixture = captureFixture({ blocksInjection: true });
     assert.equal((await fixture.openPanel(request)).success, true);
-    assert.equal(fixture.calls.window.type, 'popup');
+    assert.equal(fixture.calls.window.type, mode === 'editor' ? 'normal' : 'popup');
     assert.equal(fixture.calls.window.url, 'studio/' + mode + '.html' + (mode === 'editor' ? '#draft' : ''));
     assert.equal(fixture.calls.captures, mode === 'editor' ? 1 : 0);
     assert.equal(fixture.calls.uploads.length, 0);

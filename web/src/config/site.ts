@@ -163,7 +163,7 @@ export const OAUTH_SCOPES = [
   },
   {
     scope: 'https://www.googleapis.com/auth/drive.file',
-    whenRequested: 'Only when you click Save to Drive or Choose existing folder',
+    whenRequested: 'When you opt in during sign-in or connect Drive later',
     purpose:
       'Allows SnapDrop to create destination folders, check folder sharing settings, upload the file you save, and enable link sharing only if you check the sharing option. SnapDrop can only access files and folders it creates or that you select with Google Picker.',
   },
@@ -407,7 +407,7 @@ export const FAQ_ITEMS = [
   {
     question: 'What does Google Drive access mean?',
     answer:
-      'When you choose Save to Drive or Choose existing folder, SnapDrop requests the drive.file scope. SnapDrop can only access files and folders it creates or that you explicitly select with Google Picker—it cannot read unrelated files in your Drive.',
+      'SnapDrop requests drive.file when you opt in during sign-in or connect Drive later. SnapDrop can only access files and folders it creates or that you explicitly select with Google Picker—it cannot read unrelated files in your Drive.',
   },
   {
     question: 'Are SnapDrop captures public?',

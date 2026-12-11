@@ -24,8 +24,7 @@ export default function OAuthDocsPage() {
         <p className="section-lead">
           This website is public and requires no account. Inside the SnapDrop
           extension, Google sign-in identifies your account session, and Google
-          Drive access is requested separately only when you save or pick a
-          Drive folder.
+          Drive access is an optional choice you can approve during sign-in or when you connect Drive later.
         </p>
       </section>
 
@@ -65,8 +64,7 @@ export default function OAuthDocsPage() {
           <li>
             <strong>Sign in to SnapDrop:</strong> Open the SnapDrop popup in
             your browser toolbar and choose <strong>Sign in with Google</strong>.
-            Google asks only for basic sign-in (<code>openid</code>) so the
-            extension can verify your account ID.
+            The extension uses <code>openid</code> to verify your account ID. If you select Connect Google Drive, the same flow requests <code>drive.file</code>.
           </li>
           <li>
             <strong>Capture, annotate, or record:</strong> Capture a tab or
@@ -78,9 +76,7 @@ export default function OAuthDocsPage() {
             <strong>Save to Google Drive (optional):</strong> Expand{' '}
             <strong>Google Drive</strong> in the editor and click{' '}
             <strong>Save to Drive</strong> (or{' '}
-            <strong>Choose existing folder</strong>). Google then asks for{' '}
-            <code>drive.file</code> permission. Choose the same Google account
-            you used to sign in.
+            <strong>Choose existing folder</strong>). If you skipped Drive during sign-in, Google asks for <code>drive.file</code>. Use the same Google account. Once connected, SnapDrop can refresh access during your session.
           </li>
           <li>
             <strong>Private by default:</strong> Captures save privately unless

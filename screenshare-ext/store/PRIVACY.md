@@ -10,7 +10,7 @@ SnapDrop's use and transfer of information received from Google APIs adhere to t
 
 ## Data Collection
 
-SnapDrop processes screenshots in Chrome and sends them to Google Drive when you click Save to Drive. Formspree delivers submitted bug reports.
+SnapDrop processes screenshots in Chrome and sends them to Google Drive when you click Save to Drive. Formspree delivers submitted bug reports with your reply email address.
 
 ### What We Access
 
@@ -24,7 +24,7 @@ SnapDrop processes screenshots in Chrome and sends them to Google Drive when you
 
 The editor transfers screenshot blobs through extension-local IndexedDB and deletes each blob when received. Interrupted transfers are cleaned up on a later transfer or browser startup once five minutes old. Recording downloads stay local. Save to Drive transfers the WebM through the same temporary storage and uploads it directly to your chosen Google Drive folder. Link sharing requires an explicit selection.
 
-- **OAuth Tokens**: Google sign-in codes are exchanged by the publisher backend. Account IDs and expiring, revocable session records are held in Redis. Single-use OAuth exchange records expire after one minute. The extension keeps session and Drive access tokens in session storage.
+- **OAuth Tokens**: Google sign-in codes are exchanged by the publisher backend. Account IDs and expiring, revocable session records are held in Redis. Single-use OAuth exchange records expire after one minute. The extension keeps session and Drive access tokens in session storage. When you grant Drive access during sign-in or later, the backend can keep an encrypted refresh credential until the SnapDrop session expires or you sign out or delete your account.
 - **Settings** (folder path, format preference, capture mode): Stored locally using `chrome.storage.sync`, synced across your Chrome browsers via your Google account.
 - **Capture History** (thumbnail data URLs, filenames, timestamps, links): Stored locally using `chrome.storage.local`. This data never leaves your browser.
 
@@ -42,7 +42,7 @@ When AI is enabled, screenshots and sampled recording frames are sent to Cloudfl
 
 ## Your Control
 
-- You can disconnect Google Drive at any time from the extension's Settings panel.
+- You can sign out or delete your SnapDrop account in Settings. Deleting removes account-linked SnapDrop data and revokes sessions. Files you saved to Drive or downloaded remain where you saved them.
 - You can revoke the extension's OAuth access via your [Google Account Permissions](https://myaccount.google.com/permissions).
 - You can remove all extension data by uninstalling the extension from `chrome://extensions`.
 

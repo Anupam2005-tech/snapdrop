@@ -75,7 +75,9 @@ async function mockExtension(context, authenticated = true) {
     }];
     const listeners = new Set();
     window.chrome = {
-      storage:{local:{get:async()=>({'ai:fixture':true}),set:async()=>{}},onChanged:{addListener(){}}},
+      storage:{local:{get:async(key)=>({'ai:fixture':true,[key]:JSON.parse(localStorage.getItem(key) || 'null')}),set:async(values)=>{
+        for (const [key,value] of Object.entries(values)) localStorage.setItem(key,JSON.stringify(value));
+      }},onChanged:{addListener(){}}},
       permissions: {
         request: async (request) => {
           state.permissions = request;
@@ -98,18 +100,18 @@ async function mockExtension(context, authenticated = true) {
                 throw new Error('Cloudflare consent is required');
               return {label:'Payment failed',evidence:'Payment failed',box:[100,120,250,600]};
             }
+            case 'ACCOUNT_ACTION_STATUS': return { pending: false };
             case 'GET_SETTINGS': return { success: true, settings: { defaultFolder: 'QA/Checkout', defaultFormat: 'image/jpg' } };
             case 'GET_HISTORY': return { success: true, captures };
             case 'OPEN_EDITOR': {
               const { stageImage } = await import('/screenshare-ext/studio/transfers.js');
               const canvas = document.createElement('canvas');
-              canvas.width = 240;
-              canvas.height = 160;
+              [canvas.width, canvas.height] = state.captureSize || [240, 160];
               const ctx = canvas.getContext('2d');
               ctx.fillStyle = 'white';
               ctx.fillRect(0, 0, 240, 160);
               const id = await stageImage(await new Promise(resolve => canvas.toBlob(resolve)));
-              state.panelMessage({ type: 'SNAPDROP_PANEL', open: true, mode: 'editor', key: id });
+              window.open('/screenshare-ext/studio/editor.html#' + id, '_blank');
               return { success: true };
             }
             case 'OPEN_RECORDER': {
@@ -170,18 +172,25 @@ test('capture opens a local editor with crop, annotation, undo and explicit expo
   await page.goto(`${origin}/screenshare-ext/popup/popup.html`);
   await mountPanelFixture(page);
   const originalUrl = page.url();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const permission = page.getByRole('checkbox', { name: 'AI Agent' });
+  page.once('dialog', dialog => dialog.accept());
+  await permission.check();
+  await page.getByRole('button', { name: 'Back' }).click();
+  const editorWindow = page.waitForEvent('popup');
   await page.getByRole('button', { name: 'Capture Screenshot' }).click();
-  const editor = page.frameLocator('iframe[title="Edit screenshot"]');
+  const editor = await editorWindow;
+  await editor.setViewportSize({ width: 1100, height: 660 });
   const frameState = fn => editor.locator('body').evaluate(fn);
   assert.equal(page.url(), originalUrl);
   const image = editor.locator('#image');
   await image.waitFor();
   const drag = async (x, y, dx, dy) => {
     const box = await image.boundingBox();
-    await page.mouse.move(box.x + x, box.y + y);
-    await page.mouse.down();
-    await page.mouse.move(box.x + x + dx, box.y + y + dy);
-    await page.mouse.up();
+    await editor.mouse.move(box.x + x, box.y + y);
+    await editor.mouse.down();
+    await editor.mouse.move(box.x + x + dx, box.y + y + dy);
+    await editor.mouse.up();
   };
   const inkPixels = () => image.evaluate(el => {
     const { data } = el.getContext('2d').getImageData(0, 0, el.width, el.height);
@@ -189,9 +198,12 @@ test('capture opens a local editor with crop, annotation, undo and explicit expo
     for (let i = 0; i < data.length; i += 4) if (data[i] < 200) pixels++;
     return pixels;
   });
-  assert.equal(await frameState(()=>fixture.requests.some(m=>m.type==='STUDIO_REQUEST')),false);
-  await editor.locator('#ai-enabled').check();
-  await editor.getByRole('button',{name:'Confirm',exact:true}).click();
+  assert.equal(await editor.locator('#ai-enabled').isVisible(), false);
+  for (const viewport of [{ width: 1100, height: 800 }, { width: 1100, height: 660 }, { width: 720, height: 600 }]) {
+    await editor.setViewportSize(viewport);
+    assert.equal(await editor.locator('#tools').evaluate(el => el.scrollWidth <= el.clientWidth), true);
+    assert.equal(await editor.locator('body').evaluate(el => el.scrollHeight <= innerHeight), true);
+  }
   await editor.getByText('Suggested by AI · Payment failed').waitFor();
   assert.ok(await inkPixels()>0);
   await editor.getByRole('button',{name:'Undo',exact:true}).click();
@@ -210,23 +222,16 @@ test('capture opens a local editor with crop, annotation, undo and explicit expo
   await editor.getByRole('button', { name: 'Crop', exact: true }).click();
   await drag(10, 10, 120, 80);
   assert.equal(await image.evaluate(el => el.width), 120);
-  await editor.getByText('Undo', { exact: true }).click();
+  await editor.getByRole('button', { name: 'Undo', exact: true }).click();
   assert.equal(await image.evaluate(el => el.width), 240);
-  await editor.getByText('Redo', { exact: true }).click();
-  await page.getByRole('button', { name: 'Minimize' }).click();
-  assert.equal(await image.isVisible(), false);
-  await page.getByRole('button', { name: 'Restore' }).click();
-  assert.equal(await image.evaluate(el => el.width), 120);
-  await page.getByRole('button', { name: 'Close Edit screenshot' }).click();
-  await page.getByText('Discard your screenshot edits?').waitFor();
-  await page.getByRole('button', { name: 'Keep working' }).click();
-  const downloaded = page.waitForEvent('download');
+  await editor.getByRole('button', { name: 'Redo', exact: true }).click();
+  const downloaded = editor.waitForEvent('download');
   await editor.getByText('Download image', { exact: true }).click();
   assert.match((await downloaded).suggestedFilename(), /\.jpeg$/);
   assert.equal(await frameState(() => fixture.requests.some(m => m.type === 'SAVE_EDITED_IMAGE')), false);
   await frameState(() => { fixture.rejectSave = true; });
-  await editor.getByText('Google Drive', { exact: true }).click();
-  const save = editor.getByText('Save to Drive', { exact: true });
+  await editor.locator('#drive summary').click();
+  const save = editor.locator('#upload');
   await save.click();
   await editor.getByText('This Drive folder is shared.').waitFor();
   assert.equal(await editor.locator('#share').isChecked(), false);
@@ -237,6 +242,27 @@ test('capture opens a local editor with crop, annotation, undo and explicit expo
   assert.deepEqual(await frameState(() => fixture.uploadedSize), [120, 80]);
   assert.deepEqual(await frameState(() => fixture.requests.filter(m => m.type === 'SAVE_EDITED_IMAGE').map(m => m.data.audience)), ['private', 'anyone']);
   assert.equal(await editor.locator('#share').isChecked(), false);
+});
+
+test('native screenshot editor uses the available preview at both desktop sizes', async (t) => {
+  const { page, context } = await open(t, { width: 1920, height: 1080 });
+  await mockExtension(context);
+  await page.goto(`${origin}/screenshare-ext/popup/popup.html`);
+  await mountPanelFixture(page);
+  await page.evaluate(() => { fixture.captureSize = [1920, 1080]; });
+  const popup = page.waitForEvent('popup');
+  await page.getByRole('button', { name: 'Capture Screenshot' }).click();
+  const editor = await popup;
+  // New editor viewports for 1920x1080 and 1366x768 respectively.
+  for (const height of [800, 660]) {
+    await editor.setViewportSize({ width: 1100, height });
+    const preview = editor.locator('#image');
+    await preview.waitFor();
+    const bounds = await preview.boundingBox();
+    assert.ok(bounds.width * bounds.height >= 2 * (530 * .6) ** 2 * (16 / 9));
+    assert.equal(await editor.locator('#tools').evaluate(el => el.scrollWidth <= el.clientWidth), true);
+    assert.equal(await editor.locator('body').evaluate(el => el.scrollHeight <= innerHeight), true);
+  }
 });
 
 test('recorder handles picker cancellation, live AI consent, pause, resume and a downloadable WebM', async (t) => {
@@ -316,15 +342,20 @@ test('history searches legacy captures by filename, folder and date and copies t
   await mockExtension(context);
   await page.goto(`${origin}/screenshare-ext/popup/popup.html`);
   await page.getByRole('button', { name: 'History' }).click();
-  const search = page.getByRole('searchbox', { name: 'Search captures' });
-  const item = page.getByText('<img alt=fixture>checkout.png', { exact: true });
+  await page.getByRole('button', { name: 'Search captures' }).click();
+  const search = page.getByRole('searchbox', { name: 'Filename, folder or date' });
+  const item = page.locator('#history-list').getByText('<img alt=fixture>checkout.png', { exact: true });
   for (const query of ['checkout.png', 'QA/', '2026-06-02']) {
     await search.fill(query);
-    await item.waitFor();
+    await page.locator('#history-suggestions button').first().waitFor();
   }
+  await search.press('Enter');
+  await item.waitFor();
   await page.getByRole('button', { name: 'Copy link', exact: true }).click();
   assert.equal(await page.evaluate(() => fixture.clipboard), 'https://drive.google.com/open?id=legacy');
+  await page.getByRole('button', { name: 'Search captures' }).click();
   await search.fill('nothing matches');
+  await search.press('Enter');
   await page.getByText('No matching captures', { exact: true }).waitFor();
   assert.equal(await item.count(), 0);
 });
@@ -337,6 +368,29 @@ test('popup opens the hosted private report form', async t => {
   const opened = page.waitForEvent('popup');
   await page.getByRole('button', { name: /Write a bug report/ }).click();
   await (await opened).waitForURL('https://sdrop.org/report');
+});
+
+test('report form requires a reply address and keeps the draft after a delivery failure', {
+  skip: !website && 'Set SNAPDROP_WEB_URL to a running Next.js site',
+}, async (t) => {
+  const { page, context } = await open(t);
+  await context.route('**/api/report', async (route) => {
+    assert.deepEqual(route.request().postDataJSON(), {
+      action: 'send', email: 'reporter@example.com', text: 'The folder picker did not open.',
+    });
+    await route.fulfill({ status: 502, contentType: 'text/plain', body: 'Bad gateway' });
+  });
+  await page.goto(website + '/report');
+  const email = page.getByRole('textbox', { name: 'Your email' });
+  const message = page.getByRole('textbox', { name: 'Your report' });
+  const send = page.getByRole('button', { name: 'Send report' });
+  await message.fill('The folder picker did not open.');
+  assert.ok(await send.isDisabled());
+  await email.fill('reporter@example.com');
+  await send.click();
+  await page.getByText(/Report delivery could not be confirmed/).waitFor();
+  assert.equal(await email.inputValue(), 'reporter@example.com');
+  assert.equal(await message.inputValue(), 'The folder picker did not open.');
 });
 
 test('production website shows the brand and navigates on mobile and desktop', {
@@ -408,7 +462,7 @@ test('a delayed old auth check cannot unlock the popup after logout',async t=>{
     await route.fulfill({response,body:fixture+script});
   });
   await page.goto(origin+'/screenshare-ext/popup/popup.html');
-  await page.getByText('Checking sign-in…').waitFor();
+  await page.getByRole('status', { name: 'Loading account' }).waitFor();
   await page.evaluate(()=>window.signOutWhileChecking());
   await page.getByRole('button',{name:'Sign in with Google'}).waitFor();
   assert.equal(await page.getByRole('button',{name:'Capture Screenshot'}).count(),0);

@@ -5,6 +5,7 @@ let state = {
   authenticated: false,
   captureMode: 'tab',
   history: [],
+  historyQuery: '',
   settings: {},
 };
 
@@ -36,8 +37,8 @@ async function checkAuth() {
   const revision = ++authRevision;
   const res = await chrome.runtime.sendMessage({ type: 'CHECK_AUTH' }).catch(() => ({}));
   if (revision !== authRevision) return;
-  state.authenticated = res.authenticated;
-  if (res.authenticated) {
+  state.authenticated = res?.authenticated;
+  if (res?.authenticated) {
     state.account=res.account;
     const key='ai:cloudflare:'+res.account;
     const settings=await chrome.storage.local.get(key);
@@ -47,6 +48,14 @@ async function checkAuth() {
     loadSettings();
     loadHistory();
   } else {
+    state.account = null;
+    const action = await chrome.runtime.sendMessage({ type: 'ACCOUNT_ACTION_STATUS' }).catch(() => null);
+    if (revision !== authRevision) return;
+    $('#btn-account-retry').hidden = !action?.pending;
+    $('#btn-account-retry').textContent = action?.deleting ? 'Finish deleting account' : 'Finish signing out';
+    $('#btn-connect').hidden = Boolean(action?.pending);
+    const options = $('#view-onboarding .consent-options');
+    options.hidden = Boolean(action?.pending);
     showView('onboarding');
   }
 }
@@ -76,7 +85,7 @@ async function loadSettings() {
 
 async function loadHistory() {
   const res = await chrome.runtime.sendMessage({ type: 'GET_HISTORY' });
-  if (res.success) {
+  if (res.success && state.authenticated) {
     state.history = res.captures || [];
     renderHistory();
   }
@@ -87,15 +96,19 @@ function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (character) => entities[character]);
 }
 
-function renderHistory() {
-  const list = $('#history-list');
-  const query = $('#history-search').value.trim().toLowerCase();
-  const captures = state.history.filter((capture) => {
+function matchingCaptures(query) {
+  return state.history.filter((capture) => {
     const date = new Date(capture.timestamp);
     const isoDate = Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
     return [capture.fileName, capture.folder, date.toLocaleDateString(), isoDate]
       .some((value) => String(value ?? '').toLowerCase().includes(query));
   });
+}
+
+function renderHistory() {
+  const list = $('#history-list');
+  const query = state.historyQuery;
+  const captures = matchingCaptures(query);
   if (!captures.length) {
     list.innerHTML = `
       <div class="history-empty">
@@ -174,13 +187,20 @@ $('#btn-connect').addEventListener('click', async () => {
   $('#btn-connect').disabled = true;
   try {
     showToast('Opening Google account picker...', 'success');
-    const res = await chrome.runtime.sendMessage({ type: 'STUDIO_SIGN_IN' });
+    let ai = $('#consent-ai').checked;
+    if (ai && typeof browser !== 'undefined' && browser.runtime.getBrowserInfo) {
+      ai = await browser.permissions.request({ data_collection: ['websiteContent'] }).catch(() => false);
+    }
+    const res = await chrome.runtime.sendMessage({ type: 'STUDIO_SIGN_IN', drive: $('#consent-drive').checked, ai });
     if(revision!==authRevision)return;
     if (res.success) {
       await checkAuth();
       showToast('Signed in to SnapDrop.');
     } else {
-      showToast(res.error || 'Connection cancelled', 'error');
+      if (res.code === 'access_denied' && $('#consent-drive').checked) {
+        $('#consent-drive').checked = false;
+        showToast('Drive access was declined. Sign in again to capture locally.', 'error');
+      } else showToast(res.error || 'Connection cancelled', 'error');
     }
   } catch (err) {
     showToast(err.message || 'Connection failed', 'error');
@@ -189,26 +209,46 @@ $('#btn-connect').addEventListener('click', async () => {
 
 $('#ai-permission').onchange=async event=>{
   if(!state.authenticated || !state.account)return;
+  const account = state.account;
+  const revision = authRevision;
   let enabled=event.target.checked;
   if(enabled && typeof browser!=='undefined' && browser.runtime.getBrowserInfo) enabled=await browser.permissions.request({data_collection:['websiteContent']}).catch(()=>false);
-  if(enabled)enabled=confirm('Send screenshots and selected recording frames to Cloudflare Workers AI for automatic annotations? Audio and full recordings stay local.');
+  if(enabled)enabled=confirm('Send screenshots and selected recording frames to AI Agent for automatic annotations? Audio and full recordings stay local.');
+  if (revision !== authRevision || account !== state.account) return;
   event.target.checked=enabled;
-  await chrome.storage.local.set({['ai:cloudflare:'+state.account]:enabled});
+  await chrome.storage.local.set({['ai:cloudflare:'+account]:enabled});
 };
 
-// ---- Sign out ----
-$('#btn-sign-out').addEventListener('click', async () => {
+async function finishAccountAction(deleting = false) {
   ++authRevision;
   state.authenticated = false;
-  showView('onboarding');
-  const res = await chrome.runtime.sendMessage({ type: 'SIGN_OUT' });
-  if (res.success) {
-    state.authenticated = false;
-    showView('onboarding');
-    showToast('Disconnected from Google Drive');
-  } else {
-    showToast(res.error || 'Sign out failed', 'error');
+  state.history = [];
+  state.historyQuery = '';
+  $('#history-search').value = '';
+  showView('loading');
+  try {
+    const result = await chrome.runtime.sendMessage({
+      type: deleting ? 'DELETE_ACCOUNT' : 'SIGN_OUT',
+      clearLegacy: $('#clear-legacy').checked,
+    });
+    if (!result.success) throw Error(result.error || 'Account action could not finish. Please retry.');
+    await checkAuth();
+    showToast(deleting ? 'SnapDrop account deleted' : 'Signed out');
+  } catch (error) {
+    await checkAuth();
+    showToast(error.message, 'error');
   }
+}
+
+$('#btn-sign-out').onclick = () => finishAccountAction();
+$('#btn-account-retry').onclick = () => finishAccountAction($('#btn-account-retry').textContent.includes('deleting'));
+$('#btn-delete-account').onclick = () => {
+  $('#clear-legacy').checked = false;
+  $('#delete-dialog').returnValue = 'cancel';
+  $('#delete-dialog').showModal();
+};
+$('#delete-dialog').addEventListener('close', (event) => {
+  if (event.target.returnValue === 'delete') void finishAccountAction(true);
 });
 
 // ---- Settings save ----
@@ -237,14 +277,45 @@ $('#btn-settings').addEventListener('click', () => {
 
 $('#btn-back-main').addEventListener('click', () => showView('main'));
 $('#btn-back-main2').addEventListener('click', () => showView('main'));
-$('#history-search').addEventListener('input', renderHistory);
+const searchDialog = $('#history-dialog');
+const searchField = $('#history-search');
+function showSuggestions() {
+  const query = searchField.value.trim().toLowerCase();
+  const suggestions = matchingCaptures(query).slice(0, 5).map(capture => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = capture.fileName || capture.folder || 'Screenshot';
+    button.onclick = () => applyHistorySearch(button.textContent);
+    return button;
+  });
+  $('#history-suggestions').replaceChildren(...suggestions);
+}
+
+function applyHistorySearch(query) {
+  state.historyQuery = query.trim().toLowerCase();
+  searchDialog.close();
+  renderHistory();
+}
+
+$('#btn-history-search').onclick = () => {
+  searchField.value = state.historyQuery;
+  searchDialog.showModal();
+  searchField.focus();
+  showSuggestions();
+};
+searchDialog.addEventListener('close', () => $('#btn-history-search').focus());
+searchField.addEventListener('input', showSuggestions);
+searchField.addEventListener('keydown', event => {
+  if (event.key === 'Enter') { event.preventDefault(); applyHistorySearch(searchField.value); }
+});
+$('#setting-version').textContent = 'SnapDrop ' + (chrome.runtime.getManifest?.().version || '');
 for (const button of ['#btn-report-main']) {
   $(button).addEventListener('click', () => chrome.tabs.create({ url: 'https://sdrop.org/report' }));
 }
 
 // ---- Keyboard shortcut ----
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
+  if (e.key === 'Escape' && !document.querySelector('dialog[open]')) {
     const main = $('#view-main');
     if (main.classList.contains('hidden')) {
       showView(state.authenticated ? 'main' : 'onboarding');

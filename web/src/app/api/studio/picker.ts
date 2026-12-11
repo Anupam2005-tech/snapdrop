@@ -17,7 +17,7 @@ export function pickerPage(token: string, redirect: string) {
 <script nonce="${nonce}">const config=${config};
 gapi.load('picker',()=>{
 const view=new google.picker.DocsView(google.picker.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes('application/vnd.google-apps.folder');
-new google.picker.PickerBuilder().setAppId(config.project).setDeveloperKey(config.key).setOAuthToken(config.token).addView(view).setCallback(event=>{
+new google.picker.PickerBuilder().setOrigin(location.origin).setAppId(config.project).setDeveloperKey(config.key).setOAuthToken(config.token).addView(view).setCallback(event=>{
 if(event.action==='picked'||event.action==='cancel'){
 const target=new URL(config.redirect);target.hash=new URLSearchParams({folder:event.docs?.[0]?.id||''}); location.replace(target.href);
 }}).build().setVisible(true);});</script></body></html>`,
@@ -25,7 +25,7 @@ const target=new URL(config.redirect);target.hash=new URLSearchParams({folder:ev
       headers: {
         "Content-Type": "text/html;charset=utf-8",
         "Cache-Control": "no-store",
-        "Referrer-Policy": "no-referrer",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
         "Content-Security-Policy": `default-src 'none'; script-src 'nonce-${nonce}' 'strict-dynamic' https://apis.google.com; frame-src https://*.google.com; connect-src https://*.googleapis.com https://*.google.com; style-src 'unsafe-inline'; img-src https: data:; frame-ancestors 'none'; base-uri 'none'`,
       },
     },

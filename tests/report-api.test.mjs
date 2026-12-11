@@ -11,7 +11,7 @@ const env = {
   CLOUDFLARE_API_TOKEN: 'ai-secret',
   FORMSPREE_FORM_ID: 'abcd1234',
 };
-const send = { action: 'send', text: 'Broken capture' };
+const send = { action: 'send', text: 'Broken capture', email: 'reporter@example.com' };
 const polish = { action: 'polish', text: 'it fail' };
 
 function request(data, headers = {}) {
@@ -26,6 +26,8 @@ test('invalid reports make no provider requests', async () => {
   const fetcher = async () => assert.fail('Invalid input reached a provider');
   assert.equal((await handleReport(request(send, { origin: 'https://other.test' }), env, fetcher)).status, 403);
   assert.equal((await handleReport(request(send, { 'content-type': 'text/plain' }), env, fetcher)).status, 415);
+  assert.equal((await handleReport(request({ ...send, email: '' }), env, fetcher)).status, 400);
+  assert.equal((await handleReport(request({ ...send, email: 'reporter@example.com\nBcc: other@example.com' }), env, fetcher)).status, 400);
   assert.equal((await handleReport(request({ ...send, action: 'forward' }), env, fetcher)).status, 400);
   assert.equal((await handleReport(request({ ...send, text: 'a'.repeat(33000) }), env, fetcher)).status, 413);
 });
@@ -60,7 +62,7 @@ test('Formspree delivery works without AI and keeps addresses private', async ()
       return Response.json({ result: 1 });
     }
     assert.equal(url, 'https://formspree.io/f/abcd1234');
-    assert.deepEqual(JSON.parse(init.body), { subject: 'SnapDrop bug report', message: 'Broken capture' });
+    assert.deepEqual(JSON.parse(init.body), { subject: 'SnapDrop bug report', message: 'Broken capture', email: 'reporter@example.com' });
     assert.equal(init.headers.Authorization, undefined);
     return Response.json({ next: 'https://formspree.io/thanks' });
   };

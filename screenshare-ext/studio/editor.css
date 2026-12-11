@@ -1,0 +1,79 @@
+body { overflow: hidden; }
+.editor-shell {
+  --editor-border: #85788f;
+  --editor-purple: #6533db;
+  height: 100dvh;
+  max-width: 1100px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px;
+  container-type: inline-size;
+}
+.editor-topbar, .editor-footer, .editor-ai-wrap { flex: 0 0 auto; min-width: 0; }
+.editor-shell .toolbar {
+  width: 100%;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
+  min-width: 0;
+}
+.editor-shell .tool-group, .editor-shell .style-group, .editor-shell .history-group { flex-wrap: nowrap; gap: 4px; }
+.editor-shell .history-group { margin-inline-start: auto; }
+.editor-shell .toolbar-divider { display: block; width: 1px; height: 28px; flex: 0 0 1px; background: var(--editor-border); }
+.editor-shell .tool-btn, .editor-shell .step-btn, .editor-ai-bar button, .editor-ai-bar summary {
+  min-width: 28px; min-height: 28px; padding: 4px 6px; border: 1px solid var(--editor-border);
+  border-radius: 8px; background: #fff; color: #211a2b; font-size: 12px; white-space: nowrap;
+}
+.editor-shell .tool-btn[aria-pressed="true"] { background: var(--editor-purple); color: #fff; }
+.editor-shell .size-stepper { gap: 4px; min-width: 0; }
+.editor-shell .toolbar input[type="range"] { width: 58px; }
+.editor-shell .toolbar .control-caption, .editor-shell .history-group span { display: none; }
+.editor-shell .editor-hint { margin: 0; font-size: 12px; }
+.editor-shell .mic-btn { margin: 0; }
+.editor-shell .sheet {
+  flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; margin: 0; padding: 0;
+  display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center;
+}
+.editor-shell #image { object-fit: contain; max-height: 100%; max-width: 100%; }
+.editor-ai-wrap:has(.editor-ai-bar[hidden]) { display: none; }
+.editor-ai-bar {
+  height: 40px; display: flex; align-items: center; gap: 4px; padding: 4px 8px;
+  border: 1px solid var(--editor-border); border-radius: 8px; background: #f0e8fc;
+}
+.ai-popover { position: relative; min-width: 0; }
+.ai-popover summary { list-style: none; cursor: pointer; text-overflow: ellipsis; overflow: hidden; }
+.ai-popover summary::-webkit-details-marker { display: none; }
+.ai-options, .ai-popover > button {
+  position: absolute; top: calc(100% + 4px); z-index: 6; background: #fff;
+}
+.ai-options { display: grid; gap: 4px; min-width: 170px; padding: 8px; border: 1px solid var(--editor-border); border-radius: 8px; }
+.ai-options button { white-space: normal; text-align: left; }
+.editor-shell .editor-footer { width: 100%; gap: 4px; }
+.editor-shell .export-bar { display: flex; flex-wrap: nowrap; gap: 8px; min-width: 0; justify-content: center; }
+.editor-shell .export-bar > .saas-btn, .editor-shell .export-bar summary, .editor-shell #format {
+  border: 1px solid var(--editor-border); border-radius: 8px; min-height: 36px; font-size: 12px;
+}
+.editor-shell .drive-drawer { position: relative; }
+.editor-shell .drive-drawer summary { background: #d7ff66; color: #211a2b; }
+.editor-shell .drive-options {
+  position: absolute; z-index: 6; bottom: calc(100% + 8px); right: 0;
+  width: min(306px, 85vw); display: flex; flex-direction: column; align-items: stretch;
+  gap: 8px; padding: 12px; background: #faf6ea; border: 1px solid var(--editor-border); border-radius: 8px;
+  box-shadow: 0 8px 24px #211a2b30;
+}
+.editor-shell .drive-drawer:not([open]) .drive-options { display: none; }
+.editor-shell .folder-field { flex-direction: column; align-items: stretch; }
+.editor-shell .status-row { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0; }
+.editor-shell .status-row p { margin: 0; font-size: 12px; color: #51485a; }
+.editor-ai-status:empty { display: none; }
+@container (max-width: 700px) {
+  .editor-shell .toolbar .tool-btn > span { display: none; }
+  .editor-shell .toolbar .ink-control > span { display: none; }
+}
+@container (max-width: 490px) {
+  .editor-shell .toolbar .step-btn { display: none; }
+  .editor-shell .toolbar input[type="range"] { width: clamp(30px, 10vw, 58px); }
+}

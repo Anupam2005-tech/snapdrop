@@ -1013,3 +1013,5 @@ table.brutal-table {
 }
 
 :root { --font-dm-sans: 'DM Sans'; --font-archivo-black: 'Archivo Black'; }
+
+.report-email { width: 100%; min-height: 40px; padding: 8px 12px; font: inherit; color: var(--ink); background: var(--white); border: 2px solid var(--ink); }

@@ -13,9 +13,10 @@ For Google branding review, set the app name to **SnapDrop**. Verify the `sdrop.
 | NEXT_PUBLIC_SITE_URL | https://sdrop.org |
 | GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET | Credentials for a Google web OAuth client. Register the exact HTTPS callback `https://sdrop.org/api/studio/callback` and verify the domain and consent screen with Google. |
 | EXTENSION_REDIRECT_URLS | Comma-separated exact HTTPS values returned by `identity.getRedirectURL()` for the store-signed builds. Include the trailing slash when returned. Use separate preview settings for development IDs. |
+| STUDIO_DRIVE_TOKEN_KEY | Server-only base64 key for Drive refresh credentials. Generate a unique key with `openssl rand -base64 32` and add it as a Production Secret before deploying. Keep the same key across redeploys. Rotating it requires affected users to reconnect Drive. |
 | GOOGLE_PICKER_API_KEY / GOOGLE_PROJECT_NUMBER | Browser-restricted Picker key for the site and project number for the same Google project. Enable Drive API and Picker API. |
 | UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN | Server-only Redis REST credentials for sessions, single-use OAuth codes, quota counters and feedback. The Vercel integration's `KV_REST_API_URL` and `KV_REST_API_TOKEN` also work as a pair. Use the write-capable token. |
-| FORMSPREE_FORM_ID | xvkrgbab. Verify the notification inbox in Formspree. |
+| FORMSPREE_FORM_ID | xvkrgbab. Verify the notification inbox and allow submissions from sdrop.org if form restrictions are enabled. The form submits an email address and message. |
 | CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN | Account ID and server-only Workers AI API token from the same Cloudflare account. |
 | WORKERS_AI_DAILY_REQUEST_LIMIT | Positive global daily request cap. Start with 25 for a pilot. Zero disables AI. Per-account use is also capped at 120 calls/day. |
 | VISION_REVIEWED_GUIDANCE | Optional reviewed guidance (up to 2,000 characters), versioned with each deployment. Roll back to the previous deployment to revert it. |
@@ -25,6 +26,8 @@ Open **Cloudflare dashboard → Workers AI → Use REST API**. Copy the **Accoun
 SnapDrop uses Gemma 4 26B A4B on Workers AI. The Workers Free plan includes 10,000 Neurons per day across the Cloudflare account. Neurons per request vary with the image and output length. The application limit caps requests, so use the Cloudflare dashboard to track actual daily usage. [Model](https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/) · [Pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/)
 
 Remove the old `VERTEX_FLASH_MODEL`, `VERTEX_LOCATION`, and `VERTEX_DAILY_REQUEST_LIMIT` settings. If they were only used for Vertex AI, remove `GOOGLE_CLOUD_PROJECT` and its Application Default Credentials settings as well. Keep the OAuth and Picker settings for sign-in and Drive. Users updating from a previous release must enable AI again because the inference provider changed.
+
+Use one Google Cloud project for the OAuth client, Drive API, and Picker. Restrict the Picker key to Google Picker API and `https://sdrop.org/*`. SnapDrop sends the website origin as the Picker referrer. Check that an approved first sign-in allows a private save and destination selection, then repeat after the Drive access token expires. After adding the Vercel variables, redeploy production.
 
 ## Check inference quality before rollout
 

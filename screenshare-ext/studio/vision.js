@@ -108,6 +108,7 @@ export async function mountVision(onChange, onLost) {
       generation++;
       toggle.checked = !!changes[key].newValue;
       last = "";
+      onChange?.();
     }
   });
   setInterval(async () => {
@@ -132,7 +133,7 @@ export async function mountVision(onChange, onLost) {
     if (
       enabled &&
       !(await ask(
-        "Send screenshots and selected recording frames to Cloudflare Workers AI for automatic annotations? This choice is remembered for your account.",
+        "Send screenshots and selected recording frames to AI Agent for automatic annotations? This choice is remembered for your account.",
       ))
     ) {
       toggle.checked = false;
@@ -243,30 +244,43 @@ export async function mountVision(onChange, onLost) {
 export function suggestionControls(actions, refresh) {
   const edit = document.querySelector("#ai-edit"),
     share = document.querySelector("#ai-share");
-  const menu = document.createElement("select");
-  menu.setAttribute("aria-label", "AI suggestions");
-  edit.before(menu);
+  const bar = document.querySelector("#editor-ai-bar");
+  const menu = bar ? null : document.createElement("select");
+  const selection = document.querySelector("#ai-selection");
+  const options = document.querySelector("#ai-options");
+  if (menu) {
+    menu.setAttribute("aria-label", "AI suggestions");
+    edit.before(menu);
+  }
   const remove = document.createElement("button");
-  remove.textContent = "Remove suggestion";
+  remove.textContent = bar ? "Remove" : "Remove suggestion";
+  remove.setAttribute("aria-label", "Remove suggestion");
   edit.after(remove);
-  const selected = () => actions[Number(menu.value)];
+  let index = -1;
+  const selected = () => actions[menu ? Number(menu.value) : index];
   function sync() {
+    const suggestions = actions.flatMap((action, i) => action.ai ? [{ action, i }] : []);
+    if (bar) {
+      if (!suggestions.some((entry) => entry.i === index)) index = suggestions.at(-1)?.i ?? -1;
+      bar.hidden = !suggestions.length || !document.querySelector("#ai-enabled").checked;
+      selection.textContent = "✦ AI: " + (actions[index]?.text || "Suggestion");
+      options.replaceChildren(...suggestions.map(({ action, i }) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = action.text;
+        button.setAttribute("aria-pressed", String(index === i));
+        button.onclick = () => { index = i; options.parentElement.open = false; sync(); selection.focus(); };
+        return button;
+      }));
+      return;
+    }
     const old = menu.value;
-    menu.replaceChildren();
-    actions.forEach((a, i) => {
-      if (a.ai)
-        menu.add(
-          new Option(
-            (a.start === undefined ? "" : Math.floor(a.start) + "s · ") +
-              a.text,
-            i,
-          ),
-        );
-    });
-    if ([...menu.options].some((o) => o.value === old)) menu.value = old;
+    menu.replaceChildren(...suggestions.map(({ action, i }) => new Option(
+      (action.start === undefined ? "" : Math.floor(action.start) + "s · ") + action.text, i,
+    )));
+    if ([...menu.options].some((option) => option.value === old)) menu.value = old;
     else menu.selectedIndex = menu.options.length - 1;
-    for (const el of [menu, edit, share, remove])
-      el.hidden = !menu.options.length;
+    for (const el of [menu, edit, share, remove]) el.hidden = !suggestions.length;
   }
   const key = "correction-receipts:" + account;
   const ids = new Set();
@@ -300,7 +314,7 @@ export function suggestionControls(actions, refresh) {
   };
   remove.onclick = () => {
     if (selected()?.ai) {
-      actions.splice(Number(menu.value), 1);
+      actions.splice(menu ? Number(menu.value) : index, 1);
       refresh();
       sync();
     }
@@ -330,6 +344,11 @@ export function suggestionControls(actions, refresh) {
     receipt(result.id);
     await chrome.storage.local.set({ [key]: [...ids] });
   };
+  if (bar) bar.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const open = event.target.closest("details[open]");
+    if (open) { open.open = false; open.querySelector("summary").focus(); }
+  });
   sync();
   return sync;
 }

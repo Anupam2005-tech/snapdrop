@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SnapDrop",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "description": "Crop and annotate screenshots, save locally or to Drive, and record your screen as a WebM video.",
   "permissions": [
     "activeTab",

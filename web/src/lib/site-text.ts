@@ -24,7 +24,7 @@ export function siteText(full = false) {
     `${listingStatus} See ${SITE_URL}/install for manual installation.`,
     '',
     '## Privacy',
-    'The website is public. The extension asks for Google sign-in before capturing or recording. Saving to Google Drive or choosing a folder requires separate Drive permission.',
+    'The website is public. The extension asks for Google sign-in before capturing or recording. Google Drive permission is optional and can be granted when signing in or later.',
     FAQ_ITEMS.find(({ question }) => question === 'What does the optional AI feature send?')?.answer ?? '',
     `Privacy policy: ${SITE_URL}/privacy`,
     '',

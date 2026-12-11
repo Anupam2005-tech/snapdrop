@@ -6,38 +6,39 @@
   <title>Edit screenshot · SnapDrop</title>
   <link rel="stylesheet" href="studio.css">
   <link rel="stylesheet" href="../studio/controls.css">
+  <link rel="stylesheet" href="editor.css">
 </head>
 <body hidden>
   <main class="editor-shell">
-    <div><label><input id="ai-enabled" type="checkbox"> AI annotations</label> <span id="ai-status" role="status"></span> <button id="ai-edit">Edit suggestion</button> <button id="ai-share">Share correction</button></div>
+    <input id="ai-enabled" type="checkbox" hidden>
     <header class="editor-topbar">
       <fieldset id="tools" class="toolbar" aria-label="Annotation tools" disabled>
         <div class="tool-group" role="group" aria-label="Drawing tools">
-          <button type="button" class="tool-btn" data-tool="crop" aria-pressed="true">
+          <button type="button" class="tool-btn" data-tool="crop" title="Crop" aria-label="Crop" aria-pressed="true">
             <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
               <path d="M5 1v12a1 1 0 001 1h11M1 5h12a1 1 0 011 1v11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
             </svg>
             <span>Crop</span>
           </button>
-          <button type="button" class="tool-btn" data-tool="pen" aria-pressed="false">
+          <button type="button" class="tool-btn" data-tool="pen" title="Draw" aria-label="Draw" aria-pressed="false">
             <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
               <path d="M12.8 2.7a1.8 1.8 0 012.5 2.5L6.2 14.3 2.5 15.5l1.2-3.7 9.1-9.1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
             </svg>
             <span>Draw</span>
           </button>
-          <button type="button" class="tool-btn" data-tool="arrow" aria-pressed="false">
+          <button type="button" class="tool-btn" data-tool="arrow" title="Arrow" aria-label="Arrow" aria-pressed="false">
             <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
               <path d="M4 14L14 4M7 4h7v7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
             <span>Arrow</span>
           </button>
-          <button type="button" class="tool-btn" data-tool="text" aria-pressed="false">
+          <button type="button" class="tool-btn" data-tool="text" title="Text" aria-label="Text" aria-pressed="false">
             <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
               <path d="M3.5 4.5V3h11v1.5M9 3v12M6.5 15h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
             <span>Text</span>
           </button>
-          <button type="button" class="tool-btn" data-tool="cover" aria-pressed="false">
+          <button type="button" class="tool-btn" data-tool="cover" title="Cover" aria-label="Cover" aria-pressed="false">
             <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
               <rect x="2.5" y="4" width="13" height="10" rx="2" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.6"/>
             </svg>
@@ -64,7 +65,7 @@
 
         <span class="toolbar-divider" aria-hidden="true"></span>
 
-        <button type="button" class="tool-btn mic-btn" id="mic-btn" title="Record voice note to embed with screenshot">
+        <button type="button" class="tool-btn mic-btn" id="mic-btn" aria-label="Voice note" title="Record voice note to embed with screenshot">
           <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
             <rect x="6.5" y="2" width="5" height="9" rx="2.5" stroke="currentColor" stroke-width="1.6"/>
             <path d="M4 8.5a5 5 0 0010 0M9 13.5V16M6.5 16h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
@@ -75,13 +76,13 @@
         <span class="toolbar-divider" aria-hidden="true"></span>
 
         <div class="history-group">
-          <button type="button" class="tool-btn" id="undo" disabled>
+          <button type="button" class="tool-btn" id="undo" aria-label="Undo" title="Undo" disabled>
             <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
               <path d="M4.5 7.5H11a4 4 0 110 8H8M4.5 7.5L7.5 4.5M4.5 7.5l3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
             <span>Undo</span>
           </button>
-          <button type="button" class="tool-btn" id="redo" disabled>
+          <button type="button" class="tool-btn" id="redo" aria-label="Redo" title="Redo" disabled>
             <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
               <path d="M13.5 7.5H7a4 4 0 100 8h3M13.5 7.5l-3-3M13.5 7.5l-3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
@@ -114,6 +115,19 @@
       <p id="hint" class="editor-hint">Drag across the area you want to keep.</p>
     </header>
 
+    <div class="editor-ai-wrap">
+      <div id="editor-ai-bar" class="editor-ai-bar" hidden>
+        <details id="ai-picker" class="ai-popover">
+          <summary id="ai-selection" aria-label="Choose an AI suggestion">AI Agent</summary>
+          <div id="ai-options" class="ai-options"></div>
+        </details>
+        <button id="ai-edit" aria-label="Edit suggestion">Edit</button>
+        <details class="ai-popover">
+          <summary aria-label="More suggestion actions">⋯</summary>
+          <button id="ai-share">Share correction</button>
+        </details>
+      </div>
+    </div>
     <div class="sheet">
       <canvas id="image" aria-label="Screenshot editing surface" hidden></canvas>
     </div>
@@ -137,7 +151,7 @@
         </button>
 
         <details id="drive" class="drive-drawer">
-          <summary class="saas-btn saas-btn-drive">
+          <summary class="saas-btn saas-btn-primary saas-btn-drive">
             <svg width="16" height="16" viewBox="0 0 87.3 78" aria-hidden="true">
               <path d="M6.6 66.85l3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8H0c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/>
               <path d="M43.65 25L29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3L1.2 48.5A9.06 9.06 0 000 53h27.5z" fill="#00ac47"/>
@@ -146,7 +160,7 @@
               <path d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/>
               <path d="M73.4 26.5l-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/>
             </svg>
-            <span>Google Drive</span>
+            <span>Save to Drive ▾</span>
           </summary>
           <div class="drive-options">
             <label class="folder-field">
@@ -167,7 +181,7 @@
                 <path d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/>
                 <path d="M73.4 26.5l-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/>
               </svg>
-              <span>Save to Drive</span>
+              <span>Save capture</span>
             </button>
           </div>
         </details>
@@ -175,6 +189,7 @@
 
       <div class="status-row">
         <p role="status" id="status">Loading screenshot…</p>
+        <p role="status" id="ai-status" class="editor-ai-status"></p>
       </div>
 
       <div id="saved-banner" class="saved-banner" hidden>

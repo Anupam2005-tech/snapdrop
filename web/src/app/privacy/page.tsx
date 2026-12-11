@@ -72,7 +72,7 @@ export default function PrivacyPage() {
             <strong>Browser-local media processing:</strong> Screenshots, annotations, screen recordings, and voice notes are processed and bundled into one file inside your browser.
           </li>
           <li>
-            <strong>Minimal Google scopes:</strong> Extension sign-in uses only <code>openid</code> (your unique Google account ID). Saving to Drive uses only <code>drive.file</code> so SnapDrop can access only the files and folders it creates or that you select.
+            <strong>Minimal Google scopes:</strong> Extension sign-in uses <code>openid</code> (your unique Google account ID). When you grant optional Drive access during sign-in or later, SnapDrop requests <code>drive.file</code> so SnapDrop can access only the files and folders it creates or that you select.
           </li>
           <li>
             <strong>Opt-in AI, text suggestions only:</strong> Optional AI annotations are off by default, send only a scaled single image to Cloudflare Workers AI, and never generate or synthesize images or video.
@@ -151,7 +151,7 @@ export default function PrivacyPage() {
                 <td><strong>Google Drive files &amp; folders created or selected</strong></td>
                 <td>Google Drive API (<code>drive.file</code>) &amp; Google Picker</td>
                 <td>Create destination folders, verify folder privacy, upload your chosen capture, and set link sharing only if you opt in</td>
-                <td>Your Google Drive; short-lived Drive access token in extension session storage (and up to 60s in Redis exchange record)</td>
+                <td>Your Google Drive. A short-lived access token is in extension session storage and can appear for up to 60 seconds in a one-time Redis exchange. Encrypted refresh credentials stay in Redis for the SnapDrop session so Google Drive access can renew without another prompt.</td>
                 <td>Google Drive API directly from your browser</td>
                 <td>Until you delete the files in Google Drive</td>
                 <td>Delete files in Google Drive; revoke <code>drive.file</code> at Google Account Permissions</td>
@@ -185,8 +185,8 @@ export default function PrivacyPage() {
               </tr>
               <tr>
                 <td><strong>Bug report submissions</strong></td>
-                <td>Text entered in <code>/report</code> form</td>
-                <td>Investigate bugs or answer user requests</td>
+                <td>Reporter email address and text entered in the <code>/report</code> form</td>
+                <td>Investigate bugs and reply to the reporter</td>
                 <td>Rate-limit keyed IP hash in Upstash Redis; message delivered to maintainer inbox</td>
                 <td>Formspree (email delivery), Upstash Redis (rate limit)</td>
                 <td>Rate-limit hash: ~1 min; delivered reports remain in Formspree/inbox</td>
@@ -332,6 +332,9 @@ export default function PrivacyPage() {
             <strong>Extension data:</strong> Sign out in SnapDrop to clear your
             session token and delete it from Redis. Uninstall SnapDrop or clear
             extension storage to delete local settings and the 10-item history.
+          </li>
+          <li>
+            <strong>Delete SnapDrop account:</strong> Use Settings to revoke your SnapDrop sessions and remove stored Drive credentials, submitted corrections, and local history linked to your account. A short-lived deletion record blocks reuse of revoked sessions. Older session lookups expire within seven days. Downloaded files and files in Drive are managed separately.
           </li>
           <li>
             <strong>Revoke Google access:</strong> Visit{' '}

@@ -16,6 +16,8 @@ const canvas = $('image');
 const ctx = canvas.getContext('2d');
 const base = document.createElement('canvas');
 const paint = base.getContext('2d');
+const display = document.createElement('canvas');
+const displayPaint = display.getContext('2d');
 const actions = [];
 const future = [];
 let original;
@@ -97,8 +99,36 @@ $('text-size-inc').onclick = () => { clampSize($('text-size'), 1); syncSizeReado
 
 function preview() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(base, 0, 0);
+  ctx.drawImage(display, 0, 0);
   if (gesture) drawAnnotation(ctx, gesture);
+}
+
+function drawSuggestion(context, action) {
+  if (!action.box) return;
+  const [top, left, bottom, right] = action.box;
+  const width = Math.max(0, right - left);
+  const height = Math.max(0, bottom - top);
+  const font = Math.max(12, Math.round(context.canvas.width / 95));
+  const pad = Math.ceil(font / 3);
+  const pillHeight = font + 2 * pad;
+  context.save();
+  context.fillStyle = '#6533db22';
+  context.fillRect(left, top, width, height);
+  context.lineWidth = 2;
+  context.strokeStyle = '#6533db';
+  context.strokeRect(left, top, width, height);
+  context.font = `600 ${font}px system-ui, sans-serif`;
+  context.textBaseline = 'top';
+  const pillWidth = Math.min(context.canvas.width, context.measureText(action.text).width + 2 * pad);
+  const x = Math.max(0, Math.min(left, context.canvas.width - pillWidth));
+  const y = Math.max(0, Math.min(top >= pillHeight + 2 ? top - pillHeight - 2 : top + 2, context.canvas.height - pillHeight));
+  context.fillStyle = '#6533db';
+  context.beginPath();
+  context.roundRect(x, y, pillWidth, pillHeight, 4);
+  context.fill();
+  context.fillStyle = '#fff';
+  context.fillText(action.text, x + pad, y + pad, Math.max(1, pillWidth - 2 * pad));
+  context.restore();
 }
 
 function apply(action) {
@@ -107,13 +137,20 @@ function apply(action) {
     const cropped = document.createElement('canvas');
     cropped.width = w;
     cropped.height = h;
-    cropped.getContext('2d').drawImage(base, x, y, w, h, 0, 0, w, h);
-    base.width = w;
-    base.height = h;
-    paint.drawImage(cropped, 0, 0);
-  } else {
-    drawAnnotation(paint, action);
+    const cropPaint = cropped.getContext('2d');
+    for (const destination of [paint, displayPaint]) {
+      const source = destination.canvas;
+      cropPaint.clearRect(0, 0, w, h);
+      cropPaint.drawImage(source, x, y, w, h, 0, 0, w, h);
+      source.width = w;
+      source.height = h;
+      destination.drawImage(cropped, 0, 0);
+    }
+    return;
   }
+  drawAnnotation(paint, action);
+  if (action.ai) drawSuggestion(displayPaint, action);
+  else drawAnnotation(displayPaint, action);
 }
 
 function refresh() {
@@ -126,15 +163,23 @@ function refresh() {
   updateDirty();
 }
 
-function updateDirty() {
-  const dirty = voiceDirty || actions.length !== savedActions.length || actions.some((action, index) => action !== savedActions[index]);
-  notifyPanel('SNAPDROP_STATE', { dirty });
+function hasUnsavedChanges() {
+  return voiceDirty || actions.length !== savedActions.length || actions.some((action, index) => action !== savedActions[index]);
 }
+function updateDirty() {
+  notifyPanel('SNAPDROP_STATE', { dirty: hasUnsavedChanges() });
+}
+if (window.top === window) window.addEventListener('beforeunload', (event) => {
+  if (hasUnsavedChanges()) event.preventDefault();
+});
 
 function rebuild() {
   base.width = original.width;
   base.height = original.height;
   paint.drawImage(original, 0, 0);
+  display.width = base.width;
+  display.height = base.height;
+  displayPaint.drawImage(original, 0, 0);
   actions.forEach(apply);
   refresh();
 }
@@ -307,7 +352,7 @@ $('copy-drive-link').onclick = async () => {
   } catch { /* fallback if clipboard blocked */ }
 };
 
-const vision=await mountVision(()=>analyzeImage());
+const vision=await mountVision(() => { syncSuggestions(); analyzeImage(); });
 function analyzeImage(){
   if(!original)return;
   const snapshot=[...actions];

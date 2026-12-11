@@ -56,7 +56,7 @@ export default function TermsPage() {
           This website is public and requires no account. Inside the SnapDrop
           extension, you sign in with a Google account you are authorized to
           use before capturing or recording. Saving files to Google Drive
-          requires separate Google Drive authorization and is subject to
+          requires optional Google Drive authorization and is subject to
           Google’s terms and your own Drive sharing settings.
         </p>
       </section>

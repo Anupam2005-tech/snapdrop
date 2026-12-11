@@ -72,7 +72,7 @@ export default function RootLayout({
       lang="en"
       data-scroll-behavior="smooth"
     >
-      <body>
+      <body suppressHydrationWarning>
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>

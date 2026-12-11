@@ -142,7 +142,7 @@ export default function PrivacyPage() {
               <tr>
                 <td><strong>Google account basics</strong> (unique <code>sub</code> identifier)</td>
                 <td>Google Sign-In (<code>openid</code> ID token)</td>
-                <td>Identify your account session in the extension, isolate local history, and enforce daily AI/feedback limits</td>
+                <td>Identify your account session in the extension and enforce daily AI and feedback limits</td>
                 <td>Hashed session token + ID in Upstash Redis; session token + ID in extension session storage</td>
                 <td>Google (OAuth sign-in), Vercel &amp; Upstash Redis (session hosting)</td>
                 <td>Up to 7 days per session (OAuth state 5 min; exchange code 60 sec)</td>
@@ -163,7 +163,7 @@ export default function PrivacyPage() {
                 <td>Crop, annotate, bundle optional audio into one file, and download or upload to your Drive</td>
                 <td>Processed in browser memory; held temporarily in extension IndexedDB during transfer</td>
                 <td>Only Google Drive if you click Save to Drive (or Cloudflare Workers AI for single scaled frames if AI is enabled)</td>
-                <td>Removed from IndexedDB after pickup or 5 minutes; last 10 Drive upload thumbnails/links kept locally</td>
+                <td>Removed from IndexedDB after retrieval or during a later cleanup if older than five minutes. The last 10 screenshot upload thumbnails and links stay local.</td>
                 <td>Uninstall extension or clear extension storage; delete downloaded files from your device</td>
               </tr>
               <tr>
@@ -316,8 +316,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Short-lived temporary storage:</strong> Local transfer
-            blobs in IndexedDB are deleted immediately upon retrieval or cleaned
-            up after 5 minutes.
+            blobs in IndexedDB are deleted upon retrieval. An unfinished transfer
+            older than five minutes is removed at a later cleanup.
           </li>
         </ul>
       </section>

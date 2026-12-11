@@ -55,7 +55,8 @@ for (const rel of [
   'src/app/robots.ts',
   'src/app/sitemap.ts',
   'src/app/manifest.ts',
-  'public/llms.txt',
+  'src/app/llms.txt/route.ts',
+  'src/app/llms-full.txt/route.ts',
   'src/lib/seo.ts',
   'src/lib/security.ts',
 ]) {

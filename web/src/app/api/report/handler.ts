@@ -88,6 +88,19 @@ function acceptsOrigin(request: Request, env: ReportEnv) {
     && loopback.test(host) && origin === `http://${host}`;
 }
 
+async function web3FormsRejection(response: Response) {
+  const result = await response.json().catch(() => null);
+  if (!result) return 'non-json-response';
+  const message = typeof result.message === 'string' ? result.message : '';
+  // Log fixed categories only. Provider messages can echo submitted data.
+  if (/access[ _-]?key|api[ _-]?key/i.test(message)) return 'access-key';
+  if (/domain|origin|referr?er/i.test(message)) return 'domain-or-origin';
+  if (/captcha|spam/i.test(message)) return 'spam-or-captcha';
+  if (/ip address|server.side|cloud provider/i.test(message)) return 'network-or-server-policy';
+  if (/verif|activat/i.test(message)) return 'verification-or-activation';
+  return 'unclassified';
+}
+
 export async function handleReport(request: Request, env: ReportEnv, fetcher = fetch) {
   if (!acceptsOrigin(request, env)) {
     return fail('Request origin rejected.', 403);
@@ -136,7 +149,10 @@ export async function handleReport(request: Request, env: ReportEnv, fetcher = f
     const response = await providerPost(fetcher, 'https://api.web3forms.com/submit',
       { access_key: accessKey, subject: 'SnapDrop bug report', email, message: text }, 10000);
     if (!response.ok) {
-      console.warn('SnapDrop report delivery rejected by Web3Forms', { status: response.status });
+      console.warn('SnapDrop report delivery rejected by Web3Forms', {
+        status: response.status,
+        reason: await web3FormsRejection(response),
+      });
       if (response.status === 429) return fail('The report inbox is busy. Try again later.', 429);
       return fail(unconfirmed, 502);
     }

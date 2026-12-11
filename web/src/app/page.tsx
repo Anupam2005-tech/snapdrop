@@ -4,6 +4,7 @@ import { BrowserIcon } from '@/components/BrowserIcon';
 import { QuickStart } from '@/components/QuickStart';
 import { FeatureGrid } from '@/components/FeatureGrid';
 import { BrowserMatrix } from '@/components/BrowserMatrix';
+import { DiaText } from '@/components/ui/text-dia';
 import { HowItWorks } from '@/components/ui/how-it-works';
 import { RoadmapCards } from '@/components/RoadmapCards';
 import { FaqSection } from '@/components/FaqSection';
@@ -44,7 +45,7 @@ export default function HomePage() {
       <section className="hero" aria-labelledby="hero-heading">
         <div className="hero-copy">
           <span className="eyebrow"><i className="release-dot" aria-hidden="true" /> v{SITE_META.version} · Browser extension</span>
-          <h1 id="hero-heading">Screenshots that <em className="accent">explain</em> themselves.</h1>
+          <h1 id="hero-heading">Screenshots that <em className="accent"><DiaText words={['explain']} /></em> themselves.</h1>
           <p className="hero-summary">Capture, annotate, add a voice note, and drop it privately into Google Drive.</p>
           <div className="button-row">
             <Link className="button" href="/install">Get SnapDrop <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 4 8 8m0-6v6H6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></Link>

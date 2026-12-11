@@ -4,12 +4,7 @@ import { CtaBanner } from '@/components/CtaBanner';
 import { FORMATS, LIMITS, SHORTCUTS } from '@/config/site';
 import { buildPageMetadata } from '@/lib/seo';
 
-export const metadata = buildPageMetadata({
-  title: 'Features and keyboard shortcuts',
-  description:
-    'Explore SnapDrop screenshot annotations, screen recording, voice notes, Google Drive saves, keyboard shortcuts, and export formats.',
-  path: '/features',
-});
+export const metadata = buildPageMetadata('/features');
 
 export default function FeaturesPage() {
   return (

@@ -460,3 +460,19 @@ export const FAQ_ITEMS = [
       'Use the form at sdrop.org/report for private reports and deletion requests. Use GitHub Issues only for information you are comfortable making public.',
   },
 ];
+
+export const PAGES = {
+  '/': { title: SITE_META.homeTitle, description: SITE_META.homeDescription, label: 'Home', image: 'home' },
+  '/features': { title: 'Features and keyboard shortcuts', description: 'Explore SnapDrop screenshot annotations, screen recording, voice notes, Google Drive saves, keyboard shortcuts, and export formats.', label: 'Features', image: 'features' },
+  '/install': { title: 'Install the browser extension', description: 'Install SnapDrop for Chrome, Edge, Brave, Opera, Ulaa, or Firefox. See browser store availability and instructions for manual installation.', label: 'Install', image: 'install' },
+  '/journey': { title: 'How SnapDrop started', description: 'Anupam describes why he built SnapDrop and how it grew from a screenshot shortcut into a browser extension for editing and recording.', label: 'Our Journey', image: 'journey' },
+  '/roadmap': { title: 'Product Roadmap', description: 'SnapDrop screenshot editing, WebM recording and upcoming clip editing features.', label: 'Roadmap', image: 'roadmap' },
+  '/faq': { title: 'FAQ & Troubleshooting', description: 'Answers to common SnapDrop questions about browsers, Google sign-in and Drive access, private captures, AI annotations, and keyboard shortcuts.', label: 'FAQ', image: 'faq' },
+  '/privacy': { title: 'Privacy Policy', description: 'See what data SnapDrop accesses, how it uses Google sign-in and Drive, what optional AI processes, and how to delete your data.', label: 'Privacy Policy', image: 'privacy' },
+  '/terms': { title: 'Terms of Service', description: 'Read the SnapDrop Terms of Service for Google sign-in, capture ownership, acceptable use, optional AI, and contact information.', label: 'Terms of Service', image: 'terms' },
+  '/docs/oauth': { title: 'Google Sign-In and Drive Setup', description: 'Learn how SnapDrop uses Google sign-in and Drive permissions, what each scope allows, and how to revoke access.', label: 'Google sign-in and Drive', image: 'oauth' },
+  '/report': { title: 'Report a bug', description: 'Report a SnapDrop extension or website issue privately. Include your browser, the steps you tried, and what happened.', label: 'Report a bug', image: 'report' },
+  '/changelog': { title: 'Changelog', description: 'See dated SnapDrop changes for browser packages, capture and annotation tools, and Google sign-in.', label: 'Changelog', image: 'changelog' },
+} as const;
+
+export type PagePath = keyof typeof PAGES;

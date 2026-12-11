@@ -8,24 +8,12 @@ import { FaqSection } from '@/components/FaqSection';
 import { CtaBanner } from '@/components/CtaBanner';
 import { Reveal } from '@/components/Reveal';
 import { buildPageMetadata } from '@/lib/seo';
-import { FAQ_ITEMS, SITE_META } from '@/config/site';
+import { FAQ_ITEMS, SITE_META, SITE_URL, SUPPORTED_BROWSERS } from '@/config/site';
+import { JsonLd } from '@/components/JsonLd';
+import { applicationSchema } from '@/lib/application-schema';
 import { safeExternalLinkProps } from '@/lib/security';
 
-export const metadata = buildPageMetadata({
-  title: SITE_META.homeTitle,
-  description: SITE_META.homeDescription,
-  absoluteTitle: true,
-  path: '/',
-});
-
-const BROWSER_NAMES = [
-  'Chrome',
-  'Edge',
-  'Opera',
-  'Ulaa',
-  'Brave',
-  'Firefox 140+',
-];
+export const metadata = buildPageMetadata('/');
 
 export default function HomePage() {
   const googlePermissions = safeExternalLinkProps('https://myaccount.google.com/permissions');
@@ -33,6 +21,24 @@ export default function HomePage() {
 
   return (
     <>
+      <JsonLd id="home-schema" data={[
+        {
+          '@context': 'https://schema.org',
+          '@type': 'WebSite',
+          name: SITE_META.name,
+          alternateName: SITE_META.alternateName,
+          url: SITE_URL,
+          description: SITE_META.descriptor,
+          inLanguage: 'en-US',
+        },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'Person',
+          name: SITE_META.author.name,
+          url: SITE_META.author.githubUrl,
+        },
+        applicationSchema,
+      ]} />
       <section className="hero" aria-labelledby="hero-heading">
         <div className="hero-copy">
           <span className="eyebrow">Browser extension</span>
@@ -45,7 +51,7 @@ export default function HomePage() {
           </p>
           <p>This website is public. You don&apos;t need to sign in to read about SnapDrop.</p>
           <div className="browser-strip" aria-label="Supported browsers">
-            {BROWSER_NAMES.map((browser) => (
+            {SUPPORTED_BROWSERS.map(({ name: browser }) => (
               <span key={browser} className="browser-chip">
                 {browser}
               </span>

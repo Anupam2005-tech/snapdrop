@@ -4,12 +4,7 @@ import { RoadmapCards } from '@/components/RoadmapCards';
 import { CtaBanner } from '@/components/CtaBanner';
 import { buildPageMetadata } from '@/lib/seo';
 
-export const metadata = buildPageMetadata({
-  title: 'Product Roadmap',
-  description:
-    'SnapDrop screenshot editing, WebM recording and upcoming clip editing features.',
-  path: '/roadmap',
-});
+export const metadata = buildPageMetadata('/roadmap');
 
 export default function RoadmapPage() {
   return (

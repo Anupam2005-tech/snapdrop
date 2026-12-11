@@ -5,11 +5,7 @@ import { CHANGELOG_ENTRIES, SITE_META, SITE_URL } from '@/config/site';
 import { buildPageMetadata } from '@/lib/seo';
 import { safeExternalLinkProps } from '@/lib/security';
 
-export const metadata = buildPageMetadata({
-  title: 'Changelog',
-  path: '/changelog',
-  description: 'See dated SnapDrop changes for browser packages, capture and annotation tools, and Google sign-in.',
-});
+export const metadata = buildPageMetadata('/changelog');
 
 export default function ChangelogPage() {
   return (

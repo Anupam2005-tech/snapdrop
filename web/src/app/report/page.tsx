@@ -5,11 +5,7 @@ import { buildPageMetadata } from '@/lib/seo';
 import { safeExternalLinkProps } from '@/lib/security';
 import { ReportForm } from './report-form';
 
-export const metadata = buildPageMetadata({
-  title: 'Report a bug',
-  path: '/report',
-  description: 'Report a SnapDrop extension or website issue privately. Include your browser, the steps you tried, and what happened.',
-});
+export const metadata = buildPageMetadata('/report');
 
 export default function ReportPage() {
   const publicIssues = safeExternalLinkProps(SITE_META.repo + '/issues');

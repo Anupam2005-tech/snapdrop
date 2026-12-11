@@ -5,12 +5,7 @@ import { buildPageMetadata } from '@/lib/seo';
 import { safeExternalLinkProps } from '@/lib/security';
 import { OAUTH_SCOPES, SUPPORTED_BROWSERS } from '@/config/site';
 
-export const metadata = buildPageMetadata({
-  title: 'Google Sign-In and Drive Setup',
-  description:
-    'Learn how SnapDrop uses Google sign-in and Drive permissions, what each scope allows, and how to revoke access.',
-  path: '/docs/oauth',
-});
+export const metadata = buildPageMetadata('/docs/oauth');
 
 export default function OAuthDocsPage() {
   const googlePermissions = safeExternalLinkProps('https://myaccount.google.com/permissions');

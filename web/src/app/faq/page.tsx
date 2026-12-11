@@ -4,12 +4,7 @@ import { CtaBanner } from '@/components/CtaBanner';
 import { buildPageMetadata } from '@/lib/seo';
 import { FAQ_ITEMS } from '@/config/site';
 
-export const metadata = buildPageMetadata({
-  title: 'FAQ & Troubleshooting',
-  description:
-    'Answers to common SnapDrop questions about browsers, Google sign-in and Drive access, private captures, AI annotations, and keyboard shortcuts.',
-  path: '/faq',
-});
+export const metadata = buildPageMetadata('/faq');
 
 export default function FaqPage() {
   return (

@@ -61,6 +61,14 @@ const nextConfig: NextConfig = {
   images: {
     formats: ['image/avif', 'image/webp'],
   },
+  async redirects() {
+    return [{
+      source: '/:path*',
+      has: [{ type: 'host', value: 'www.sdrop.org' }],
+      destination: 'https://sdrop.org/:path*',
+      permanent: true,
+    }];
+  },
   async headers() {
     return [
       {

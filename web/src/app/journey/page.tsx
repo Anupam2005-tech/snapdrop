@@ -5,12 +5,7 @@ import { CtaBanner } from '@/components/CtaBanner';
 import { buildPageMetadata } from '@/lib/seo';
 import { JOURNEY_MILESTONES } from '@/config/site';
 
-export const metadata = buildPageMetadata({
-  title: 'How SnapDrop started',
-  description:
-    'Anupam describes why he built SnapDrop and how it grew from a screenshot shortcut into a browser extension for editing and recording.',
-  path: '/journey',
-});
+export const metadata = buildPageMetadata('/journey');
 
 export default function JourneyPage() {
   return (

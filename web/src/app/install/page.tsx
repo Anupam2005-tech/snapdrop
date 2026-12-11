@@ -2,16 +2,13 @@ import Link from 'next/link';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { BrowserMatrix } from '@/components/BrowserMatrix';
 import { CtaBanner } from '@/components/CtaBanner';
+import { JsonLd } from '@/components/JsonLd';
+import { applicationSchema } from '@/lib/application-schema';
 import { archiveName, releaseArchive, SITE_META, SUPPORTED_BROWSERS } from '@/config/site';
 import { buildPageMetadata } from '@/lib/seo';
 import { safeExternalLinkProps } from '@/lib/security';
 
-export const metadata = buildPageMetadata({
-  title: 'Install the browser extension',
-  description:
-    'Install SnapDrop for Chrome, Edge, Brave, Opera, Ulaa, or Firefox. See browser store availability and instructions for manual installation.',
-  path: '/install',
-});
+export const metadata = buildPageMetadata('/install');
 
 export default function InstallPage() {
   const stores = [...new Set(SUPPORTED_BROWSERS.flatMap((browser) => browser.storeUrl ? [browser.storeUrl] : []))];
@@ -25,6 +22,7 @@ export default function InstallPage() {
   });
   return (
     <>
+      <JsonLd id="install-schema" data={applicationSchema} />
       <section className="section-block">
         <Breadcrumbs items={[{ label: 'Install', href: '/install' }]} />
         <h1 className="page-title">Get SnapDrop.</h1>

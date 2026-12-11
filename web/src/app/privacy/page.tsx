@@ -5,12 +5,7 @@ import { buildPageMetadata } from '@/lib/seo';
 import { safeExternalLinkProps } from '@/lib/security';
 import { OAUTH_SCOPES, SITE_META, SITE_URL } from '@/config/site';
 
-export const metadata = buildPageMetadata({
-  title: 'Privacy Policy',
-  description:
-    'See what data SnapDrop accesses, how it uses Google sign-in and Drive, what optional AI processes, and how to delete your data.',
-  path: '/privacy',
-});
+export const metadata = buildPageMetadata('/privacy');
 
 export default function PrivacyPage() {
   const googlePermissions = safeExternalLinkProps('https://myaccount.google.com/permissions');

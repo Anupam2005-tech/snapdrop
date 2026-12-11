@@ -231,3 +231,6 @@ main,.container { width: var(--container); margin-inline: auto; }
   .prose-toc { position: static; max-height: none; }
   .prose-toc .card-list { columns: 2; }
 }
+.button svg,.button-secondary svg { transition: transform .3s var(--ease); }
+.button:hover svg,.button-secondary:hover svg { transform: translateX(2px); }
+.button > span[aria-hidden],.button-secondary > span[aria-hidden],.nav-cta > span[aria-hidden] { font-family: system-ui, sans-serif; }

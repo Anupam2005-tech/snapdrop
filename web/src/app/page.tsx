@@ -47,8 +47,8 @@ export default function HomePage() {
           <h1 id="hero-heading">Screenshots that <em className="accent">explain</em> themselves.</h1>
           <p className="hero-summary">Capture, annotate, add a voice note, and drop it privately into Google Drive.</p>
           <div className="button-row">
-            <Link className="button" href="/install">Get SnapDrop <span aria-hidden="true">↘</span></Link>
-            <a className="button-secondary" href="#watch-the-build">Watch the build <span aria-hidden="true">▶</span></a>
+            <Link className="button" href="/install">Get SnapDrop <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 4 8 8m0-6v6H6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></Link>
+            <a className="button-secondary" href="#watch-the-build">Watch the build <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.3a.6.6 0 0 1 .94-.5l7.1 4.7a.6.6 0 0 1 0 1l-7.1 4.7a.6.6 0 0 1-.94-.5z" /></svg></a>
           </div>
           <div className="browser-strip" aria-label="Supported browsers">
             {SUPPORTED_BROWSERS.map(({ name }) => (

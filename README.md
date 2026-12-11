@@ -2,7 +2,7 @@
 
 SnapDrop opens a visible-tab screenshot in a local editor. Crop it, add annotations, then download the image or save it to Google Drive. Record Screen opens a separate recorder for local WebM videos.
 
-Screenshot processing runs in the browser and uploads go directly to your Drive via OAuth 2.0. Cloudflare Workers AI can annotate captures with consent. Web3Forms handles bug reports. See [the privacy policy](screenshare-ext/store/PRIVACY.md).
+Screenshot processing runs in the browser and uploads go directly to your Drive via OAuth 2.0. Cloudflare Workers AI can annotate captures with consent. Resend handles bug reports. See [the privacy policy](screenshare-ext/store/PRIVACY.md).
 
 ---
 
@@ -131,7 +131,7 @@ Follow the instructions for your operating system below. **Always select the `sc
 
 ### Bug reports
 
-The hosted form sends text privately through Web3Forms. AI is available in annotation tools after opt-in.
+The hosted form sends text privately through Resend. AI is available in annotation tools after opt-in.
 
 ## Automated testing
 

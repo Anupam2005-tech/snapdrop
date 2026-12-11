@@ -10,7 +10,7 @@ SnapDrop's use and transfer of information received from Google APIs adhere to t
 
 ## Data Collection
 
-SnapDrop processes screenshots in Chrome and sends them to Google Drive when you click Save to Drive. Web3Forms delivers submitted bug reports with your reply email address.
+SnapDrop processes screenshots in Chrome and sends them to Google Drive when you click Save to Drive. Resend delivers submitted bug reports with your reply email address.
 
 ### What We Access
 
@@ -32,7 +32,7 @@ The editor transfers screenshot blobs through extension-local IndexedDB and dele
 
 SnapDrop sends screenshot files and folder and permission requests to Google Drive. Link sharing is optional for each capture. Check the destination folder's access when saving private files.
 
-When AI is enabled, screenshots and sampled recording frames are sent to Cloudflare Workers AI. Shared correction text is reviewed separately and expires after 90 days. Web3Forms processes your report and emails it to the maintainers when you choose to send it. Upstash Redis holds rate-limit counters, session records, and separately submitted correction text.
+When AI is enabled, screenshots and sampled recording frames are sent to Cloudflare Workers AI. Shared correction text is reviewed separately and expires after 90 days. Resend processes your report and emails it to the maintainers when you choose to send it. Upstash Redis holds rate-limit counters, session records, and separately submitted correction text.
 
 ## Data Retention
 

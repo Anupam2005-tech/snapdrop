@@ -9,7 +9,8 @@ const env = {
   UPSTASH_REDIS_REST_TOKEN: 'redis-secret',
   CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32),
   CLOUDFLARE_API_TOKEN: 'ai-secret',
-  WEB3FORMS_ACCESS_KEY: '00000000-0000-4000-8000-000000000001',
+  RESEND_API_KEY: 're_fixture',
+  REPORT_EMAIL_TO: 'maintainer@example.test',
 };
 const send = { action: 'send', text: 'Broken capture', email: 'reporter@example.com' };
 const polish = { action: 'polish', text: 'it fail' };
@@ -48,10 +49,10 @@ test('canonical, Vercel preview and loopback browser origins survive Next URL no
   }
 });
 
-test('Web3Forms delivery works without AI and keeps the key and recipient private', async () => {
+test('Resend delivery works without AI and keeps the key and recipient private', async () => {
   const sendEnv = { ...env, CLOUDFLARE_API_TOKEN: undefined };
-  const data = { ...send, recipient: 'untrusted@example.test', access_key: 'untrusted-key' };
-  const fetcher = async (url, init) => {
+  const data = { ...send, to: ['untrusted@example.test'], from: 'untrusted@example.test', reply_to: 'untrusted@example.test' };
+  const fetcher = async (url, init, settings = sendEnv) => {
     if (url === redis) {
       const [command, , keyCount, key, limit, ttl] = JSON.parse(init.body);
       assert.equal(command, 'EVAL');
@@ -61,25 +62,28 @@ test('Web3Forms delivery works without AI and keeps the key and recipient privat
       assert.equal(ttl, 60);
       return Response.json({ result: 1 });
     }
-    assert.equal(url, 'https://api.web3forms.com/submit');
+    assert.equal(url, 'https://api.resend.com/emails');
     assert.equal(init.method, 'POST');
     assert.equal(init.headers['Content-Type'], 'application/json');
     assert.deepEqual(JSON.parse(init.body), {
-      access_key: sendEnv.WEB3FORMS_ACCESS_KEY,
+      from: settings.REPORT_EMAIL_FROM || 'SnapDrop <reports@sdrop.org>',
+      to: [sendEnv.REPORT_EMAIL_TO],
+      reply_to: [send.email],
       subject: 'SnapDrop bug report',
-      message: 'Broken capture',
-      email: 'reporter@example.com',
+      text: send.text,
     });
-    assert.equal(init.headers.Authorization, undefined);
-    return Response.json({ success: true, message: 'Email sent successfully' });
+    assert.equal(init.headers.Authorization, 'Bearer re_fixture');
+    return Response.json({ id: 'accepted-email-id' });
   };
   assert.deepEqual(await (await handleReport(request(data), sendEnv, fetcher)).json(), { accepted: true });
   const marketplaceEnv = {
-    WEB3FORMS_ACCESS_KEY: sendEnv.WEB3FORMS_ACCESS_KEY,
+    RESEND_API_KEY: sendEnv.RESEND_API_KEY,
+    REPORT_EMAIL_TO: sendEnv.REPORT_EMAIL_TO,
+    REPORT_EMAIL_FROM: 'SnapDrop <notifications@example.test>',
     KV_REST_API_URL: redis,
     KV_REST_API_TOKEN: 'redis-secret',
   };
-  assert.deepEqual(await (await handleReport(request(data), marketplaceEnv, fetcher)).json(), { accepted: true });
+  assert.deepEqual(await (await handleReport(request(data), marketplaceEnv, (url, init) => fetcher(url, init, marketplaceEnv))).json(), { accepted: true });
 });
 
 test('delivery failures keep provider details private and never claim the report was sent', async () => {

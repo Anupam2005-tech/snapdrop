@@ -188,7 +188,7 @@ export default function PrivacyPage() {
                 <td>Reporter email address and text entered in the <code>/report</code> form</td>
                 <td>Investigate bugs and reply to the reporter</td>
                 <td>Rate-limit keyed IP hash in Upstash Redis; message delivered to maintainer inbox</td>
-                <td>Web3Forms (email delivery), Upstash Redis (rate limit)</td>
+                <td>Resend (email delivery), Upstash Redis (rate limit)</td>
                 <td>Rate-limit hash: ~1 min; delivered reports are stored in the maintainer’s inbox</td>
                 <td>Request deletion via the contact form</td>
               </tr>
@@ -363,7 +363,7 @@ export default function PrivacyPage() {
           SnapDrop shares data only as necessary to provide the features you
           invoke (Google OAuth &amp; Google Drive APIs, Vercel hosting, Upstash
           Redis session/rate-limit storage, Cloudflare Workers AI when you opt
-          in, and Web3Forms when you submit the bug report form), or when
+          in, and Resend when you submit the bug report form), or when
           required to comply with applicable law or protect the security and
           safety of users and the service.
         </p>

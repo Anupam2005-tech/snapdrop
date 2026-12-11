@@ -2,7 +2,9 @@ import { createHmac } from 'node:crypto';
 import { upstashCredentials } from '../../../lib/upstash-config.ts';
 
 interface ReportEnv extends Record<string, string | undefined> {
-  WEB3FORMS_ACCESS_KEY?: string;
+  RESEND_API_KEY?: string;
+  REPORT_EMAIL_TO?: string;
+  REPORT_EMAIL_FROM?: string;
 }
 
 // Check every budget before incrementing any of them, atomically across instances.
@@ -88,19 +90,6 @@ function acceptsOrigin(request: Request, env: ReportEnv) {
     && loopback.test(host) && origin === `http://${host}`;
 }
 
-async function web3FormsRejection(response: Response) {
-  const result = await response.json().catch(() => null);
-  if (!result) return 'non-json-response';
-  const message = typeof result.message === 'string' ? result.message : '';
-  // Log fixed categories only. Provider messages can echo submitted data.
-  if (/access[ _-]?key|api[ _-]?key/i.test(message)) return 'access-key';
-  if (/domain|origin|referr?er/i.test(message)) return 'domain-or-origin';
-  if (/captcha|spam/i.test(message)) return 'spam-or-captcha';
-  if (/ip address|server.side|cloud provider/i.test(message)) return 'network-or-server-policy';
-  if (/verif|activat/i.test(message)) return 'verification-or-activation';
-  return 'unclassified';
-}
-
 export async function handleReport(request: Request, env: ReportEnv, fetcher = fetch) {
   if (!acceptsOrigin(request, env)) {
     return fail('Request origin rejected.', 403);
@@ -126,10 +115,12 @@ export async function handleReport(request: Request, env: ReportEnv, fetcher = f
     return fail('Enter a valid email address so we can reply.', 400);
   }
 
-  const accessKey = env.WEB3FORMS_ACCESS_KEY?.trim();
+  const accessKey = env.RESEND_API_KEY?.trim();
+  const recipient = env.REPORT_EMAIL_TO?.trim();
+  const sender = env.REPORT_EMAIL_FROM?.trim() || 'SnapDrop <reports@sdrop.org>';
   const credentials = upstashCredentials(env);
   const serviceUnavailable = 'The report service is unavailable. Your report is still here.';
-  if (!accessKey || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(accessKey)) {
+  if (!accessKey || !recipient) {
     return fail('Report delivery is unavailable. Your report is still here.', 503);
   }
   if (!credentials) {
@@ -146,24 +137,28 @@ export async function handleReport(request: Request, env: ReportEnv, fetcher = f
 
   const unconfirmed = 'Report delivery could not be confirmed. Your report is still here.';
   try {
-    const response = await providerPost(fetcher, 'https://api.web3forms.com/submit',
-      { access_key: accessKey, subject: 'SnapDrop bug report', email, message: text }, 10000);
+    const response = await providerPost(fetcher, 'https://api.resend.com/emails', {
+      from: sender,
+      to: [recipient],
+      reply_to: [email],
+      subject: 'SnapDrop bug report',
+      text,
+    }, 10000, accessKey);
     if (!response.ok) {
-      console.warn('SnapDrop report delivery rejected by Web3Forms', {
+      console.warn('SnapDrop report delivery rejected by Resend', {
         status: response.status,
-        reason: await web3FormsRejection(response),
       });
       if (response.status === 429) return fail('The report inbox is busy. Try again later.', 429);
       return fail(unconfirmed, 502);
     }
     const result = await response.json().catch(() => null);
-    if (result?.success !== true) {
-      console.warn('SnapDrop did not receive a Web3Forms success confirmation', { status: response.status });
+    if (typeof result?.id !== 'string' || !result.id) {
+      console.warn('SnapDrop did not receive a Resend success confirmation', { status: response.status });
       return fail(unconfirmed, 502);
     }
     return Response.json({ accepted: true });
   } catch {
-    console.warn('SnapDrop could not reach Web3Forms');
+    console.warn('SnapDrop could not reach Resend');
     return fail(unconfirmed, 502);
   }
 }

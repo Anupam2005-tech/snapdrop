@@ -241,7 +241,7 @@ export async function mountVision(onChange, onLost) {
     },
   };
 }
-export function suggestionControls(actions, refresh) {
+export function suggestionControls(actions, refresh, editorUi) {
   const edit = document.querySelector("#ai-edit"),
     share = document.querySelector("#ai-share");
   const bar = document.querySelector("#editor-ai-bar");
@@ -256,6 +256,15 @@ export function suggestionControls(actions, refresh) {
   remove.textContent = bar ? "Remove" : "Remove suggestion";
   remove.setAttribute("aria-label", "Remove suggestion");
   edit.after(remove);
+  let accepted;
+  if (bar) {
+    const accept = document.createElement("button");
+    accept.type = "button";
+    accept.className = "ai-accept";
+    accept.textContent = "✓ Accept";
+    selection.parentElement.after(accept);
+    accept.onclick = () => { accepted = selected(); sync(); };
+  }
   let index = -1;
   const selected = () => actions[menu ? Number(menu.value) : index];
   function sync() {
@@ -263,7 +272,12 @@ export function suggestionControls(actions, refresh) {
     if (bar) {
       if (!suggestions.some((entry) => entry.i === index)) index = suggestions.at(-1)?.i ?? -1;
       bar.hidden = !suggestions.length || !document.querySelector("#ai-enabled").checked;
-      selection.textContent = "✦ AI: " + (actions[index]?.text || "Suggestion");
+      const item = actions[index];
+      selection.textContent = "✦ " + (item?.text || "Suggestion");
+      const accept = bar.querySelector(".ai-accept");
+      accept.textContent = item && item === accepted ? "✓ Kept" : "✓ Accept";
+      accept.disabled = !!item && item === accepted;
+      editorUi?.selected(bar.hidden ? null : item);
       options.replaceChildren(...suggestions.map(({ action, i }) => {
         const button = document.createElement("button");
         button.type = "button";
@@ -301,19 +315,49 @@ export function suggestionControls(actions, refresh) {
   chrome.storage.local
     .get(key)
     .then((data) => (data[key] || []).forEach(receipt));
+  function updateText(item, revised) {
+    const index = actions.indexOf(item);
+    const text = revised?.trim().slice(0, 100);
+    if (!text || text === item.text || index < 0) return;
+    editorUi?.beforeChange();
+    actions[index] = { ...item, text };
+    refresh();
+    sync();
+  }
   edit.onclick = async () => {
     const item = selected();
     if (!item) return;
-    const revised = await ask("Edit AI annotation", item.text);
-    const index = actions.indexOf(item);
-    if (revised?.trim() && index >= 0) {
-      actions[index] = { ...item, text: revised.trim().slice(0, 100) };
-      refresh();
-      sync();
-    }
+    if (!bar) { updateText(item, await ask("Edit AI annotation", item.text)); return; }
+    if (bar.querySelector("form")) return;
+    const form = document.createElement("form");
+    form.className = "ai-edit-form";
+    const input = document.createElement("input");
+    input.className = "ai-input";
+    input.setAttribute("aria-label", "Edit AI annotation");
+    input.maxLength = 100;
+    input.value = item.text;
+    const resize = () => { input.style.width = Math.max(8, Math.min(42, input.value.length + 1)) + "ch"; };
+    resize();
+    input.oninput = resize;
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.textContent = "Cancel";
+    const confirm = document.createElement("button");
+    confirm.textContent = "Confirm";
+    const finish = () => { form.remove(); edit.focus(); };
+    cancel.onclick = finish;
+    form.onsubmit = (event) => { event.preventDefault(); updateText(item, input.value); finish(); };
+    form.onkeydown = (event) => {
+      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); finish(); }
+    };
+    form.append(input, cancel, confirm);
+    bar.append(form);
+    input.focus();
+    input.select();
   };
   remove.onclick = () => {
     if (selected()?.ai) {
+      editorUi?.beforeChange();
       actions.splice(menu ? Number(menu.value) : index, 1);
       refresh();
       sync();

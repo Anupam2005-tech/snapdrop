@@ -7,8 +7,8 @@ import { after, before, test } from 'node:test';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const repo = new URL('../', import.meta.url);
-const mime = { html: 'text/html', css: 'text/css', js: 'text/javascript', png: 'image/png' };
-const asset = /^\/screenshare-ext\/(popup|report|studio|icons)\/[a-z0-9-]+\.(html|js|css|png)$/;
+const mime = { html: 'text/html', css: 'text/css', js: 'text/javascript', png: 'image/png', woff2: 'font/woff2' };
+const asset = /^\/screenshare-ext\/(popup|report|studio|icons|fonts)\/[a-z0-9-]+\.(html|js|css|png|woff2)$/;
 const website = process.env.SNAPDROP_WEB_URL;
 let server;
 let browser;
@@ -17,9 +17,9 @@ let origin;
 before(async () => {
   server = createServer(async (request, response) => {
     const path = request.url.split('?')[0];
-    if (path === '/screenshare-ext/content.js') {
+    if (['/screenshare-ext/content.js', '/screenshare-ext/overlay.js'].includes(path)) {
       response.writeHead(200, { 'Content-Type': mime.js });
-      response.end(await readFile(new URL('screenshare-ext/content.js', repo)));
+      response.end(await readFile(new URL(path.slice(1), repo)));
       return;
     }
     const matched = asset.exec(path);
@@ -104,16 +104,24 @@ async function mockExtension(context, authenticated = true) {
             case 'GET_SETTINGS': return { success: true, settings: { defaultFolder: 'QA/Checkout', defaultFormat: 'image/jpg' } };
             case 'GET_HISTORY': return { success: true, captures };
             case 'OPEN_EDITOR': {
-              const { stageImage } = await import('/screenshare-ext/studio/transfers.js');
               const canvas = document.createElement('canvas');
               [canvas.width, canvas.height] = state.captureSize || [240, 160];
               const ctx = canvas.getContext('2d');
               ctx.fillStyle = 'white';
-              ctx.fillRect(0, 0, 240, 160);
-              const id = await stageImage(await new Promise(resolve => canvas.toBlob(resolve)));
-              window.open('/screenshare-ext/studio/editor.html#' + id, '_blank');
-              return { success: true };
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              const claim = crypto.randomUUID();
+              localStorage.setItem('fixture-capture-' + claim, canvas.toDataURL('image/png'));
+              return new Promise(resolve => {
+                for (const listener of listeners) listener({ type: 'SNAPDROP_EDITOR_OPEN', claim }, {}, resolve);
+              }).then(result => ({ success: result.opened }));
             }
+            case 'EDITOR_CAPTURE': {
+              const key = 'fixture-capture-' + message.claim;
+              const image = localStorage.getItem(key);
+              localStorage.removeItem(key);
+              return { image };
+            }
+            case 'EDITOR_CLOSE': return { ok: true };
             case 'OPEN_RECORDER': {
               state.panelMessage({ type: 'SNAPDROP_PANEL', open: true, mode: 'recorder' });
               return { success: true };
@@ -155,15 +163,17 @@ async function mountPanelFixture(page) {
     Element.prototype.attachShadow = function (options) {
       return attachShadow.call(this, { ...options, mode: 'open' });
     };
-    fixture.panelMessage = message => chrome.runtime.routeToPanel(message, {}, () => {});
+    const handlers = [];
+    fixture.panelMessage = message => handlers.forEach(handler => handler(message, {}, () => {}));
     const listen = chrome.runtime.onMessage.addListener;
     chrome.runtime.onMessage.addListener = listener => {
-      chrome.runtime.routeToPanel = listener;
+      handlers.push(listener);
       listen(listener);
     };
     window.close = () => {};
   });
   await page.addScriptTag({ url: origin + '/screenshare-ext/content.js' });
+  await page.addScriptTag({ url: origin + '/screenshare-ext/overlay.js' });
 }
 
 test('capture opens a local editor with crop, annotation, undo and explicit export', async (t) => {
@@ -177,20 +187,18 @@ test('capture opens a local editor with crop, annotation, undo and explicit expo
   page.once('dialog', dialog => dialog.accept());
   await permission.check();
   await page.getByRole('button', { name: 'Back' }).click();
-  const editorWindow = page.waitForEvent('popup');
   await page.getByRole('button', { name: 'Capture Screenshot' }).click();
-  const editor = await editorWindow;
-  await editor.setViewportSize({ width: 1100, height: 660 });
+  const editor = page.frameLocator('iframe[title="Edit screenshot"]');
   const frameState = fn => editor.locator('body').evaluate(fn);
   assert.equal(page.url(), originalUrl);
   const image = editor.locator('#image');
   await image.waitFor();
   const drag = async (x, y, dx, dy) => {
     const box = await image.boundingBox();
-    await editor.mouse.move(box.x + x, box.y + y);
-    await editor.mouse.down();
-    await editor.mouse.move(box.x + x + dx, box.y + y + dy);
-    await editor.mouse.up();
+    await page.mouse.move(box.x + x, box.y + y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + x + dx, box.y + y + dy);
+    await page.mouse.up();
   };
   const inkPixels = () => image.evaluate(el => {
     const { data } = el.getContext('2d').getImageData(0, 0, el.width, el.height);
@@ -200,11 +208,11 @@ test('capture opens a local editor with crop, annotation, undo and explicit expo
   });
   assert.equal(await editor.locator('#ai-enabled').isVisible(), false);
   for (const viewport of [{ width: 1100, height: 800 }, { width: 1100, height: 660 }, { width: 720, height: 600 }]) {
-    await editor.setViewportSize(viewport);
+    await page.setViewportSize(viewport);
     assert.equal(await editor.locator('#tools').evaluate(el => el.scrollWidth <= el.clientWidth), true);
     assert.equal(await editor.locator('body').evaluate(el => el.scrollHeight <= innerHeight), true);
   }
-  await editor.getByText('Suggested by AI · Payment failed').waitFor();
+  await editor.locator('#ai-selection').getByText('Payment failed', { exact: false }).waitFor();
   assert.ok(await inkPixels()>0);
   await editor.getByRole('button',{name:'Undo',exact:true}).click();
   assert.equal(await inkPixels(),0);
@@ -221,11 +229,12 @@ test('capture opens a local editor with crop, annotation, undo and explicit expo
   assert.equal(await image.evaluate(el => el.getContext('2d').getImageData(20, 20, 1, 1).data[0]), 0);
   await editor.getByRole('button', { name: 'Crop', exact: true }).click();
   await drag(10, 10, 120, 80);
+  await editor.getByRole('button', { name: 'Apply crop' }).click();
   assert.equal(await image.evaluate(el => el.width), 120);
   await editor.getByRole('button', { name: 'Undo', exact: true }).click();
   assert.equal(await image.evaluate(el => el.width), 240);
   await editor.getByRole('button', { name: 'Redo', exact: true }).click();
-  const downloaded = editor.waitForEvent('download');
+  const downloaded = page.waitForEvent('download');
   await editor.getByText('Download image', { exact: true }).click();
   assert.match((await downloaded).suggestedFilename(), /\.jpeg$/);
   assert.equal(await frameState(() => fixture.requests.some(m => m.type === 'SAVE_EDITED_IMAGE')), false);
@@ -244,18 +253,18 @@ test('capture opens a local editor with crop, annotation, undo and explicit expo
   assert.equal(await editor.locator('#share').isChecked(), false);
 });
 
-test('native screenshot editor uses the available preview at both desktop sizes', async (t) => {
+test('in-page screenshot editor uses the available preview at both desktop sizes', async (t) => {
   const { page, context } = await open(t, { width: 1920, height: 1080 });
   await mockExtension(context);
   await page.goto(`${origin}/screenshare-ext/popup/popup.html`);
   await mountPanelFixture(page);
   await page.evaluate(() => { fixture.captureSize = [1920, 1080]; });
-  const popup = page.waitForEvent('popup');
+  await page.evaluate(() => document.documentElement.style.setProperty('overflow', 'scroll'));
+  const url = page.url();
   await page.getByRole('button', { name: 'Capture Screenshot' }).click();
-  const editor = await popup;
-  // New editor viewports for 1920x1080 and 1366x768 respectively.
-  for (const height of [800, 660]) {
-    await editor.setViewportSize({ width: 1100, height });
+  const editor = page.frameLocator('iframe[title="Edit screenshot"]');
+  for (const [width, height] of [[1920, 1080], [1366, 768], [900, 660]]) {
+    await page.setViewportSize({ width, height });
     const preview = editor.locator('#image');
     await preview.waitFor();
     const bounds = await preview.boundingBox();
@@ -263,6 +272,11 @@ test('native screenshot editor uses the available preview at both desktop sizes'
     assert.equal(await editor.locator('#tools').evaluate(el => el.scrollWidth <= el.clientWidth), true);
     assert.equal(await editor.locator('body').evaluate(el => el.scrollHeight <= innerHeight), true);
   }
+  assert.equal(page.url(), url);
+  assert.equal(context.pages().length, 1);
+  await editor.getByRole('button', { name: 'Close screenshot editor' }).click();
+  await page.locator('iframe[title="Edit screenshot"]').waitFor({ state: 'detached' });
+  assert.equal(await page.evaluate(() => document.documentElement.style.overflow), 'scroll');
 });
 
 test('recorder handles picker cancellation, live AI consent, pause, resume and a downloadable WebM', async (t) => {

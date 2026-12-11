@@ -15,10 +15,11 @@ if site.scheme != 'https' or not site.hostname or site.username or site.password
     parser.error('--report-site requires an HTTPS site URL')
 root = Path(__file__).resolve().parents[1] / 'screenshare-ext'
 args.out.mkdir(parents=True, exist_ok=True)
-assets = [root / name for name in ('background.js', 'manifest.json', 'content.js', 'offscreen.js', 'offscreen.html')]
+assets = [root / name for name in ('background.js', 'manifest.json', 'content.js', 'overlay.js', 'offscreen.js', 'offscreen.html')]
 for folder in ('popup', 'studio'):
     assets.extend((root / folder).glob('*.*'))
 assets.extend((root / 'icons').glob('icon*.png'))
+assets.extend(path for path in (root / 'fonts').glob('*') if path.is_file())
 for browser in ('chromium', 'firefox'):
     manifest = json.loads((root / 'manifest.json').read_text())
     manifest['host_permissions'] = [args.report_site.rstrip('/') + '/*' if host == 'https://sdrop.org/*' else host for host in manifest['host_permissions']]

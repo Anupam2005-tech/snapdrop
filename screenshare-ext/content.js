@@ -143,7 +143,7 @@
   chrome.runtime.onMessage.addListener((message, _sender, respond) => {
     if (message.type !== 'SNAPDROP_PANEL') return;
     if (panel?.host.isConnected) {
-      panel.restore();
+      if (!message.peek) panel.restore();
       respond({ mode: panel.mode });
     } else if (message.open) {
       panel = openPanel(message.mode, message.key);

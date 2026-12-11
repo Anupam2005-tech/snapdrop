@@ -17,6 +17,8 @@ function captureFixture(options = {}) {
   let offscreenMessage;
   let clipboardField;
   let panelMode;
+  let screenshotOverlay;
+  const editorBindings = {};
 
   runInNewContext(offscreenSource, {
     chrome: { runtime: { onMessage: { addListener: (fn) => { offscreenMessage = fn; } } } },
@@ -46,7 +48,7 @@ function captureFixture(options = {}) {
       drafts.delete(key);
       return blob;
     },
-    Blob, AbortSignal, URLSearchParams, crypto, btoa,
+    Blob, AbortSignal, URLSearchParams, crypto, btoa, setTimeout: () => {},
     createImageBitmap: async () => ({ width: 1600, height: 900, close() {} }),
     OffscreenCanvas: class {
       constructor(width, height) { calls.thumbnails.push({ width, height }); }
@@ -93,6 +95,20 @@ function captureFixture(options = {}) {
         },
         sendMessage: async (id, message, { documentId }) => {
           assert.equal(id, 7);
+          if (message.type === 'SNAPDROP_EDITOR_QUERY') return { opened: Boolean(screenshotOverlay) };
+          if (message.type === 'SNAPDROP_EDITOR_CLOSE') { screenshotOverlay = null; return { closed: true }; }
+          if (message.type === 'SNAPDROP_EDITOR_VISIBILITY') {
+            assert.equal(message.claim, screenshotOverlay.claim);
+            (calls.visibility ??= []).push(message.visible);
+            return { visible: message.visible };
+          }
+          if (message.type === 'SNAPDROP_PANEL' && message.peek) return { mode: panelMode };
+          if (message.type === 'SNAPDROP_EDITOR_OPEN') {
+            assert.equal(documentId, 'webpage');
+            assert.equal(calls.captures, 1);
+            screenshotOverlay = calls.editor = message;
+            return { opened: true };
+          }
           assert.equal(documentId, 'webpage');
           if (panelMode) return { mode: panelMode };
           if (!message.open) return {};
@@ -105,7 +121,7 @@ function captureFixture(options = {}) {
         if (options.blocksInjection) throw new Error('Cannot access contents of the page.');
         return [{ documentId: 'webpage' }];
       } },
-      windows: { get: async () => ({ width: 1366, height: 768 }), create: async options => { calls.window = options; } },
+      windows: { get: async () => ({ width: 1366, height: 768 }), create: async options => { calls.window = options; return { tabs: [{ id: 20 }] }; } },
       identity: {
         getAuthToken: (_settings, callback) => callback(token),
         removeCachedAuthToken: ({ token: expired }, callback) => {
@@ -123,7 +139,17 @@ function captureFixture(options = {}) {
         },
       },
       storage: {
-        session:{get:async()=>options.guest?{}:{studioSession:{account:'fixture',token:'fixture'},driveSession:{account:'fixture',token,expires:Date.now()+3600000}},remove:async()=>{calls.removedTokens.push(token);token='refreshed';}},
+        session: {
+          get: async () => options.guest ? {} : {
+            ...editorBindings, studioSession: { account: 'fixture', token: 'fixture' },
+            driveSession: { account: 'fixture', token, expires: Date.now() + 3600000 },
+          },
+          set: async values => Object.assign(editorBindings, values),
+          remove: async key => {
+            if (key.startsWith('editor:')) delete editorBindings[key];
+            else { calls.removedTokens.push(token); token = 'refreshed'; }
+          },
+        },
         local: {
           get: async () => ({ captures: [...history] }),
           set: async ({ captures }) => { history = captures; },
@@ -136,6 +162,9 @@ function captureFixture(options = {}) {
   });
   return {
     calls,
+    editor: (claim, type = 'EDITOR_CAPTURE', frameId = 2) => new Promise(resolve => captureMessage(
+      { type, claim }, { url: 'studio/editor.html?embedded=1', tab: { id: 7, windowId: 3 }, frameId }, resolve,
+    )),
     history: () => history,
     shortcut: () => command('capture'),
     record: share => new Promise(resolve => captureMessage({ type: 'SAVE_RECORDING', key: 'video', folder: 'recordings', share }, {}, resolve)),
@@ -203,10 +232,20 @@ test('overlapping capture requests do not start a second upload', async () => {
 test('popup capture opens the editor without uploading or changing history', async () => {
   const fixture = captureFixture();
   assert.equal((await fixture.openPanel()).success, true);
-  assert.equal(fixture.calls.window.type, 'normal');
-  assert.equal(fixture.calls.window.url, 'studio/editor.html#draft');
-  assert.equal(fixture.calls.panel, undefined);
+  assert.equal(fixture.calls.window, undefined);
+  assert.equal(fixture.calls.editor.type, 'SNAPDROP_EDITOR_OPEN');
+  assert.equal((await fixture.editor('wrong')).image, undefined);
+  assert.equal((await fixture.editor(fixture.calls.editor.claim)).image, screenshot);
+  assert.equal((await fixture.editor(fixture.calls.editor.claim)).image, undefined);
+  await fixture.shortcut();
   assert.equal(fixture.calls.captures, 1);
+  const { claim } = fixture.calls.editor;
+  assert.equal((await fixture.editor(claim, 'EDITOR_RETAKE', 3)).image, undefined);
+  assert.equal((await fixture.editor(claim, 'EDITOR_RETAKE')).image, screenshot);
+  assert.equal(fixture.calls.captures, 2);
+  assert.deepEqual(fixture.calls.visibility, [false, true]);
+  assert.equal((await fixture.editor(claim, 'EDITOR_CLOSE')).ok, true);
+  assert.equal((await fixture.editor(claim, 'EDITOR_RETAKE')).image, undefined);
   assert.equal(fixture.calls.uploads.length, 0);
   assert.equal(fixture.history().length, 0);
 });
@@ -221,22 +260,25 @@ test('explicit save uploads the edited pixels without recapturing the tab', asyn
 test('shortcut opens an editor and recorder opens without capturing a screenshot', async () => {
   const editor = captureFixture();
   await editor.shortcut();
-  assert.equal(editor.calls.window.type, 'normal');
-  assert.equal(editor.calls.window.url, 'studio/editor.html#draft');
+  assert.equal(editor.calls.window, undefined);
+  assert.equal(editor.calls.editor.type, 'SNAPDROP_EDITOR_OPEN');
   assert.equal(editor.calls.uploads.length, 0);
 
   const recorder = captureFixture();
   assert.equal((await recorder.openPanel('OPEN_RECORDER')).success, true);
   assert.equal(recorder.calls.panel.mode, 'recorder');
   assert.equal(recorder.calls.captures, 0);
+  assert.equal((await recorder.openPanel('OPEN_EDITOR')).success, false);
+  assert.equal(recorder.calls.captures, 0);
+  assert.equal((await editor.openPanel('OPEN_RECORDER')).success, false);
 });
 
 test('restricted pages open a floating recorder or editor after capturing the original tab', async () => {
   for (const [request, mode] of [['OPEN_RECORDER', 'recorder'], ['OPEN_EDITOR', 'editor']]) {
     const fixture = captureFixture({ blocksInjection: true });
     assert.equal((await fixture.openPanel(request)).success, true);
-    assert.equal(fixture.calls.window.type, mode === 'editor' ? 'normal' : 'popup');
-    assert.equal(fixture.calls.window.url, 'studio/' + mode + '.html' + (mode === 'editor' ? '#draft' : ''));
+    assert.equal(fixture.calls.window.type, 'popup');
+    assert.equal(fixture.calls.window.url, 'studio/' + mode + '.html' + (mode === 'editor' ? '?fallback=1' : ''));
     assert.equal(fixture.calls.captures, mode === 'editor' ? 1 : 0);
     assert.equal(fixture.calls.uploads.length, 0);
   }

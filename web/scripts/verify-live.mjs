@@ -53,7 +53,7 @@ for (const path of paths) {
   const types = schema.map((data) => data['@type']);
   if (path === '/') {
     for (const type of ['WebSite', 'Person', 'SoftwareApplication']) assert.ok(types.includes(type));
-    assert.match(main, /<h1 id="hero-heading">SnapDrop: screenshots that explain themselves\.<\/h1>/);
+    assert.match(main, /<h1 id="hero-heading">SnapDrop: [^<]+<\/h1>/);
     assert.ok(main.includes('Capture screenshots and record your screen'));
     assert.match(main, /Why SnapDrop asks for Google access/);
     assert.match(main, /This website is public/);

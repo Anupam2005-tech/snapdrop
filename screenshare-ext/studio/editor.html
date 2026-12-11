@@ -6,13 +6,16 @@
   <title>Edit screenshot · SnapDrop</title>
   <link rel="stylesheet" href="studio.css">
   <link rel="stylesheet" href="../studio/controls.css">
+  <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="editor.css">
 </head>
-<body hidden>
-  <main class="editor-shell">
+<body>
+  <div class="editor-loading" id="editor-loading" role="status">Preparing your capture…</div>
+  <main class="editor-shell" hidden>
     <input id="ai-enabled" type="checkbox" hidden>
     <header class="editor-topbar">
       <fieldset id="tools" class="toolbar" aria-label="Annotation tools" disabled>
+        <span class="editor-mark" aria-hidden="true">◈</span>
         <div class="tool-group" role="group" aria-label="Drawing tools">
           <button type="button" class="tool-btn" data-tool="crop" title="Crop" aria-label="Crop" aria-pressed="true">
             <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
@@ -70,7 +73,7 @@
             <rect x="6.5" y="2" width="5" height="9" rx="2.5" stroke="currentColor" stroke-width="1.6"/>
             <path d="M4 8.5a5 5 0 0010 0M9 13.5V16M6.5 16h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
           </svg>
-          <span id="mic-label">Voice note</span>
+          <span id="mic-label">Voice note</span><i id="mic-wave" class="mic-wave" hidden aria-hidden="true"><i></i><i></i><i></i><i></i></i>
         </button>
 
         <span class="toolbar-divider" aria-hidden="true"></span>
@@ -89,6 +92,12 @@
             <span>Redo</span>
           </button>
         </div>
+        <details class="editor-extra">
+          <summary aria-label="Editor options" title="Editor options">⋯</summary>
+          <div><button type="button" id="editor-retake">Retake screenshot</button>
+          <button type="button" id="editor-zoom" aria-pressed="false">Zoom in</button></div>
+        </details>
+        <button type="button" id="editor-close" class="tool-btn" aria-label="Close screenshot editor" title="Close (Esc)">×</button>
       </fieldset>
 
       <div id="text-bar" class="annotation-bar" hidden>
@@ -112,7 +121,11 @@
         <button type="button" id="voice-clear" class="tool-btn">Remove</button>
       </div>
 
-      <p id="hint" class="editor-hint">Drag across the area you want to keep.</p>
+      <p id="hint" class="editor-hint sr-only">Drag across the area you want to keep.</p>
+      <div id="crop-actions" class="crop-actions" hidden>
+        <button type="button" id="crop-apply">Apply crop</button>
+        <button type="button" id="crop-cancel">Cancel</button>
+      </div>
     </header>
 
     <div class="editor-ai-wrap">
@@ -129,19 +142,26 @@
       </div>
     </div>
     <div class="sheet">
-      <canvas id="image" aria-label="Screenshot editing surface" hidden></canvas>
+      <div id="canvas-space" class="canvas-space">
+      <canvas id="image" tabindex="0" aria-label="Screenshot editing surface" hidden></canvas>
+      <div id="canvas-ai" class="canvas-ai" hidden></div>
+      </div>
     </div>
 
     <footer class="editor-footer">
       <fieldset id="export" class="export-bar" aria-label="Save screenshot" disabled>
         <label class="format-field" for="format">
           <span class="control-caption">Format</span>
-          <select id="format" class="saas-select">
+          <select id="format" class="saas-select" hidden>
             <option value="image/webp">WebP</option>
             <option value="image/png">PNG</option>
             <option value="image/jpeg">JPEG</option>
           </select>
         </label>
+        <details id="editor-format-menu" class="editor-format-menu">
+          <summary id="editor-format-value" aria-haspopup="listbox">WebP ▾</summary>
+          <div id="editor-format-options" role="listbox" aria-label="Export format"></div>
+        </details>
 
         <button type="button" id="download" class="saas-btn saas-btn-secondary">
           <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
@@ -190,6 +210,7 @@
       <div class="status-row">
         <p role="status" id="status">Loading screenshot…</p>
         <p role="status" id="ai-status" class="editor-ai-status"></p>
+        <button type="button" id="status-undo" hidden>Undo crop</button>
       </div>
 
       <div id="saved-banner" class="saved-banner" hidden>
@@ -203,6 +224,15 @@
         </div>
       </div>
     </footer>
+    <dialog id="editor-close-dialog" aria-labelledby="editor-close-title">
+      <form method="dialog">
+        <h2 id="editor-close-title">Discard your screenshot edits?</h2>
+        <div class="editor-dialog-actions">
+          <button value="keep" autofocus>Keep editing</button>
+          <button value="discard">Discard and close</button>
+        </div>
+      </form>
+    </dialog>
   </main>
 
   <script type="module" src="editor.js"></script>

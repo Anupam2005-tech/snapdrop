@@ -244,12 +244,32 @@ $('#btn-sign-out').onclick = () => finishAccountAction();
 $('#btn-account-retry').onclick = () => finishAccountAction($('#btn-account-retry').textContent.includes('deleting'));
 $('#btn-delete-account').onclick = () => {
   $('#clear-legacy').checked = false;
+  $('#delete-confirm').value = '';
+  $('#delete-submit').disabled = true;
   $('#delete-dialog').returnValue = 'cancel';
   $('#delete-dialog').showModal();
 };
 $('#delete-dialog').addEventListener('close', (event) => {
-  if (event.target.returnValue === 'delete') void finishAccountAction(true);
+  if (event.target.returnValue === 'delete' && $('#delete-confirm').value === 'DELETE') void finishAccountAction(true);
 });
+
+$('#delete-confirm').oninput = (event) => {
+  $('#delete-submit').disabled = event.target.value !== 'DELETE';
+};
+
+function syncFormatSegments() {
+  const value = $('#setting-format').value;
+  for (const button of $$('[data-format]'))
+    button.setAttribute('aria-pressed', String(button.dataset.format === value));
+}
+$('#setting-format').addEventListener('format-loaded', syncFormatSegments);
+for (const button of $$('[data-format]')) {
+  button.onclick = () => {
+    $('#setting-format').value = button.dataset.format;
+    syncFormatSegments();
+    saveSettings();
+  };
+}
 
 // ---- Settings save ----
 function saveSettings() {

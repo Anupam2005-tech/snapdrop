@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="popup.css">
   <link rel="stylesheet" href="edition.css">
+  <link rel="stylesheet" href="../studio/tokens.css">
+  <link rel="stylesheet" href="settings.css">
 </head>
 <body>
 
@@ -120,38 +122,46 @@
         <div></div>
       </div>
       <div class="settings-list">
-        <div class="setting-item">
-          <label class="setting-label" for="setting-folder">Default Folder</label>
+        <section class="settings-panel" aria-labelledby="settings-capture">
+          <h2 id="settings-capture">Capture</h2>
+          <label class="setting-label" for="setting-folder">Default folder</label>
           <input type="text" id="setting-folder" class="input" value="snapdrop/photos">
-        </div>
-        <div class="setting-item">
-          <label class="setting-label" for="setting-format">Default Format</label>
-          <select id="setting-format" class="select">
+          <span class="setting-label" id="format-label">Default format</span>
+          <select id="setting-format" hidden>
             <option value="image/png">PNG</option>
-            <option value="image/jpeg">JPEG</option>
+            <option value="image/jpeg">JPG</option>
             <option value="image/webp">WebP</option>
           </select>
-        </div>
-
-        <div class="setting-item">
-          <label class="setting-label"><input type="checkbox" id="ai-permission"> AI Agent</label>
-          <p>Suggest annotations for visible issues in captures. <a href="https://sdrop.org/privacy#optional-ai" target="_blank" rel="noopener noreferrer">Privacy details</a></p>
-        </div>
-        <div class="setting-divider"></div>
-        <button id="btn-sign-out" class="btn-danger" type="button">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 2H3a1 1 0 00-1 1v10a1 1 0 001 1h3M11 11l3-3-3-3M14 8H6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Sign out
-        </button>
-        <button id="btn-delete-account" class="btn-danger" type="button">Delete SnapDrop account</button>
+          <div class="format-segments" role="group" aria-labelledby="format-label">
+            <button type="button" data-format="image/webp">WebP</button>
+            <button type="button" data-format="image/png">PNG</button>
+            <button type="button" data-format="image/jpeg">JPG</button>
+          </div>
+        </section>
+        <section class="settings-panel" aria-labelledby="settings-ai">
+          <h2 id="settings-ai">AI</h2>
+          <label class="settings-switch"><span>AI Agent</span><input type="checkbox" id="ai-permission"></label>
+          <p>Suggest annotations for visible issues. <a href="https://sdrop.org/privacy#optional-ai" target="_blank" rel="noopener noreferrer">Privacy details</a></p>
+        </section>
+        <section class="settings-panel" aria-labelledby="settings-account">
+          <h2 id="settings-account">Account</h2>
+          <button id="btn-sign-out" class="settings-ghost" type="button">Sign out</button>
+          <details class="settings-danger">
+            <summary>Danger zone</summary>
+            <button id="btn-delete-account" class="settings-danger-text" type="button">Delete account</button>
+          </details>
+        </section>
         <div id="setting-version" class="setting-version"></div>
         <dialog id="delete-dialog" aria-labelledby="delete-dialog-title">
           <form method="dialog">
             <h2 id="delete-dialog-title">Delete your SnapDrop account?</h2>
-            <p>This removes SnapDrop sessions, submitted AI corrections, and local history linked to this account. Files in Google Drive and downloads stay where they are.</p>
+            <p>This removes SnapDrop sessions, submitted AI corrections, and the history linked to your account on this browser. Your saved Drive files and downloads stay where they are.</p>
             <label><input id="clear-legacy" type="checkbox"> Also erase unassigned history on this browser</label>
+            <label class="delete-confirm" for="delete-confirm">Type <strong>DELETE</strong> to confirm</label>
+            <input id="delete-confirm" class="input" type="text" autocomplete="off" spellcheck="false">
             <div class="dialog-actions">
-              <button class="btn-icon" value="cancel" autofocus>Cancel</button>
-              <button class="btn-danger" value="delete">Delete account</button>
+              <button class="settings-ghost" value="cancel" autofocus>Cancel</button>
+              <button class="settings-danger-text" id="delete-submit" value="delete" disabled>Delete account</button>
             </div>
           </form>
         </dialog>

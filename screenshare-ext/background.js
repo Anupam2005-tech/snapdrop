@@ -323,6 +323,117 @@ async function signInStudio({ drive = false, ai = false } = {}) {
   pendingSignIn=job;
   try{return await job;}finally{if(pendingSignIn===job)pendingSignIn=null;}
 }
+const editorCaptures = new Map();
+const retakes = new Set();
+const editorPath = chrome.runtime.getURL('studio/editor.html');
+const editorSessionKey = tabId => 'editor:' + tabId;
+function forgetEditor(tabId) {
+  editorCaptures.delete(tabId);
+  return chrome.storage.session.remove(editorSessionKey(tabId));
+}
+chrome.tabs.onRemoved?.addListener(tabId => { void forgetEditor(tabId).catch(() => {}); });
+chrome.tabs.onUpdated?.addListener((tabId, change) => {
+  if (change.status === 'loading' && !editorCaptures.get(tabId)?.image) void forgetEditor(tabId).catch(() => {});
+});
+
+async function captureForEditor(tab) {
+  const image = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
+  const [active] = await chrome.tabs.query({ active: true, windowId: tab.windowId });
+  if (!image || active?.id !== tab.id) throw Error('The active tab changed. Capture it again.');
+  return image;
+}
+
+async function openEditor(tab, owner, epoch) {
+  const existing = await chrome.tabs.sendMessage(tab.id, { type: 'SNAPDROP_EDITOR_QUERY' }, { frameId: 0 }).catch(() => null);
+  if (existing?.opened) return;
+  const recorder = await chrome.tabs.sendMessage(tab.id, { type: 'SNAPDROP_PANEL', peek: true }, { frameId: 0 }).catch(() => null);
+  if (recorder?.mode) throw Error('Close the SnapDrop recorder before taking a screenshot.');
+  const image = await captureForEditor(tab);
+  if (epoch !== sessionEpoch) throw Error('Session changed.');
+  const claim = crypto.randomUUID();
+  const draft = { image, claim, owner, epoch, mode: 'embedded', expires: Date.now() + 30000 };
+  editorCaptures.set(tab.id, draft);
+  setTimeout(() => {
+    if (editorCaptures.get(tab.id) === draft && draft.image) editorCaptures.delete(tab.id);
+  }, 30000);
+  let opened = false;
+  try {
+    const [target] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['overlay.js'] });
+    const receiver = target.documentId ? { documentId: target.documentId } : { frameId: 0 };
+    const reply = await chrome.tabs.sendMessage(tab.id, { type: 'SNAPDROP_EDITOR_OPEN', claim }, receiver);
+    opened = reply?.opened === true;
+  } catch {
+    // Restricted pages can still allow a screenshot even when they block injection.
+  }
+  if (opened) return;
+  editorCaptures.delete(tab.id);
+  if (epoch !== sessionEpoch) throw Error('Session changed.');
+  const created = await chrome.windows.create({
+    type: 'popup', focused: true, url: editorPath + '?fallback=1', width: 900, height: 660,
+  });
+  const fallbackTab = created.tabs?.[0] || (await chrome.tabs.query({ windowId: created.id }))[0];
+  if (!fallbackTab?.id) throw Error('The screenshot editor could not open.');
+  const fallbackDraft = { ...draft, mode: 'fallback', expires: Date.now() + 30000 };
+  editorCaptures.set(fallbackTab.id, fallbackDraft);
+  setTimeout(() => {
+    if (editorCaptures.get(fallbackTab.id) === fallbackDraft && fallbackDraft.image)
+      editorCaptures.delete(fallbackTab.id);
+  }, 30000);
+}
+
+async function editorRequest(message, sender) {
+  const tabId = sender.tab?.id;
+  if (tabId === undefined) return {};
+  const embedded = sender.url === editorPath + '?embedded=1';
+  if (!embedded && (sender.url !== editorPath + '?fallback=1' || sender.frameId !== 0)) return {};
+  const key = editorSessionKey(tabId);
+  const epoch = sessionEpoch;
+  const { [key]: binding, studioSession } = await chrome.storage.session.get([key, 'studioSession']);
+  const draft = editorCaptures.get(tabId) || binding;
+  if (!draft || draft.mode !== (embedded ? 'embedded' : 'fallback')) return {};
+  if (embedded && draft.claim !== message.claim) return {};
+  if (draft.frame !== undefined && (draft.frame !== sender.frameId || draft.document !== sender.documentId)) return {};
+  if (message.type === 'EDITOR_CLOSE' && embedded) {
+    await forgetEditor(tabId);
+    await chrome.tabs.sendMessage(tabId, { type: 'SNAPDROP_EDITOR_CLOSE', claim: draft.claim }, { frameId: 0 });
+    return { ok: true };
+  }
+  if (studioSession?.account !== draft.owner || epoch !== sessionEpoch ||
+      (draft.epoch !== undefined && draft.epoch !== epoch) ||
+      (binding && binding.session !== studioSession.token)) return {};
+  if (message.type === 'EDITOR_CAPTURE') {
+    if (Date.now() > draft.expires || !draft.image) return {};
+    draft.frame = sender.frameId;
+    draft.document = sender.documentId;
+    const image = draft.image;
+    delete draft.image;
+    if (embedded) {
+      await chrome.storage.session.set({ [key]: {
+        mode: draft.mode, claim: draft.claim, owner: draft.owner, document: draft.document,
+        frame: draft.frame, session: studioSession.token,
+      } });
+    }
+    return { image };
+  }
+  if (draft.frame === undefined || !embedded) return {};
+  const visibility = visible => chrome.tabs.sendMessage(tabId, {
+    type: 'SNAPDROP_EDITOR_VISIBILITY', claim: draft.claim, visible,
+  }, { frameId: 0 });
+  if (retakes.has(tabId)) return {};
+  retakes.add(tabId);
+  try {
+    const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (active?.id !== tabId) throw Error('Return to the source tab before retaking.');
+    if ((await visibility(false))?.visible !== false) throw Error('Could not hide the editor.');
+    const image = await captureForEditor(sender.tab);
+    if (epoch !== sessionEpoch) return {};
+    return { image };
+  } finally {
+    retakes.delete(tabId);
+    await visibility(true).catch(() => {});
+  }
+}
+
 async function openPanel(mode, tab) {
   const epoch=sessionEpoch;
   const owner=(await requireSession()).account;
@@ -331,29 +442,12 @@ async function openPanel(mode, tab) {
   if (openingPanels.has(tab.id)) return;
   openingPanels.add(tab.id);
   if (mode === 'editor') {
-    let staged;
-    try {
-      const image = await captureVisibleTab(tab.windowId);
-      const [active] = await chrome.tabs.query({ active: true, windowId: tab.windowId });
-      if (active?.id !== tab.id) throw new Error('The active tab changed. Capture it again.');
-      if (epoch !== sessionEpoch) throw new Error('Session changed.');
-      staged = await stageImage(image, owner);
-      const bounds = await chrome.windows.get?.(tab.windowId).catch(() => ({})) || {};
-      if (epoch !== sessionEpoch) throw new Error('Session changed.');
-      await chrome.windows.create({
-        type: 'normal', focused: true,
-        url: chrome.runtime.getURL('studio/editor.html#' + staged),
-        width: Math.min(1100, Math.round((bounds.width || 1200) * .92)),
-        height: Math.min(800, Math.round((bounds.height || 900) * .86)),
-      });
-      staged = undefined;
-    } finally {
-      openingPanels.delete(tab.id);
-      if (staged) await takeImage(staged).catch(() => {});
-    }
-    return;
+    try { return await openEditor(tab, owner, epoch); }
+    finally { openingPanels.delete(tab.id); }
   }
   try {
+    const editor = await chrome.tabs.sendMessage(tab.id, { type: 'SNAPDROP_EDITOR_QUERY' }, { frameId: 0 }).catch(() => null);
+    if (editor?.opened) throw Error('Close the SnapDrop screenshot editor before recording.');
     let send;
     let check;
     try {
@@ -507,6 +601,11 @@ async function closeAccount(deleteData, clearLegacy) {
 // ── Message handler ───────────────────────────────────────────────────────────
 function handleMessage(message, sender, sendResponse) {
   switch (message.type) {
+    case 'EDITOR_CAPTURE':
+    case 'EDITOR_CLOSE':
+    case 'EDITOR_RETAKE':
+      editorRequest(message, sender).then(sendResponse).catch(error => sendResponse({ error: error.message }));
+      return true;
     case 'PICK_FOLDER':
       pickDriveFolder().then(sendResponse).catch(error=>sendResponse({error:error.message}));
       return true;
@@ -517,8 +616,8 @@ function handleMessage(message, sender, sendResponse) {
       }).then(sendResponse).catch(error=>sendResponse({error:error.message, code:error.code}));
       return true;
     case 'STUDIO_REQUEST': {
-      const url=sender.url || '';
-      if(!['editor','recorder'].some(name=>url.split('#')[0]===chrome.runtime.getURL('studio/'+name+'.html'))) return false;
+      const url = sender.url;
+      if (![editorPath + '?embedded=1', editorPath + '?fallback=1', chrome.runtime.getURL('studio/recorder.html')].includes(url)) return false;
       const op=message.operation;
       if(!['analyze','feedback','withdraw'].includes(op))return false;
       requireSession().then(async session=>{

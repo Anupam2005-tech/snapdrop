@@ -100,8 +100,7 @@ export default function PrivacyPage() {
           ) : (
             <>
               For privacy questions or deletion requests, reach out through the{' '}
-              <Link href="/report">SnapDrop contact form</Link> (support email:
-              pending verification).
+              <Link href="/report">SnapDrop contact form</Link>.
             </>
           )}
         </p>
@@ -125,7 +124,7 @@ export default function PrivacyPage() {
 
       <section id="information-accessed" className="section-block section-divider" aria-labelledby="table-heading">
         <h2 id="table-heading">4. Information we access</h2>
-        <div className="table-wrap" style={{ marginTop: '1rem' }}>
+        <div className="table-wrap" role="region" aria-labelledby="table-heading" tabIndex={0} style={{ marginTop: '1rem' }}>
           <table className="brutal-table">
             <thead>
               <tr>

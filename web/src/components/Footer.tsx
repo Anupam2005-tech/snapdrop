@@ -31,7 +31,7 @@ export function Footer() {
 
           {FOOTER_COLUMNS.map((col) => (
             <div key={col.title} className="footer-col">
-              <h3>{col.title}</h3>
+              <h2>{col.title}</h2>
               <ul className="footer-links">
                 {col.links.map((item) => {
                   const isExternal = 'external' in item && item.external;

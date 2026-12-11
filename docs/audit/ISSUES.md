@@ -1,5 +1,7 @@
 # SnapDrop Website Audit — Issues & Google Verification Mapping
 
+This is the pre-change audit. See [verification](VERIFICATION.md) for local results and the remaining production checks.
+
 ## 1. Google OAuth Branding Verification Mapping (6 Rejection Reasons)
 
 | # | Google Cloud Rejection Reason | Root Cause Found | Planned Fix |

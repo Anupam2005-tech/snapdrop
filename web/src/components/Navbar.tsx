@@ -38,6 +38,7 @@ export function Navbar() {
             width="32"
             height="32"
             alt={SITE_META.logo.alt}
+            loading="eager"
           />{' '}
           {SITE_META.name}
         </Link>

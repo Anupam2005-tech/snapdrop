@@ -48,6 +48,14 @@ for (const file of srcFiles) {
   if (/eval\(|new Function\(/.test(content)) {
     errors.push(`Forbidden dynamic code execution in ${file}`);
   }
+  if (file.endsWith('.tsx') || file.endsWith('/config/site.ts')) {
+    const copy = content.replace(/https?:\/\/[^\s"'<>]+/g, '');
+    const staleBranding = /\b(?:Snapdrop|Snap Drop|SnapDrop Extension|SaaS|getAuthToken|deterministic|v1\.[34](?:\.\d+)?)\b|zero third-party media servers|Load SnapDrop in Chrome|Store link pending|Made with love|>\s*snapdrop\b/;
+    if (staleBranding.test(copy)) errors.push(`Stale product copy in ${file}`);
+    if (!file.endsWith('/install/page.tsx') && /package-extension|screenshare-ext\//.test(copy)) {
+      errors.push(`Developer-only instructions in ${file}`);
+    }
+  }
 }
 
 // 3. Check SEO / GEO / AEO deliverables exist

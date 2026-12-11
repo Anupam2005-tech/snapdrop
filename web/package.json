@@ -4,9 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "npm run lint",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "lint": "node scripts/security-check.mjs",
     "security-check": "node scripts/security-check.mjs"
   },
   "dependencies": {

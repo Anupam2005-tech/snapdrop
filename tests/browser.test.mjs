@@ -350,14 +350,22 @@ test('production website shows the brand and navigates on mobile and desktop', {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     assert.equal(await page.locator('header img.brand-mark').evaluate((image) => image.complete && image.naturalWidth > 0), true);
     const footer = page.getByRole('contentinfo');
-    await footer.getByText(/Made with love and passion by Anupam/).waitFor();
+    await footer.getByText('Anupam', { exact: true }).waitFor();
     assert.equal(await footer.locator('a[href="/llms.txt"], a[href="/sitemap.xml"]').count(), 0);
     await page.locator('.hero').getByRole('link', { name: /Get SnapDrop/ }).click();
     await page.waitForURL('**/install');
-    if (width <= 980) await page.getByRole('button', { name: /Menu/ }).click();
+    if (width <= 980) {
+      const menu = page.getByRole('button', { name: /Menu/ });
+      await menu.click();
+      await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', { name: 'Features' }).focus();
+      await page.keyboard.press('Escape');
+      assert.equal(await menu.getAttribute('aria-expanded'), 'false');
+      assert.equal(await menu.evaluate(el => document.activeElement === el), true);
+      await menu.click();
+    }
     await page.getByRole('navigation', { name: width <= 980 ? 'Mobile navigation' : 'Primary', exact: true })
-      .getByRole('link', { name: 'Our Journey' }).click();
-    await page.waitForURL('**/journey');
+      .getByRole('link', { name: 'Features' }).click();
+    await page.waitForURL('**/features');
     await footer.getByRole('link', { name: 'Roadmap' }).click();
     await page.waitForURL('**/roadmap');
   }
@@ -367,6 +375,25 @@ test('signed-out popup exposes sign-in as its only action',async t=>{
   const {page,context}=await open(t);await mockExtension(context,false);
   await page.goto(origin+'/screenshare-ext/popup/popup.html');await page.getByRole('button',{name:'Sign in with Google'}).waitFor();
   assert.equal(await page.getByRole('button').count(),1);
+});
+
+test('public homepage and legal copy work without JavaScript or sign-in', {
+  skip: !website && 'Set SNAPDROP_WEB_URL to a running Next.js site',
+}, async () => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    await page.goto(website);
+    await page.getByRole('heading', { name: 'Why SnapDrop asks for Google access' }).waitFor();
+    const legal = page.locator('main').getByRole('link', { name: 'Privacy Policy', exact: true }).first();
+    assert.equal(await legal.evaluate(el => getComputedStyle(el.closest('.reveal-block')).opacity), '1');
+    await legal.click();
+    await page.getByRole('heading', { name: 'SnapDrop Privacy Policy', exact: true }).waitFor();
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Terms of Service' }).first().click();
+    await page.getByRole('heading', { name: 'SnapDrop Terms of Service', exact: true }).waitFor();
+  } finally {
+    await context.close();
+  }
 });
 test('a delayed old auth check cannot unlock the popup after logout',async t=>{
   const {page,context}=await open(t);

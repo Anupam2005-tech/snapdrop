@@ -615,7 +615,7 @@ table.brutal-table {
   margin: 0.75rem 0 1rem;
 }
 
-.footer-col h3 {
+.footer-col h2 {
   font-size: 1.05rem;
   letter-spacing: -0.02em;
   margin-bottom: 0.8rem;
@@ -691,7 +691,11 @@ table.brutal-table {
     grid-template-columns: 1fr;
   }
   .hero {
+    grid-template-columns: minmax(0, 1fr);
     gap: 2.25rem;
+  }
+  .hero h1 {
+    overflow-wrap: anywhere;
   }
   .hero-figure {
     max-width: 28rem;
@@ -710,11 +714,9 @@ table.brutal-table {
 
 @keyframes heroRise {
   from {
-    opacity: 0;
     transform: translateY(18px);
   }
   to {
-    opacity: 1;
     transform: translateY(0);
   }
 }

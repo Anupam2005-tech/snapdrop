@@ -19,7 +19,8 @@ export default function RoadmapPage() {
         </p>
       </section>
 
-      <section className="section-block section-divider" aria-label="Release milestones">
+      <section className="section-block section-divider" aria-labelledby="roadmap-heading">
+        <h2 id="roadmap-heading">Available and planned features</h2>
         <RoadmapCards detailed />
       </section>
 

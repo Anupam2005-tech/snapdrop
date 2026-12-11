@@ -615,7 +615,7 @@ table.brutal-table {
   margin: 0.75rem 0 1rem;
 }
 
-.footer-col h3 {
+.footer-col h2 {
   font-size: 1.05rem;
   letter-spacing: -0.02em;
   margin-bottom: 0.8rem;
@@ -691,7 +691,11 @@ table.brutal-table {
     grid-template-columns: 1fr;
   }
   .hero {
+    grid-template-columns: minmax(0, 1fr);
     gap: 2.25rem;
+  }
+  .hero h1 {
+    overflow-wrap: anywhere;
   }
   .hero-figure {
     max-width: 28rem;
@@ -710,11 +714,9 @@ table.brutal-table {
 
 @keyframes heroRise {
   from {
-    opacity: 0;
     transform: translateY(18px);
   }
   to {
-    opacity: 1;
     transform: translateY(0);
   }
 }
@@ -731,17 +733,15 @@ table.brutal-table {
 }
 
 .reveal-block {
-  opacity: 0;
-  transform: translateY(20px);
   transition:
     opacity 540ms cubic-bezier(0.22, 1, 0.36, 1),
     transform 540ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity, transform;
 }
 
-.reveal-block.is-visible {
-  opacity: 1;
-  transform: translateY(0);
+.reveal-block.is-pending:not(:focus-within) {
+  opacity: 0;
+  transform: translateY(20px);
 }
 
 .brutal-card {
@@ -775,7 +775,7 @@ table.brutal-table {
 @media (prefers-reduced-motion: reduce) {
   .hero-copy,
   .hero-figure,
-  .reveal-block,
+  .reveal-block.is-pending,
   .brutal-card,
   .sassy-step {
     animation: none !important;

@@ -1,4 +1,4 @@
-import { ROADMAP_ITEMS } from '@/lib/site-config';
+import { ROADMAP_ITEMS } from '@/config/site';
 import { Reveal } from './Reveal';
 
 export function RoadmapCards({ detailed = false }: { detailed?: boolean }) {
@@ -11,7 +11,7 @@ export function RoadmapCards({ detailed = false }: { detailed?: boolean }) {
             className={`brutal-card tone-${item.tone}`}
             style={{ height: '100%' }}
           >
-            {detailed && <span className="card-badge">{item.release}</span>}
+            <span className="card-badge">{item.badgeLabel}</span>
             <h3>{item.title}</h3>
             <p>{item.summary}</p>
             {detailed && (

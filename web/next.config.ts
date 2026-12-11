@@ -3,17 +3,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 function readExtensionVersion(): string {
-  for (const rel of ['../screenshare-ext/manifest.json', 'package.json']) {
-    try {
-      const parsed = JSON.parse(readFileSync(join(import.meta.dirname, rel), 'utf8'));
-      if (typeof parsed.version === 'string' && parsed.version.trim()) {
-        return parsed.version.trim();
-      }
-    } catch {
-      /* fallback to next path */
-    }
+  const manifest = JSON.parse(
+    readFileSync(join(import.meta.dirname, '../screenshare-ext/manifest.json'), 'utf8'),
+  );
+  if (typeof manifest.version !== 'string' || !manifest.version.trim()) {
+    throw Error('SnapDrop extension manifest is missing a version.');
   }
-  return '1.0.0';
+  return manifest.version;
 }
 
 const isProd = process.env.NODE_ENV === 'production';
@@ -64,6 +60,14 @@ const nextConfig: NextConfig = {
   },
   images: {
     formats: ['image/avif', 'image/webp'],
+  },
+  async redirects() {
+    return [{
+      source: '/:path*',
+      has: [{ type: 'host', value: 'www.sdrop.org' }],
+      destination: 'https://sdrop.org/:path*',
+      permanent: true,
+    }];
   },
   async headers() {
     return [

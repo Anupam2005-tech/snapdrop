@@ -55,7 +55,7 @@ export function ReportForm() {
       <div className="report-actions">
         <small>{text.length} / 6000</small>
         <button className="button" disabled={busy || !text.trim()}>
-          Send report ↗
+          Send report <span aria-hidden="true">↗</span>
         </button>
       </div>
       <p role="status">{status}</p>

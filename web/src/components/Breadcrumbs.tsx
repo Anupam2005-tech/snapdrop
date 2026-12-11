@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { SITE_URL } from '@/lib/site-config';
+import { SITE_URL } from '@/config/site';
 import { JsonLd } from './JsonLd';
 
 export interface BreadcrumbItem {

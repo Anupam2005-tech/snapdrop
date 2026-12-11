@@ -1,4 +1,4 @@
-import { FAQ_ITEMS } from '@/lib/site-config';
+import { FAQ_ITEMS } from '@/config/site';
 import { JsonLd } from './JsonLd';
 
 interface FaqItem {

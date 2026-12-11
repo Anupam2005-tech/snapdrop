@@ -5,12 +5,7 @@ import { buildPageMetadata } from '@/lib/seo';
 import { safeExternalLinkProps } from '@/lib/security';
 import { OAUTH_SCOPES, SITE_META, SITE_URL } from '@/config/site';
 
-export const metadata = buildPageMetadata({
-  title: 'Privacy Policy',
-  description:
-    'Read the SnapDrop Privacy Policy: what Google account and Drive data is accessed, how captures and voice notes stay in your browser, optional AI details, retention, and deletion.',
-  path: '/privacy',
-});
+export const metadata = buildPageMetadata('/privacy');
 
 export default function PrivacyPage() {
   const googlePermissions = safeExternalLinkProps('https://myaccount.google.com/permissions');
@@ -105,8 +100,7 @@ export default function PrivacyPage() {
           ) : (
             <>
               For privacy questions or deletion requests, reach out through the{' '}
-              <Link href="/report">SnapDrop contact form</Link> (support email:
-              pending verification).
+              <Link href="/report">SnapDrop contact form</Link>.
             </>
           )}
         </p>
@@ -130,7 +124,7 @@ export default function PrivacyPage() {
 
       <section id="information-accessed" className="section-block section-divider" aria-labelledby="table-heading">
         <h2 id="table-heading">4. Information we access</h2>
-        <div className="table-wrap" style={{ marginTop: '1rem' }}>
+        <div className="table-wrap" role="region" aria-labelledby="table-heading" tabIndex={0} style={{ marginTop: '1rem' }}>
           <table className="brutal-table">
             <thead>
               <tr>
@@ -147,7 +141,7 @@ export default function PrivacyPage() {
               <tr>
                 <td><strong>Google account basics</strong> (unique <code>sub</code> identifier)</td>
                 <td>Google Sign-In (<code>openid</code> ID token)</td>
-                <td>Identify your account session in the extension, isolate local history, and enforce daily AI/feedback limits</td>
+                <td>Identify your account session in the extension and enforce daily AI and feedback limits</td>
                 <td>Hashed session token + ID in Upstash Redis; session token + ID in extension session storage</td>
                 <td>Google (OAuth sign-in), Vercel &amp; Upstash Redis (session hosting)</td>
                 <td>Up to 7 days per session (OAuth state 5 min; exchange code 60 sec)</td>
@@ -168,7 +162,7 @@ export default function PrivacyPage() {
                 <td>Crop, annotate, bundle optional audio into one file, and download or upload to your Drive</td>
                 <td>Processed in browser memory; held temporarily in extension IndexedDB during transfer</td>
                 <td>Only Google Drive if you click Save to Drive (or Cloudflare Workers AI for single scaled frames if AI is enabled)</td>
-                <td>Removed from IndexedDB after pickup or 5 minutes; last 10 Drive upload thumbnails/links kept locally</td>
+                <td>Removed from IndexedDB after retrieval or during a later cleanup if older than five minutes. The last 10 screenshot upload thumbnails and links stay local.</td>
                 <td>Uninstall extension or clear extension storage; delete downloaded files from your device</td>
               </tr>
               <tr>
@@ -321,8 +315,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Short-lived temporary storage:</strong> Local transfer
-            blobs in IndexedDB are deleted immediately upon retrieval or cleaned
-            up after 5 minutes.
+            blobs in IndexedDB are deleted upon retrieval. An unfinished transfer
+            older than five minutes is removed at a later cleanup.
           </li>
         </ul>
       </section>

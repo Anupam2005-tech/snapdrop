@@ -1,62 +1,36 @@
 import type { Metadata } from 'next';
-import { SITE_META, SITE_URL } from '@/config/site';
+import { PAGES, SITE_META, SITE_URL, type PagePath } from '@/config/site';
 
-interface PageMetadataInput {
-  title: string;
-  description: string;
-  path: string;
-  type?: 'website' | 'article';
-  noIndex?: boolean;
-  absoluteTitle?: boolean;
-}
-
-export function buildPageMetadata({
-  title,
-  description,
-  path,
-  type = 'website',
-  noIndex = false,
-  absoluteTitle = false,
-}: PageMetadataInput): Metadata {
-  const canonicalPath = path.startsWith('/') ? path : `/${path}`;
-  const canonicalUrl = `${SITE_URL}${canonicalPath === '/' ? '' : canonicalPath}`;
-  const ogTitle = absoluteTitle ? title : `${title} | ${SITE_META.name}`;
-
+export function buildPageMetadata(path: PagePath): Metadata {
+  const { title, description, image } = PAGES[path];
+  const canonical = path === '/' ? SITE_URL : SITE_URL + path;
+  const fullTitle = path === '/' ? title : `${title} | ${SITE_META.name}`;
+  const socialImage = {
+    url: path === '/' ? '/opengraph-image' : '/og/' + image,
+    width: 1200,
+    height: 630,
+    alt: fullTitle,
+  };
+  const modifiedTime = path === '/privacy' ? SITE_META.lastUpdated.privacy
+    : path === '/terms' ? SITE_META.lastUpdated.terms : undefined;
   return {
-    title: absoluteTitle ? { absolute: title } : title,
+    title: path === '/' ? { absolute: title } : title,
     description,
-    alternates: {
-      canonical: canonicalUrl,
-    },
-    robots: noIndex
-      ? {
-          index: false,
-          follow: false,
-          googleBot: { index: false, follow: false },
-        }
-      : {
-          index: true,
-          follow: true,
-          googleBot: {
-            index: true,
-            follow: true,
-            'max-video-preview': -1,
-            'max-image-preview': 'large',
-            'max-snippet': -1,
-          },
-        },
+    alternates: { canonical },
     openGraph: {
-      type,
-      url: canonicalUrl,
+      ...(modifiedTime ? { type: 'article' as const, modifiedTime } : { type: 'website' as const }),
+      url: canonical,
       siteName: SITE_META.name,
-      title: ogTitle,
+      title: fullTitle,
       description,
       locale: 'en_US',
+      images: [socialImage],
     },
     twitter: {
       card: 'summary_large_image',
-      title: ogTitle,
+      title: fullTitle,
       description,
+      images: [socialImage],
     },
   };
 }

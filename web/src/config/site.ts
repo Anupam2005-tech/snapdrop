@@ -10,7 +10,7 @@ export const SITE_META = {
   homeTitle: 'SnapDrop: Annotate screenshots & recordings to Drive',
   titleTemplate: '%s | SnapDrop',
   homeDescription:
-    'SnapDrop captures, annotates and narrates screenshots and screen recordings, then saves them privately to your Google Drive. Works in Chrome, Edge, Brave, Opera, Firefox.',
+    'Capture, annotate, and narrate screenshots and screen recordings with SnapDrop. Download a single file or save it privately to Google Drive.',
   shortDescription:
     'Capture, annotate, and add a voice note to screenshots and screen recordings, then save privately to Google Drive.',
   author: {
@@ -26,7 +26,7 @@ export const SITE_META = {
     termsDisplay: 'December 11, 2026',
     changelog: '2026-12-11',
   },
-  version: process.env.NEXT_PUBLIC_APP_VERSION || '1.4.2',
+  version: process.env.NEXT_PUBLIC_APP_VERSION!,
   defaultFolder: 'snapdrop/photos',
   logo: {
     svgPath: '/icon.svg',
@@ -83,76 +83,76 @@ export const FOOTER_COLUMNS = [
 export interface BrowserEntry {
   name: string;
   where: string;
-  signInNote: string;
-  storeStatus: string;
   storeUrl: string | null;
-  storeHost: string;
   packageType: 'chromium' | 'firefox';
   tone: 'white' | 'lilac' | 'lime';
+}
+
+function storeListing(url: string | undefined, host: string) {
+  if (!url) return null;
+  try {
+    const listing = new URL(url);
+    return listing.origin === `https://${host}` && listing.pathname !== '/' ? listing.href : null;
+  } catch {
+    return null;
+  }
 }
 
 export const SUPPORTED_BROWSERS: BrowserEntry[] = [
   {
     name: 'Google Chrome',
     where: 'chrome://extensions',
-    signInNote: 'Google sign-in in the extension; Drive access requested when saving.',
-    storeStatus: 'Coming soon',
-    storeUrl: process.env.CHROME_STORE_URL || null,
-    storeHost: 'chromewebstore.google.com',
+    storeUrl: storeListing(process.env.CHROME_STORE_URL, 'chromewebstore.google.com'),
     packageType: 'chromium',
     tone: 'white',
   },
   {
     name: 'Microsoft Edge',
     where: 'edge://extensions',
-    signInNote: 'Google sign-in in the extension; Drive access requested when saving.',
-    storeStatus: 'Coming soon',
-    storeUrl: process.env.EDGE_STORE_URL || null,
-    storeHost: 'microsoftedge.microsoft.com',
+    storeUrl: storeListing(process.env.EDGE_STORE_URL, 'microsoftedge.microsoft.com'),
     packageType: 'chromium',
     tone: 'lilac',
   },
   {
     name: 'Brave',
     where: 'brave://extensions',
-    signInNote: 'Google sign-in in the extension; Drive access requested when saving.',
-    storeStatus: 'Coming soon',
-    storeUrl: process.env.CHROME_STORE_URL || null,
-    storeHost: 'chromewebstore.google.com',
+    storeUrl: storeListing(process.env.CHROME_STORE_URL, 'chromewebstore.google.com'),
     packageType: 'chromium',
     tone: 'lime',
   },
   {
     name: 'Opera',
     where: 'opera://extensions',
-    signInNote: 'Google sign-in in the extension; Drive access requested when saving.',
-    storeStatus: 'Coming soon',
-    storeUrl: process.env.OPERA_STORE_URL || null,
-    storeHost: 'addons.opera.com',
+    storeUrl: storeListing(process.env.OPERA_STORE_URL, 'addons.opera.com'),
     packageType: 'chromium',
     tone: 'white',
   },
   {
     name: 'Ulaa',
     where: 'ulaa://extensions',
-    signInNote: 'Google sign-in in the extension; Drive access requested when saving.',
-    storeStatus: 'Coming soon',
-    storeUrl: process.env.CHROME_STORE_URL || null,
-    storeHost: 'chromewebstore.google.com',
+    storeUrl: storeListing(process.env.CHROME_STORE_URL, 'chromewebstore.google.com'),
     packageType: 'chromium',
     tone: 'lilac',
   },
   {
     name: 'Firefox 140+',
     where: 'about:debugging',
-    signInNote: 'Google sign-in in the extension; Drive access requested when saving.',
-    storeStatus: 'Coming soon',
-    storeUrl: process.env.FIREFOX_STORE_URL || null,
-    storeHost: 'addons.mozilla.org',
+    storeUrl: storeListing(process.env.FIREFOX_STORE_URL, 'addons.mozilla.org'),
     packageType: 'firefox',
     tone: 'lime',
   },
 ];
+
+export function archiveName(type: BrowserEntry['packageType']) {
+  return `${SITE_META.name}-${SITE_META.version}-${type}.zip`;
+}
+
+export function releaseArchive(url: string | undefined, type: BrowserEntry['packageType']) {
+  const releases = `${SITE_META.repo}/releases/download/`;
+  if (!url?.startsWith(releases)) return null;
+  const path = url.slice(releases.length).split('/');
+  return path.length === 2 && path[0] && path[1] === archiveName(type) ? url : null;
+}
 
 export const OAUTH_SCOPES = [
   {
@@ -214,7 +214,7 @@ export const FEATURES = [
     badge: '01 / ANNOTATE',
     title: 'Mark it up',
     description:
-      'Crop, draw, add arrows and text, and cover sensitive info. Undo anything.',
+      'Crop screenshots, draw, add arrows and text, and cover sensitive information. Undo and redo edits in the editor.',
     tone: 'white' as const,
   },
   {
@@ -222,7 +222,7 @@ export const FEATURES = [
     badge: '02 / VOICE NOTE',
     title: 'Say it out loud',
     description:
-      "Add a voice note to a screenshot or recording. It's saved in the same file, so there's nothing extra to attach. (Screenshot + voice saves as one WebM; plain screenshots save as WebP, PNG or JPEG.)",
+      "Add a microphone voice note to a screenshot or recording and export the result as one WebM file.",
     tone: 'lilac' as const,
   },
   {
@@ -238,7 +238,7 @@ export const FEATURES = [
     badge: '04 / GOOGLE DRIVE',
     title: 'Saved to your Drive',
     description:
-      'Organized folders like Work/QA/2026. Private by default, one click to copy a link if you choose to share.',
+      'Save in nested folders like Work/QA/2026. SnapDrop checks folder access for private saves, and link sharing is optional.',
     tone: 'white' as const,
   },
   {
@@ -249,11 +249,11 @@ export const FEATURES = [
     tone: 'lilac' as const,
   },
   {
-    id: 'reports',
+    id: 'ai-annotations',
     badge: '06 / BETA',
-    title: 'Write it up',
+    title: 'Get text annotation suggestions',
     description:
-      'Turn your notes into an editable Markdown bug report, with optional AI cleanup.',
+      'Opt in to get editable text annotations for visible software issues in screenshots or sampled recording frames.',
     tone: 'lime' as const,
   },
 ];
@@ -340,7 +340,6 @@ export const ROADMAP_ITEMS: Array<{
     bullets: [
       'Tab, window, or full-screen recording with pause and resume',
       'Overlay annotations and post-recording voice note embedding',
-      'Planned: timeline clip trimming before export',
     ],
     tone: 'lilac',
   },
@@ -358,38 +357,39 @@ export const ROADMAP_ITEMS: Array<{
     ],
     tone: 'lime',
   },
+  {
+    id: 'clip-trim',
+    status: 'planned',
+    badgeLabel: 'Planned',
+    title: 'Trim recordings',
+    summary: 'Timeline trimming would let you remove unwanted time before exporting a recording.',
+    bullets: ['This feature is planned.'],
+    tone: 'white',
+  },
 ];
 
+// Dates reflect repository changes. Store release dates require publisher confirmation.
 export const CHANGELOG_ENTRIES = [
   {
     version: '1.4.2',
     date: '2026-12-10',
-    title: 'sdrop.org Studio Auth, Google Picker & Cloudflare Workers AI',
-    highlights: [
-      'Updated extension host permissions and auth endpoints to https://sdrop.org.',
-      'Added server-assisted PKCE sign-in (openid) and separate drive.file authorization with Google Picker folder selection.',
-      'Added opt-in Cloudflare Workers AI text/box annotation suggestions for visible UI errors (text/box only; no image or video generation).',
-    ],
+    title: 'New website and sign-in domain',
+    highlights: ['Changed the site, extension host permissions, and Google callback to sdrop.org.'],
+    commit: '3714f04',
+  },
+  {
+    version: '1.4.1',
+    date: '2026-12-10',
+    title: 'Optional Cloudflare Workers AI annotations',
+    highlights: ['Added text and position suggestions for visible issues in screenshots and sampled recording frames.'],
+    commit: '80f54ca',
   },
   {
     version: '1.3.0',
     date: '2026-12-07',
-    title: 'Screen Recording Annotations, Single-File Voice Notes & Cross-Browser Packages',
-    highlights: [
-      'Added microphone voice note embedding into a single WebM file for both screenshots and screen recordings.',
-      'Added full annotation toolbar (Crop, Draw, Arrow, Text, Cover, Ink, stroke/text sizes, Undo/Redo) to Screen Recorder.',
-      'Added Chromium (Chrome, Edge, Brave, Opera, Ulaa) and Firefox 140+ extension packaging.',
-    ],
-  },
-  {
-    version: '1.0.0',
-    date: '2026-06-24',
-    title: 'Initial SnapDrop Release',
-    highlights: [
-      'Active tab screenshot capture in WebP, PNG, and JPEG.',
-      'Nested Google Drive folder creation and private-by-default uploads.',
-      'Local 10-item capture history with search and one-click link copy.',
-    ],
+    title: 'Cross-browser packages and recording tools',
+    highlights: ['Packaged the extension for Chromium and Firefox and improved recording and editing controls.'],
+    commit: '6559477',
   },
 ] as const;
 
@@ -402,7 +402,7 @@ export const FAQ_ITEMS = [
   {
     question: 'Why does the SnapDrop extension ask me to sign in with Google?',
     answer:
-      'The extension asks you to sign in with Google (using the openid scope) to identify your account session, sync AI opt-in preferences, and enforce daily rate limits. This website itself is public and does not require sign-in.',
+      'The extension asks you to sign in with Google (using the openid scope) to identify your account session, remember AI opt-in locally, and enforce daily rate limits. This website itself is public and does not require sign-in.',
   },
   {
     question: 'What does Google Drive access mean?',
@@ -435,14 +435,9 @@ export const FAQ_ITEMS = [
       'No. SnapDrop never generates, edits, or synthesizes images or video using AI. The optional AI helper only returns short text annotation suggestions and coordinates.',
   },
   {
-    question: 'Is SnapDrop free?',
+    question: 'Where can I find store listings?',
     answer:
-      'Yes, SnapDrop is free to use and open source. Check the repository and installation page for current distribution details.',
-  },
-  {
-    question: 'Why is SnapDrop not in browser stores yet?',
-    answer:
-      'Store listings and OAuth branding verification are currently in progress. Until store links are published, you can install SnapDrop manually from the Install page.',
+      'The Install page shows browser store links when they are available and explains the manual installation options.',
   },
   {
     question: 'How do I install SnapDrop manually?',
@@ -462,7 +457,22 @@ export const FAQ_ITEMS = [
   {
     question: 'How do I report a bug or request data deletion?',
     answer:
-      'Use the bug report form at sdrop.org/report or open an issue on the SnapDrop GitHub repository. You can also revoke Google access anytime at myaccount.google.com/permissions.',
+      'Use the form at sdrop.org/report for private reports and deletion requests. Use GitHub Issues only for information you are comfortable making public.',
   },
 ];
 
+export const PAGES = {
+  '/': { title: SITE_META.homeTitle, description: SITE_META.homeDescription, label: 'Home', image: 'home' },
+  '/features': { title: 'Features and keyboard shortcuts', description: 'Explore SnapDrop screenshot annotations, screen recording, voice notes, Google Drive saves, keyboard shortcuts, and export formats.', label: 'Features', image: 'features' },
+  '/install': { title: 'Install the browser extension', description: 'Install SnapDrop for Chrome, Edge, Brave, Opera, Ulaa, or Firefox. See browser store availability and instructions for manual installation.', label: 'Install', image: 'install' },
+  '/journey': { title: 'How SnapDrop started', description: 'Anupam describes why he built SnapDrop and how it grew from a screenshot shortcut into a browser extension for editing and recording.', label: 'Our Journey', image: 'journey' },
+  '/roadmap': { title: 'Product Roadmap', description: 'SnapDrop screenshot editing, WebM recording and upcoming clip editing features.', label: 'Roadmap', image: 'roadmap' },
+  '/faq': { title: 'FAQ & Troubleshooting', description: 'Answers to common SnapDrop questions about browsers, Google sign-in and Drive access, private captures, AI annotations, and keyboard shortcuts.', label: 'FAQ', image: 'faq' },
+  '/privacy': { title: 'Privacy Policy', description: 'See what data SnapDrop accesses, how it uses Google sign-in and Drive, what optional AI processes, and how to delete your data.', label: 'Privacy Policy', image: 'privacy' },
+  '/terms': { title: 'Terms of Service', description: 'Read the SnapDrop Terms of Service for Google sign-in, capture ownership, acceptable use, optional AI, and contact information.', label: 'Terms of Service', image: 'terms' },
+  '/docs/oauth': { title: 'Google Sign-In and Drive Setup', description: 'Learn how SnapDrop uses Google sign-in and Drive permissions, what each scope allows, and how to revoke access.', label: 'Google sign-in and Drive', image: 'oauth' },
+  '/report': { title: 'Report a bug', description: 'Report a SnapDrop extension or website issue privately. Include your browser, the steps you tried, and what happened.', label: 'Report a bug', image: 'report' },
+  '/changelog': { title: 'Changelog', description: 'See dated SnapDrop changes for browser packages, capture and annotation tools, and Google sign-in.', label: 'Changelog', image: 'changelog' },
+} as const;
+
+export type PagePath = keyof typeof PAGES;

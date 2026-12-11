@@ -1,18 +1,23 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NAV_LINKS, SITE_META } from '@/config/site';
 
 export function Navbar() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuToggle = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!menuOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenuOpen(false);
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+        menuToggle.current?.focus();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -27,12 +32,13 @@ export function Navbar() {
           aria-label={`${SITE_META.name} home`}
           onClick={() => setMenuOpen(false)}
         >
-          <img
+          <Image
             className="brand-mark"
             src={SITE_META.logo.svgPath}
             width="32"
             height="32"
             alt={SITE_META.logo.alt}
+            loading="eager"
           />{' '}
           {SITE_META.name}
         </Link>
@@ -61,6 +67,7 @@ export function Navbar() {
         </nav>
 
         <button
+          ref={menuToggle}
           type="button"
           className="nav-toggle"
           aria-expanded={menuOpen}

@@ -1,5 +1,7 @@
 # SnapDrop Website & Extension Facts Audit
 
+This is the discovery snapshot. See [verification](VERIFICATION.md) for the implemented checks and [owner review](REVIEW-NEEDED.md) for unresolved claims.
+
 **Branch:** `fix/branding-seo-geo-google`  
 **Audit Date:** 2026-12-11  
 **Rule:** Every factual claim on `https://sdrop.org` must trace to verified source code or be flagged `[VERIFY]` in `REVIEW-NEEDED.md`.

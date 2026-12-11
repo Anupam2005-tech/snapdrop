@@ -1,28 +1,13 @@
-# Items Requiring Owner Verification & Legal Review (`[VERIFY]`)
+# Owner verification and legal review
 
-Please review and confirm each item below before merging/resubmitting to Google Cloud OAuth verification:
+The repository changes prepare the site for review. Complete these public deployment and Google Console steps before resubmitting.
 
-1. **Support / Contact Email (`supportEmail`):**
-   - No official support email exists in `site-config.ts`. Currently marked `[VERIFY: support email]` in `web/src/config/site.ts` and linked to `/report` as fallback. Please provide your public support email (e.g. `support@sdrop.org` or `bhowmikanupam33@gmail.com`) so it displays verbatim on `/`, `/privacy`, `/terms`, `/report`, and the footer.
-
-2. **Pricing (`$0` / Free):**
-   - `SoftwareApplication` JSON-LD and `/faq` state SnapDrop is free. Please confirm SnapDrop has no paid tiers or planned paywalls before keeping `"Free"` / `price: "0"`.
-
-3. **OAuth Consent Screen Logo Asset:**
-   - The website uses `web/src/app/icon.svg` (purple "S") for header & favicon, and `web/public/snapdrop-logo.png` (192x192 PNG) for `manifest.webmanifest` and OpenGraph images. Please verify that the purple "S" icon uploaded to Google Cloud Console → OAuth Branding matches `web/public/snapdrop-logo.png` / `web/src/app/icon.svg`.
-
-4. **OAuth Sign-In Scope & User Profile Fields:**
-   - Code (`web/src/app/api/studio/[operation]/route.ts:81,106`) requests only `["openid"]` for sign-in and reads only `sub` (opaque Google account ID)—NOT `name`, `email`, or `photo`. Please confirm your Cloud Console Data Access scopes match `openid` + `https://www.googleapis.com/auth/drive.file` only.
-
-5. **Third-Party Processors & Retention (Legal Review):**
-   - **Privacy Policy (`/privacy`)** and **Terms (`/terms`)** were written to match the codebase (`Vercel`, `Upstash Redis`, `Cloudflare Workers AI`, `Formspree`, `Google Drive API`). Please review all legal wording (including Acceptable Use, NCII ban, Children's Privacy, Disclaimers, and Retention windows) with legal counsel if needed.
-
-6. **Store Links & GitHub Releases:**
-   - `CHROME_STORE_URL`, `EDGE_STORE_URL`, `OPERA_STORE_URL`, `FIREFOX_STORE_URL` are unset, and no GitHub Release ZIPs exist yet. Once published/released, set the URLs in `web/src/config/site.ts` (or env) and upload prebuilt `SnapDrop-<version>-chromium.zip` and `SnapDrop-<version>-firefox.zip` to GitHub Releases.
-
-7. **Hosting & Domain Configuration (Manual Dashboard Actions):**
-   - Verify `sdrop.org` (DNS TXT) in Google Search Console under the Google Cloud project owner's account.
-   - Fix `https://www.sdrop.org` (`HTTP 502`) in Vercel Project → Settings → Domains so `www.sdrop.org` performs a `301`/`308` redirect to `https://sdrop.org`.
-   - Ensure Vercel Attack Challenge Mode / Bot Protection is disabled for Googlebot / `Google-InspectionTool`.
-   - Update README intro and GitHub repository description to match `SnapDrop: screenshots that explain themselves.`
-
+1. **Domain [VERIFY].** Verify the `sdrop.org` Domain property in Google Search Console with the DNS TXT record. Use an account with ownership of or edit access to the Google Cloud OAuth project. Add `sdrop.org` under **Authorised domains** and allow 24 hours after verifying ownership.
+2. **Branding and logo [VERIFY].** Set the Google consent-screen name to **SnapDrop**, with the homepage at `https://sdrop.org`, privacy policy at `https://sdrop.org/privacy`, and terms at `https://sdrop.org/terms`. Upload the site’s purple S from `web/public/snapdrop-logo.png`. The header and favicon use `web/src/app/icon.svg`. Confirm that the logo displayed in Google Cloud matches.
+3. **Google scope and sign-in [VERIFY].** Confirm **Data access** matches `openid` and `https://www.googleapis.com/auth/drive.file`. Check the exact callback `https://sdrop.org/api/studio/callback` and test signing in and saving to Drive after production deployment.
+4. **Public crawler access [VERIFY].** Deploy the reviewed code on Vercel and ensure `sdrop.org` serves the homepage and both legal pages without sign-in. Add `www.sdrop.org` to the project and fix its DNS. The app has a permanent redirect for the www host when requests reach it. Check that deployment protection and bot challenges allow Googlebot and Google’s verification crawler. Resubmit once Google has registered domain ownership.
+5. **Support email [VERIFY].** Set a confirmed public email in `NEXT_PUBLIC_SUPPORT_EMAIL` in the production environment. Until then, the site uses the private report form for contact. Verify that production form delivery works, including for privacy requests.
+6. **Privacy and terms [VERIFY].** Review the wording covering disclosures, processor retention, consent, minors, acceptable use, disclaimers, and access or deletion requests. Confirm the practices and retention for hosted logs, Cloudflare Workers AI, and submitted Formspree reports. Review naming and trademark usage.
+7. **Pricing and releases [VERIFY].** Confirm pricing before adding it to the website or schema. Publish signed store listings and create GitHub releases with the archive for each browser family. Then set `CHROME_STORE_URL`, `EDGE_STORE_URL`, `OPERA_STORE_URL`, `FIREFOX_STORE_URL`, `CHROMIUM_RELEASE_URL`, and `FIREFOX_RELEASE_URL` as applicable. The website accepts release asset URLs from the SnapDrop GitHub repository matching the current manifest version. The changelog dates describe repository commits.
+8. **Vercel source access [VERIFY].** Keep the project root configured for `web` and ensure the build can read `screenshare-ext/manifest.json` outside it. Enable **Include source files outside of the Root Directory** in Vercel if needed. Ensure `NEXT_PUBLIC_SITE_URL` is `https://sdrop.org` for production.
+9. **Indexing and listing copy [VERIFY].** Submit `https://sdrop.org/sitemap.xml` to Search Console and Bing Webmaster Tools, and request indexing for the homepage and legal pages. Align the GitHub repository description and README intro with the verified site copy.

@@ -4,13 +4,7 @@ import { RoadmapCards } from '@/components/RoadmapCards';
 import { CtaBanner } from '@/components/CtaBanner';
 import { buildPageMetadata } from '@/lib/seo';
 
-export const metadata = buildPageMetadata({
-  title: 'Product Roadmap',
-  description:
-    'SnapDrop screenshot editing, WebM recording and upcoming clip editing features.',
-  path: '/roadmap',
-  keywords: ['SnapDrop roadmap', 'Chrome screenshot annotation', 'AI bug report'],
-});
+export const metadata = buildPageMetadata('/roadmap');
 
 export default function RoadmapPage() {
   return (
@@ -18,14 +12,15 @@ export default function RoadmapPage() {
       <section className="section-block">
         <Breadcrumbs items={[{ label: 'Roadmap', href: '/roadmap' }]} />
         <span className="eyebrow eyebrow-lilac">What’s Next</span>
-        <h1 className="page-title">On the drawing board.</h1>
+        <h1 className="page-title">SnapDrop roadmap</h1>
         <p className="section-lead">
           SnapDrop stays focused on fast capture-to-Drive workflows. Here is
           what you can use now and what is planned for future releases.
         </p>
       </section>
 
-      <section className="section-block section-divider" aria-label="Release milestones">
+      <section className="section-block section-divider" aria-labelledby="roadmap-heading">
+        <h2 id="roadmap-heading">Available and planned features</h2>
         <RoadmapCards detailed />
       </section>
 
@@ -36,8 +31,7 @@ export default function RoadmapPage() {
             Local first. Private by default.
           </h2>
           <p className="section-lead">
-            Edit screenshots and record video inside Chrome. Choose Save to
-            Drive in the screenshot editor when you want to upload your work.
+            Edit screenshots and record video in your browser. Choose Save to Drive in the editor when you want to upload your work.
           </p>
           <div className="button-row">
             <Link href="/features" className="button">

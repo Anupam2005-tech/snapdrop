@@ -1,4 +1,4 @@
-import { FEATURES } from '@/lib/site-config';
+import { FEATURES } from '@/config/site';
 import { Reveal } from './Reveal';
 
 export function FeatureGrid({ limit }: { limit?: number }) {

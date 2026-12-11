@@ -5,12 +5,7 @@ import { buildPageMetadata } from '@/lib/seo';
 import { safeExternalLinkProps } from '@/lib/security';
 import { SITE_META, SITE_URL } from '@/config/site';
 
-export const metadata = buildPageMetadata({
-  title: 'Terms of Service',
-  description:
-    'Read the SnapDrop Terms of Service: extension license, Google accounts, user-owned captures, acceptable use including AI non-consensual imagery bans, disclaimers, and contact.',
-  path: '/terms',
-});
+export const metadata = buildPageMetadata('/terms');
 
 export default function TermsPage() {
   const googlePermissions = safeExternalLinkProps('https://myaccount.google.com/permissions');

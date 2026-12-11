@@ -54,9 +54,7 @@ for (const path of paths) {
   if (path === '/') {
     for (const type of ['WebSite', 'Person', 'SoftwareApplication']) assert.ok(types.includes(type));
     const hero = main.match(/<h1 id="hero-heading">([\s\S]*?)<\/h1>/)?.[1];
-    const visibleCopy = hero?.replace(/<span class="(?:sr-only|dia-text-measure)">[^<]*<\/span>/g, '')
-      .replace(/<[^>]+>/g, '');
-    assert.equal(visibleCopy, 'Screenshots that explain themselves.');
+    assert.equal(hero?.replace(/<[^>]+>/g, ''), 'Screenshots that explain themselves.');
     assert.ok(main.includes('Capture, annotate, add a voice note'));
     assert.match(main, /Why SnapDrop asks for Google access/);
     assert.match(main, /This website is public/);

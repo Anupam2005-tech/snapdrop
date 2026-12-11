@@ -731,17 +731,15 @@ table.brutal-table {
 }
 
 .reveal-block {
-  opacity: 0;
-  transform: translateY(20px);
   transition:
     opacity 540ms cubic-bezier(0.22, 1, 0.36, 1),
     transform 540ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity, transform;
 }
 
-.reveal-block.is-visible {
-  opacity: 1;
-  transform: translateY(0);
+.reveal-block.is-pending:not(:focus-within) {
+  opacity: 0;
+  transform: translateY(20px);
 }
 
 .brutal-card {
@@ -775,7 +773,7 @@ table.brutal-table {
 @media (prefers-reduced-motion: reduce) {
   .hero-copy,
   .hero-figure,
-  .reveal-block,
+  .reveal-block.is-pending,
   .brutal-card,
   .sassy-step {
     animation: none !important;

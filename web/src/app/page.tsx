@@ -120,7 +120,7 @@ export default function HomePage() {
               </p>
             </div>
             <Link className="button-secondary" href="/features">
-              All features →
+              All features <span aria-hidden="true">→</span>
             </Link>
           </div>
         </Reveal>
@@ -140,7 +140,7 @@ export default function HomePage() {
               </p>
             </div>
             <Link className="button-secondary" href="/install#browsers">
-              Browser setup →
+              Browser setup <span aria-hidden="true">→</span>
             </Link>
           </div>
         </Reveal>
@@ -198,7 +198,7 @@ export default function HomePage() {
               <p className="section-lead">See what is available today and what is planned.</p>
             </div>
             <Link className="button-secondary" href="/roadmap">
-              Detailed roadmap →
+              Detailed roadmap <span aria-hidden="true">→</span>
             </Link>
           </div>
         </Reveal>
@@ -211,7 +211,7 @@ export default function HomePage() {
           <FaqSection items={FAQ_ITEMS.slice(0, 5)} />
           <div className="button-row">
             <Link href="/faq" className="button-secondary">
-              View all questions &amp; troubleshooting →
+              View all questions &amp; troubleshooting <span aria-hidden="true">→</span>
             </Link>
           </div>
         </Reveal>

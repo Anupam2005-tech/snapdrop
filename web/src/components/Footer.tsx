@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { FOOTER_COLUMNS, SITE_META } from '@/config/site';
 import { safeExternalLinkProps } from '@/lib/security';
 
@@ -12,7 +13,7 @@ export function Footer() {
         <div className="footer-grid">
           <div className="footer-brand">
             <Link className="wordmark" href="/">
-              <img
+              <Image
                 className="brand-mark"
                 src={SITE_META.logo.svgPath}
                 width="32"

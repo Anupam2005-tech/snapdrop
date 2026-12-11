@@ -10,26 +10,24 @@ interface RevealProps {
 
 export function Reveal({ children, className = '', delayMs = 0 }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
+  const [pending, setPending] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || typeof IntersectionObserver === 'undefined') {
-      setVisible(true);
-      return;
-    }
+    if (!el || typeof IntersectionObserver === 'undefined' ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const rect = el.getBoundingClientRect();
     if (rect.top < window.innerHeight * 0.95) {
-      setVisible(true);
       return;
     }
 
+    setPending(true);
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            setVisible(true);
+          setPending(false);
             observer.disconnect();
             break;
           }
@@ -45,7 +43,7 @@ export function Reveal({ children, className = '', delayMs = 0 }: RevealProps) {
   return (
     <div
       ref={ref}
-      className={`reveal-block ${visible ? 'is-visible' : ''} ${className}`.trim()}
+      className={`reveal-block ${pending ? 'is-pending' : ''} ${className}`.trim()}
       style={{ transitionDelay: `${delayMs}ms` }}
     >
       {children}

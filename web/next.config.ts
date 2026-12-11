@@ -1,4 +1,20 @@
 import type { NextConfig } from 'next';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+function readExtensionVersion(): string {
+  for (const rel of ['../screenshare-ext/manifest.json', 'package.json']) {
+    try {
+      const parsed = JSON.parse(readFileSync(join(import.meta.dirname, rel), 'utf8'));
+      if (typeof parsed.version === 'string' && parsed.version.trim()) {
+        return parsed.version.trim();
+      }
+    } catch {
+      /* fallback to next path */
+    }
+  }
+  return '1.0.0';
+}
 
 const isProd = process.env.NODE_ENV === 'production';
 
@@ -39,6 +55,10 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  trailingSlash: false,
+  env: {
+    NEXT_PUBLIC_APP_VERSION: readExtensionVersion(),
+  },
   turbopack: {
     root: import.meta.dirname,
   },

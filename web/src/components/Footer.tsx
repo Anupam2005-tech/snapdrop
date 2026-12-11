@@ -1,20 +1,30 @@
-import { Reveal } from './Reveal';
 import Link from 'next/link';
-import { FOOTER_COLUMNS, SITE_META } from '@/lib/site-config';
+import { FOOTER_COLUMNS, SITE_META } from '@/config/site';
 import { safeExternalLinkProps } from '@/lib/security';
 
 export function Footer() {
+  const authorLink = safeExternalLinkProps(SITE_META.author.githubUrl);
+
   return (
     <footer className="site-footer">
-      <div className="footer-orbit" aria-hidden="true" /><div className="footer-inner">
+      <div className="footer-orbit" aria-hidden="true" />
+      <div className="footer-inner">
         <div className="footer-grid">
           <div className="footer-brand">
             <Link className="wordmark" href="/">
-              <img className="brand-mark" src="/icon.svg" width="32" height="32" alt="" /> {SITE_META.name}
+              <img
+                className="brand-mark"
+                src={SITE_META.logo.svgPath}
+                width="32"
+                height="32"
+                alt={SITE_META.logo.alt}
+              />{' '}
+              {SITE_META.name}
             </Link>
-            <p>{SITE_META.shortDescription}</p>
+            <p>{SITE_META.tagline}</p>
+            <p style={{ fontSize: '0.92rem' }}>{SITE_META.shortDescription}</p>
             <span className="meta-pill">
-              v{SITE_META.version} · Chrome · Edge · Opera · Ulaa · Brave · Firefox
+              v{SITE_META.version} · Chrome · Edge · Brave · Opera · Ulaa · Firefox
             </span>
           </div>
 
@@ -44,9 +54,25 @@ export function Footer() {
         </div>
 
         <div className="footer-bottom">
-          <Reveal><Link className="button footer-report" href="/report">Report a bug ↗</Link></Reveal>
-          <span>© 2026 {SITE_META.name}</span>
-          <p className="footer-credit">Made with love and passion by <strong>Anupam</strong>.</p>
+          <span>
+            © 2026 {SITE_META.name} ·{' '}
+            <Link href="/privacy">Privacy Policy</Link> ·{' '}
+            <Link href="/terms">Terms of Service</Link>
+          </span>
+          <span>
+            {SITE_META.supportEmail ? (
+              <>
+                Contact:{' '}
+                <a href={`mailto:${SITE_META.supportEmail}`}>{SITE_META.supportEmail}</a>{' '}
+                ·{' '}
+              </>
+            ) : (
+              <>
+                <Link href="/report">Contact &amp; bug reports</Link> ·{' '}
+              </>
+            )}
+            Built by <a {...authorLink}>{SITE_META.author.name}</a>
+          </span>
         </div>
       </div>
     </footer>

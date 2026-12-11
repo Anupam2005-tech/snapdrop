@@ -2,12 +2,21 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
-import { NAV_LINKS, SITE_META } from '@/lib/site-config';
+import { useEffect, useState } from 'react';
+import { NAV_LINKS, SITE_META } from '@/config/site';
 
 export function Navbar() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
 
   return (
     <header className="site-header">
@@ -18,14 +27,23 @@ export function Navbar() {
           aria-label={`${SITE_META.name} home`}
           onClick={() => setMenuOpen(false)}
         >
-          <img className="brand-mark" src="/icon.svg" width="32" height="32" alt="" /> {SITE_META.name}
+          <img
+            className="brand-mark"
+            src={SITE_META.logo.svgPath}
+            width="32"
+            height="32"
+            alt={SITE_META.logo.alt}
+          />{' '}
+          {SITE_META.name}
         </Link>
 
         <nav className="nav-desktop" aria-label="Primary">
           {NAV_LINKS.map((item) => {
             const active =
               pathname === item.href ||
-              (item.href !== '/' && pathname.startsWith(`${item.href}/`));
+              (item.href !== '/' &&
+                !item.href.startsWith('/#') &&
+                pathname.startsWith(`${item.href}/`));
             return (
               <Link
                 key={item.href}
@@ -38,7 +56,7 @@ export function Navbar() {
             );
           })}
           <Link href="/install" className="nav-cta">
-            Get SnapDrop <span aria-hidden="true">↘</span>
+            Get {SITE_META.name} <span aria-hidden="true">↘</span>
           </Link>
         </nav>
 
@@ -79,7 +97,7 @@ export function Navbar() {
             className="nav-cta"
             onClick={() => setMenuOpen(false)}
           >
-            Get SnapDrop <span aria-hidden="true">↘</span>
+            Get {SITE_META.name} <span aria-hidden="true">↘</span>
           </Link>
         </div>
       </nav>

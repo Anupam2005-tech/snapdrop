@@ -1,0 +1,120 @@
+.workflow-board {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 32px;
+  isolation: isolate;
+  background: linear-gradient(150deg, #fbfaff, #fdfdfe 52%, #f8faff);
+  padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 5vw, 3rem);
+}
+
+.workflow-board::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-linear-gradient(180deg, #6c47ff15 0 1px, transparent 1px 28px);
+  mask-image: linear-gradient(90deg, transparent, #000 27% 73%, transparent);
+  pointer-events: none;
+}
+
+.workflow-layout { max-width: 55rem; margin-inline: auto; position: relative; }
+.workflow-notes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1rem, 2.6vw, 2rem) clamp(1.25rem, 12vw, 10rem);
+  align-items: start;
+  position: relative;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.workflow-route {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  color: #9f84ed;
+}
+
+.workflow-note {
+  --note-tint: #f1edff;
+  --note-edge: #e1d8fc;
+  --note-ink: #5736ab;
+  --note-angle: 5deg;
+  position: relative;
+  justify-self: center;
+  width: min(100%, 19rem);
+  display: grid;
+  gap: .65rem;
+  padding: .55rem;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--paper);
+  box-shadow: var(--shadow-lg);
+  transform: rotate(var(--note-angle));
+  transition: transform .35s var(--ease), box-shadow .35s var(--ease);
+}
+
+.workflow-note:nth-child(even) { margin-top: clamp(3rem, 8vw, 7rem); --note-angle: -5deg; }
+.workflow-note[data-tone="peach"] { --note-tint: #fff1e8; --note-edge: #f2ded1; --note-ink: #9e4927; }
+.workflow-note[data-tone="sky"] { --note-tint: #edf6ff; --note-edge: #dae8f6; --note-ink: #245f9b; }
+.workflow-note:hover {
+  z-index: 1;
+  transform: translateY(-4px) rotate(0) scale(1.035);
+  box-shadow: var(--shadow-lg), 0 12px 40px -18px var(--note-ink);
+}
+
+.workflow-pin {
+  margin: .15rem auto 0;
+  display: block;
+  color: var(--note-ink);
+  transform: rotate(-13deg);
+  filter: drop-shadow(0 3px 2px #20184526);
+}
+
+.workflow-note-paper {
+  padding: clamp(.8rem, 2.5vw, 1.25rem);
+  border: 1px solid var(--note-edge);
+  border-radius: 16px;
+  background: var(--note-tint);
+}
+
+.workflow-note-number {
+  display: block;
+  margin-bottom: .6rem;
+  font: italic 400 2.75rem/.95 var(--serif);
+  color: var(--note-ink);
+}
+
+.workflow-note h3 { max-width: 16ch; }
+.workflow-note p {
+  margin: .55rem 0 0;
+  color: var(--body);
+  font-size: .92rem;
+  line-height: 1.55;
+}
+
+@keyframes workflow-dash { to { stroke-dashoffset: -140; } }
+@supports (animation-timeline: view()) {
+  .workflow-route path {
+    animation: workflow-dash linear both;
+    animation-timeline: view();
+    animation-range: entry 10% exit 10%;
+  }
+}
+
+@media (max-width: 650px) {
+  .workflow-board { border-radius: 24px; }
+  .workflow-notes { grid-template-columns: 1fr; gap: 1.5rem; }
+  .workflow-note:nth-child(n) { --note-angle: 0deg; margin-top: 0; }
+  .workflow-route { display: none; }
+  .workflow-layout::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px dashed #9f84ed; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workflow-note:hover { transform: rotate(var(--note-angle)); }
+  .workflow-route path { animation: none; }
+}

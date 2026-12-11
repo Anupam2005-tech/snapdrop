@@ -4,7 +4,7 @@ import { BrowserIcon } from '@/components/BrowserIcon';
 import { QuickStart } from '@/components/QuickStart';
 import { FeatureGrid } from '@/components/FeatureGrid';
 import { BrowserMatrix } from '@/components/BrowserMatrix';
-import { WorkflowSteps } from '@/components/WorkflowSteps';
+import { HowItWorks } from '@/components/ui/how-it-works';
 import { RoadmapCards } from '@/components/RoadmapCards';
 import { FaqSection } from '@/components/FaqSection';
 import { CtaBanner } from '@/components/CtaBanner';
@@ -151,7 +151,7 @@ export default function HomePage() {
             </div>
           </div>
         </Reveal>
-        <WorkflowSteps />
+        <HowItWorks />
       </section>
 
       <section className="section-block" aria-labelledby="privacy-band">

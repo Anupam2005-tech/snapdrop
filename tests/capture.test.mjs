@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 
 const workerSource = readFileSync(new URL('../screenshare-ext/background.js', import.meta.url), 'utf8');
+const clipboardSource = readFileSync(new URL('../screenshare-ext/clipboard.js', import.meta.url), 'utf8');
 const offscreenSource = readFileSync(new URL('../screenshare-ext/offscreen.js', import.meta.url), 'utf8');
 const screenshot = 'data:image/png;base64,aW1hZ2U=';
 const link = 'https://drive.google.com/open?id=test-file';
@@ -37,8 +38,9 @@ function captureFixture(options = {}) {
     },
   });
   const drafts = new Map();
+  const localAccount = options.localAccount || {};
   const edited = new Blob(['edited'], { type: 'image/png' });
-  runInNewContext(workerSource.replace(/^import .*?;\n/, ''), {
+  runInNewContext(clipboardSource.replace(/^export /m, '') + workerSource.replace(/^import .*?;\n/gm, ''), {
     stageImage: async blob => { drafts.set('draft', blob); return 'draft'; },
     takeImage: async key => {
       if (key === 'video') return new Blob(['webm-content'], { type: 'video/webm' });
@@ -56,7 +58,11 @@ function captureFixture(options = {}) {
       convertToBlob({ type }) { return new Blob(['image'], { type }); }
     },
     fetch: async (url, request = {}) => {
-      if (url.endsWith('/api/studio/session')) return Response.json({account:'fixture'});
+      if (url.endsWith('/api/studio/session')) {
+        if (options.offline) throw new Error('Offline');
+        return Response.json({ account: 'fixture' });
+      }
+      if (url.endsWith('/api/studio/logout')) return Response.json({ ok: true });
       if (url === screenshot) return fetch(screenshot);
       const { pathname, searchParams } = new URL(url);
       if (pathname === '/drive/v3/files') {
@@ -146,13 +152,17 @@ function captureFixture(options = {}) {
           },
           set: async values => Object.assign(editorBindings, values),
           remove: async key => {
-            if (key.startsWith('editor:')) delete editorBindings[key];
-            else { calls.removedTokens.push(token); token = 'refreshed'; }
+            if (typeof key === 'string' && key.startsWith('editor:')) delete editorBindings[key];
+            else if (!Array.isArray(key)) { calls.removedTokens.push(token); token = 'refreshed'; }
           },
         },
         local: {
-          get: async () => ({ captures: [...history] }),
-          set: async ({ captures }) => { history = captures; },
+          get: async () => ({ ...localAccount, captures: [...history] }),
+          set: async ({ captures, ...values }) => {
+            if (captures) history = captures;
+            Object.assign(localAccount, values);
+          },
+          remove: async key => { delete localAccount[key]; },
         },
         sync: { get: async (defaults) => defaults },
       },
@@ -162,6 +172,7 @@ function captureFixture(options = {}) {
   });
   return {
     calls,
+    account: type => new Promise(resolve => captureMessage({ type }, {}, resolve)),
     editor: (claim, type = 'EDITOR_CAPTURE', frameId = 2) => new Promise(resolve => captureMessage(
       { type, claim }, { url: 'studio/editor.html?embedded=1', tab: { id: 7, windowId: 3 }, frameId }, resolve,
     )),
@@ -300,4 +311,19 @@ test('guest commands and popup messages never open capture tools',async()=>{
   const f=captureFixture({guest:true});await f.shortcut();
   assert.equal((await f.openPanel('OPEN_RECORDER')).success,false);
   assert.equal(f.calls.captures,0);assert.equal(f.calls.panel,undefined);
+});
+
+test('a signed-in account survives a new browser session and is cleared on sign-out', async () => {
+  const localAccount = {};
+  const previous = captureFixture({ localAccount });
+  assert.equal((await previous.account('CHECK_AUTH')).authenticated, true);
+  assert.equal(localAccount.studioSession.account, 'fixture');
+
+  const restarted = captureFixture({ guest: true, localAccount });
+  assert.equal((await restarted.account('CHECK_AUTH')).authenticated, true);
+  const offline = captureFixture({ guest: true, localAccount, offline: true });
+  assert.equal((await offline.account('CHECK_AUTH')).unavailable, true);
+  assert.equal(localAccount.studioSession.account, 'fixture');
+  assert.equal((await restarted.account('SIGN_OUT')).success, true);
+  assert.equal((await captureFixture({ guest: true, localAccount }).account('CHECK_AUTH')).authenticated, false);
 });

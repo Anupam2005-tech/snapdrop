@@ -14,20 +14,27 @@
 
     <!-- ONBOARDING VIEW -->
     <div id="view-loading" class="view" role="status" aria-label="Loading account"><span class="account-spinner" aria-hidden="true"></span></div>
+    <div id="view-reconnect" class="view hidden">
+      <div class="onboarding-content">
+        <h1 class="onboarding-title">Connection interrupted</h1>
+        <p>Your sign-in is saved. Reconnect to verify your session.</p>
+        <button type="button" class="btn-drive-connect" id="btn-reconnect">Try again</button>
+      </div>
+    </div>
     <div id="view-onboarding" class="view hidden">
       <div class="onboarding-content">
         <div class="logo-mark">
-          <img src="../icons/icon128.png" width="44" height="44" alt="">
+          <img src="../icons/icon128.png" width="48" height="48" alt="">
         </div>
-        <h1 class="onboarding-title">SnapDrop</h1>
+        <h1 class="onboarding-title">Welcome to <em>SnapDrop</em></h1>
         <p class="onboarding-subtitle">Sign in to capture and annotate your screen.</p>
         <fieldset class="consent-options" aria-label="Optional features">
           <div class="consent-row">
-            <label class="settings-switch"><span>Connect Google Drive</span><input id="consent-drive" type="checkbox" checked aria-describedby="consent-drive-description"></label>
+            <label class="settings-switch"><span class="option-label"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 3 7 12H2l7-12Zm0 0 3 12m-7-5h8"/></svg>Connect Google Drive</span><input id="consent-drive" type="checkbox" checked aria-describedby="consent-drive-description"></label>
             <p id="consent-drive-description">Save captures to Drive or download them locally.</p>
           </div>
           <div class="consent-row">
-            <label class="settings-switch"><span>Enable AI Agent</span><input id="consent-ai" type="checkbox" aria-describedby="consent-ai-description"></label>
+            <label class="settings-switch"><span class="option-label"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 2 1.6 5.4L16 9l-5.4 1.6L9 16l-1.6-5.4L2 9l5.4-1.6L9 2Z"/></svg>Enable AI Agent <small class="beta-chip">Beta</small></span><input id="consent-ai" type="checkbox" aria-describedby="consent-ai-description"></label>
             <p id="consent-ai-description">Sends screenshots or selected recording frames for annotation. <a href="https://sdrop.org/privacy#optional-ai" target="_blank" rel="noopener noreferrer">Privacy details</a></p>
           </div>
         </fieldset>
@@ -42,6 +49,7 @@
           <span class="account-spinner" hidden aria-hidden="true"></span>
           <span>Sign in with Google</span>
         </button>
+        <p class="legal-copy">By continuing you agree to the <a href="https://sdrop.org/terms" target="_blank" rel="noopener noreferrer">Terms</a> and <a href="https://sdrop.org/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p>
         <p id="sign-in-status" class="sign-in-status" role="status" hidden></p>
       </div>
     </div>
@@ -70,12 +78,14 @@
               <path d="M8 4H5a1 1 0 0 0-1 1v3m12-4h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3m-8 0H5a1 1 0 0 1-1-1v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
               <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/>
             </svg>
+            <span>Capture screenshot</span>
           </button>
           <button class="btn-primary btn-action record-button" data-record type="button" aria-label="Record Screen" title="Record screen">
             <svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.7"/>
               <circle cx="12" cy="12" r="4.2" fill="#e5484d"/>
             </svg>
+            <span>Record screen</span>
           </button>
         </div>
       </div>
@@ -99,8 +109,19 @@
       <dialog id="history-dialog" aria-labelledby="history-dialog-title">
         <div class="dialog-heading"><h2 id="history-dialog-title">Find a capture</h2><form method="dialog"><button class="btn-icon" aria-label="Close search">×</button></form></div>
         <label for="history-search">Filename, folder or date</label>
-        <input class="input" id="history-search" type="search" autocomplete="off">
+        <div class="search-field"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="4.5"/><path d="m12 12 3 3"/></svg>
+          <input class="input" id="history-search" type="search" autocomplete="off" placeholder="Search by filename, folder or date…">
+          <kbd>Esc</kbd>
+        </div>
+        <div class="history-filters" role="group" aria-label="Filter captures">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="images" aria-pressed="false">Images</button>
+          <button type="button" data-filter="videos" aria-pressed="false">Videos</button>
+          <button type="button" data-filter="today" aria-pressed="false">Today</button>
+          <button type="button" data-filter="week" aria-pressed="false">This week</button>
+        </div>
         <div id="history-suggestions" aria-live="polite"></div>
+        <p class="palette-hints"><kbd>↑</kbd><kbd>↓</kbd> Navigate <kbd>Enter</kbd> Select <kbd>Esc</kbd> Close</p>
       </dialog>
       <div id="history-list" class="history-list">
         <div class="history-empty">
@@ -121,35 +142,44 @@
       </div>
       <div class="settings-list">
         <section class="settings-panel" aria-labelledby="settings-capture">
-          <h2 id="settings-capture">Capture</h2>
+          <h2 id="settings-capture"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="2"/><path d="M6 16h6"/></svg>Capture</h2>
           <label class="setting-label" for="setting-folder">Default folder</label>
-          <input type="text" id="setting-folder" class="input" value="snapdrop/photos">
+          <div class="folder-input"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5a1 1 0 0 1 1-1h4l2 2h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><input type="text" id="setting-folder" class="input" value="snapdrop/photos"></div>
+          <output class="folder-path" id="folder-path" for="setting-folder"></output>
           <span class="setting-label" id="format-label">Default format</span>
           <select id="setting-format" hidden>
             <option value="image/png">PNG</option>
             <option value="image/jpeg">JPG</option>
             <option value="image/webp">WebP</option>
           </select>
-          <div class="format-segments" role="group" aria-labelledby="format-label">
+          <div class="format-segments" id="format-segments" role="group" aria-labelledby="format-label">
             <button type="button" data-format="image/webp">WebP</button>
             <button type="button" data-format="image/png">PNG</button>
             <button type="button" data-format="image/jpeg">JPG</button>
           </div>
+          <div class="format-caption"><span id="format-help"></span><span id="settings-saved" role="status"></span></div>
         </section>
         <section class="settings-panel" aria-labelledby="settings-ai">
-          <h2 id="settings-ai">AI</h2>
+          <h2 id="settings-ai"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 2 1.6 5.4L16 9l-5.4 1.6L9 16l-1.6-5.4L2 9l5.4-1.6L9 2Z"/></svg>AI <small class="beta-chip">Beta</small></h2>
           <label class="settings-switch"><span>AI Agent</span><input type="checkbox" id="ai-permission"></label>
           <p>Suggest annotations for visible issues. <a href="https://sdrop.org/privacy#optional-ai" target="_blank" rel="noopener noreferrer">Privacy details</a></p>
         </section>
         <section class="settings-panel" aria-labelledby="settings-account">
-          <h2 id="settings-account">Account</h2>
+          <h2 id="settings-account"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="6" r="3"/><path d="M3.5 15a5.5 5.5 0 0 1 11 0"/></svg>Account</h2>
+          <div class="account-caption"><span class="account-avatar" aria-hidden="true">G</span><span>Signed in with Google<small>Free</small></span></div>
           <button id="btn-sign-out" class="settings-ghost" type="button">Sign out</button>
           <details class="settings-danger">
             <summary>Danger zone</summary>
             <button id="btn-delete-account" class="settings-danger-text" type="button">Delete account</button>
           </details>
         </section>
-        <div id="setting-version" class="setting-version"></div>
+        <footer class="settings-footer">
+          <span id="setting-version" class="setting-version"></span>
+          <a href="https://sdrop.org/privacy" target="_blank" rel="noopener noreferrer">Privacy</a>
+          <a href="https://sdrop.org/terms" target="_blank" rel="noopener noreferrer">Terms</a>
+          <a href="https://sdrop.org/report" target="_blank" rel="noopener noreferrer">Report an issue</a>
+          <a href="https://sdrop.org/roadmap" target="_blank" rel="noopener noreferrer">Roadmap</a>
+        </footer>
         <dialog id="ai-consent-dialog" aria-labelledby="ai-consent-title">
           <form method="dialog">
             <h2 id="ai-consent-title">Enable AI annotations?</h2>
@@ -180,6 +210,37 @@
 
   <!-- TOAST CONTAINER -->
   <div id="toast-container" class="toast-container"></div>
+
+  <template id="toast-success-icon">
+    <svg class="toast-icon" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 8l3 3 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </template>
+  <template id="toast-error-icon">
+    <svg class="toast-icon" width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M8 5v3M8 10.5v.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+  </template>
+  <template id="history-empty-template">
+    <div class="history-empty">
+      <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="12" stroke="#d1d5db" stroke-width="2"/><path d="M16 10v6l4 2" stroke="#d1d5db" stroke-width="2" stroke-linecap="round"/></svg>
+      <span></span>
+    </div>
+  </template>
+  <template id="history-item-template">
+    <div class="history-item">
+      <div class="history-thumb-wrap"><img class="history-thumb" alt="" loading="lazy"><span class="history-type" aria-hidden="true"></span></div>
+      <div class="history-info">
+        <div class="history-filename"></div>
+        <div class="history-meta">
+          <span></span>
+          <span class="history-badge"></span>
+        </div>
+      </div>
+      <div class="history-actions">
+        <a class="btn-ghost-sm open-history" aria-label="Open in Drive" title="Open in Drive" target="_blank" rel="noopener noreferrer" hidden>↗</a>
+        <button type="button" class="btn-ghost-sm copy-history" title="Copy link" aria-label="Copy link">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="4" width="8" height="9" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M4 4V2a1 1 0 011-1h6a1 1 0 011 1v7" stroke="currentColor" stroke-width="1.2"/></svg>
+        </button>
+      </div>
+    </div>
+  </template>
 
   <script src="popup.js"></script>
 </body>

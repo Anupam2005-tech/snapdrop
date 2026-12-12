@@ -296,7 +296,7 @@ test('crop maps a scaled capture to image pixels and keeps the selection when ex
   await image.waitFor();
   const box = await image.boundingBox();
   assert.ok(Math.abs(box.height - box.width * 2) < 2);
-  assert.equal(await editor.locator('#tools').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(247, 243, 232)');
+  assert.match(await editor.locator('#tools').evaluate(el => getComputedStyle(el).backgroundColor), /^rgba?\(255, 255, 255/);
 
   await page.mouse.move(box.x + box.width / 4, box.y + box.height / 4);
   await page.mouse.down();
@@ -305,8 +305,7 @@ test('crop maps a scaled capture to image pixels and keeps the selection when ex
   const apply = editor.getByRole('button', { name: 'Apply crop' });
   await apply.waitFor();
   assert.match(await editor.locator('#crop-size').textContent(), /^48[01] × 96[01]$/);
-  await editor.locator('#editor-format-value').click();
-  await editor.getByRole('option', { name: 'PNG' }).click();
+  await editor.getByRole('button', { name: 'PNG', exact: true }).click();
   const started = page.waitForEvent('download');
   await editor.getByRole('button', { name: 'Download image', exact: true }).click();
   const file = await readFile(await (await started).path());
@@ -426,11 +425,11 @@ test('history searches legacy captures by filename, folder and date and copies t
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto(`${origin}/screenshare-ext/popup/popup.html`);
   await page.getByRole('button', { name: 'Settings' }).click();
-  assert.equal(await page.locator('#view-settings').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(247, 243, 232)');
+  assert.equal(await page.locator('#view-settings').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.getByRole('button', { name: 'History' }).click();
   await page.getByRole('button', { name: 'Search captures' }).click();
-  assert.equal(await page.getByRole('dialog').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(247, 243, 232)');
+  assert.equal(await page.getByRole('dialog').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
   const search = page.getByRole('searchbox', { name: 'Filename, folder or date' });
   const item = page.locator('#history-list').getByText('<img alt=fixture>checkout.png', { exact: true });
   for (const query of ['checkout.png', 'QA/', '2026-06-02']) {
@@ -517,7 +516,7 @@ test('signed-out popup exposes sign-in as its only action',async t=>{
   const {page,context}=await open(t);await mockExtension(context,false);
   await page.goto(origin+'/screenshare-ext/popup/popup.html');await page.getByRole('button',{name:'Sign in with Google'}).waitFor();
   assert.equal(await page.getByRole('button').count(),1);
-  assert.ok(await page.locator('#app').evaluate(el => el.getBoundingClientRect().height < 390));
+  assert.ok(await page.locator('#app').evaluate(el => el.getBoundingClientRect().height <= 600 && el.scrollWidth === 380));
   const signIn = page.getByRole('button', { name: 'Sign in with Google' });
   await signIn.click();
   await page.getByText('Opening the Google account picker…').waitFor();
@@ -556,7 +555,7 @@ test('a delayed old auth check cannot unlock the popup after logout',async t=>{
     const fixture=`let count=0, finish, signal; const previousSend=chrome.runtime.sendMessage;
       chrome.storage.onChanged.addListener=fn=>{signal=fn;};
       chrome.runtime.sendMessage=async msg=>msg.type!=='CHECK_AUTH'?previousSend(msg):(++count===1?new Promise(done=>{finish=done;}):{authenticated:false});
-      window.signOutWhileChecking=()=>{signal({studioSession:{newValue:undefined}},'session');finish({authenticated:true,account:'old'});};`;
+      window.signOutWhileChecking=()=>{signal({studioSession:{newValue:undefined}},'local');finish({authenticated:true,account:'old'});};`;
     await route.fulfill({response,body:fixture+script});
   });
   await page.goto(origin+'/screenshare-ext/popup/popup.html');

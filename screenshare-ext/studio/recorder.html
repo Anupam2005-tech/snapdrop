@@ -10,12 +10,12 @@
 </head>
 <body hidden>
   <main class="editor-shell">
-    <div><label><input id="ai-enabled" type="checkbox"> AI Agent</label> <span id="ai-status" role="status"></span> <button id="ai-edit">Edit suggestion</button> <button id="ai-share">Share correction</button></div>
+    <div class="recorder-ai"><label><input id="ai-enabled" type="checkbox"> AI Agent</label> <span id="ai-status" role="status"></span> <button id="ai-edit">Edit suggestion</button> <button id="ai-share">Share correction</button></div>
     <header class="editor-topbar">
       <fieldset class="recorder-controls" aria-label="Recording controls">
-        <button type="button" id="start" class="saas-btn saas-btn-primary primary">Start recording</button>
-        <button type="button" id="pause" class="saas-btn" disabled>Pause</button>
-        <button type="button" id="stop" class="saas-btn" disabled>Stop recording</button>
+        <button type="button" id="start" class="saas-btn saas-btn-primary primary"><svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/></svg><span>Start recording</span></button>
+        <button type="button" id="pause" class="saas-btn" disabled><svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 4v10m6-10v10"/></svg><span>Pause</span></button>
+        <button type="button" id="stop" class="saas-btn" disabled><svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="10" height="10" rx="2"/></svg><span>Stop recording</span></button>
         <span class="toolbar-divider" aria-hidden="true"></span>
         <button type="button" id="live-mic" class="tool-btn mic-btn" aria-pressed="false" title="Include live microphone voice while recording">
           <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
@@ -30,18 +30,23 @@
         <div class="tool-group" role="group" aria-label="Drawing tools">
           <button type="button" class="tool-btn" data-tool="crop" aria-pressed="true" aria-label="Crop" title="Crop">
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v12h12M2 6h12v12M6 6l8 8"/></svg>
+            <span>Crop</span>
           </button>
           <button type="button" class="tool-btn" data-tool="pen" aria-pressed="false" aria-label="Draw" title="Draw">
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c2-3 5-6 7-7 3-2 3 1 1 4-2 4-3 6-1 6 1 0 3-3 4-4 2-2 4-1 3 1l-1 2 2-1"/></svg>
+            <span>Draw</span>
           </button>
           <button type="button" class="tool-btn" data-tool="arrow" aria-pressed="false" aria-label="Arrow" title="Arrow">
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15 15 3M8 3h7v7"/></svg>
+            <span>Arrow</span>
           </button>
           <button type="button" class="tool-btn" data-tool="text" aria-pressed="false" aria-label="Text" title="Text">
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5V3h12v2M9 3v12m-3 0h6"/></svg>
+            <span>Text</span>
           </button>
           <button type="button" class="tool-btn" data-tool="cover" aria-pressed="false" aria-label="Cover" title="Cover">
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="9" height="9" rx="2"/><path d="M11 4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2"/></svg>
+            <span>Cover</span>
           </button>
         </div>
 
@@ -49,8 +54,9 @@
 
         <div class="style-group">
           <label class="ink-control" for="ink">
-            <input type="color" id="ink" value="#6533db" aria-label="Ink color">
+            <input type="color" id="ink" value="#6c47ff" aria-label="Ink color">
           </label>
+          <details class="ink-palette"><summary aria-label="Ink color presets" title="Ink color presets">Colors</summary><div class="ink-swatches" role="group" aria-label="Ink colors"></div></details>
 
           <div class="size-stepper" aria-label="Brush and stroke size">
             <span class="control-caption">Size</span>
@@ -68,7 +74,7 @@
             <rect x="6.5" y="2" width="5" height="9" rx="2.5" stroke="currentColor" stroke-width="1.6"/>
             <path d="M4 8.5a5 5 0 0010 0M9 13.5V16M6.5 16h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
           </svg>
-          <span id="mic-label" hidden>Voice note</span>
+          <span id="mic-label">Voice note</span>
         </button>
 
         <span class="toolbar-divider" aria-hidden="true"></span>
@@ -78,11 +84,13 @@
             <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
               <path d="M4.5 7.5H11a4 4 0 110 8H8M4.5 7.5L7.5 4.5M4.5 7.5l3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
+            <span>Undo</span>
           </button>
           <button type="button" class="tool-btn" id="redo" aria-label="Redo" title="Redo" disabled>
             <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
               <path d="M13.5 7.5H7a4 4 0 100 8h3M13.5 7.5l-3-3M13.5 7.5l-3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
+            <span>Redo</span>
           </button>
         </div>
       </fieldset>

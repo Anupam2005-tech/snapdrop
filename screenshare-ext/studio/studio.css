@@ -10,9 +10,9 @@
 
 body {
   margin: 0;
-  background: #faf6ea;
-  color: #18181b;
-  font: 13.5px/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 13px/1.45 var(--ui-font);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -32,7 +32,7 @@ summary {
 }
 
 :focus-visible {
-  outline: 2px solid #5b36bb;
+  outline: 2px solid var(--violet-deep);
   outline-offset: 2px;
 }
 
@@ -101,13 +101,13 @@ button.tool-btn {
 
 .tool-btn:hover:not(:disabled) {
   background: #f4f4f5;
-  color: #18181b;
+  color: var(--ink);
 }
 
 .tool-btn[aria-pressed="true"] {
-  background: #ede9fe;
-  color: #4c1d95;
-  border-color: #ddd6fe;
+  background: var(--violet-soft);
+  color: var(--violet-deep);
+  border-color: var(--violet-strong);
   font-weight: 600;
 }
 
@@ -172,7 +172,7 @@ input[type="color"]::-moz-color-swatch { border: none; border-radius: 50%; }
 .size-stepper input[type="range"] {
   width: 66px;
   height: 4px;
-  accent-color: #5b36bb;
+  accent-color: var(--violet-deep);
   cursor: pointer;
 }
 
@@ -183,7 +183,7 @@ input[type="color"]::-moz-color-swatch { border: none; border-radius: 50%; }
   border: 1px solid #d4d4d8;
   border-radius: 5px;
   background: #ffffff;
-  color: #18181b;
+  color: var(--ink);
   font-size: 13px;
   font-weight: 600;
   line-height: 1;
@@ -232,7 +232,7 @@ input[type="color"]::-moz-color-swatch { border: none; border-radius: 50%; }
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: #5b36bb;
+  color: var(--violet-deep);
   background: #f3e8ff;
   padding: 3px 8px;
   border-radius: 6px;
@@ -246,7 +246,7 @@ input[type="color"]::-moz-color-swatch { border: none; border-radius: 50%; }
   border: 1px solid #e4e4e7;
   border-radius: 7px;
   background: #fafafa;
-  color: #18181b;
+  color: var(--ink);
   font-size: 13px;
   outline: none;
   transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
@@ -254,7 +254,7 @@ input[type="color"]::-moz-color-swatch { border: none; border-radius: 50%; }
 
 .annotation-input:focus {
   background: #ffffff;
-  border-color: #5b36bb;
+  border-color: var(--violet-deep);
   box-shadow: 0 0 0 3px rgba(91, 54, 187, 0.14);
 }
 
@@ -274,7 +274,7 @@ input[type="color"]::-moz-color-swatch { border: none; border-radius: 50%; }
   margin: 10px 0 14px;
   display: grid;
   place-items: center;
-  background: #e8e3dc;
+  background: var(--canvas);
   border-radius: 10px;
   padding: 12px;
 }
@@ -299,7 +299,7 @@ video {
   display: block;
   max-height: 52vh;
   margin: 8px auto;
-  background: #18181b;
+  background: var(--ink);
   border-radius: 8px;
 }
 
@@ -328,14 +328,14 @@ video {
   border: 1px solid #d4d4d8;
   border-radius: 7px;
   background: #ffffff;
-  color: #18181b;
+  color: var(--ink);
   font-size: 13px;
   outline: none;
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .saas-input:focus {
-  border-color: #5b36bb;
+  border-color: var(--violet-deep);
   box-shadow: 0 0 0 3px rgba(91, 54, 187, 0.14);
 }
 
@@ -350,7 +350,7 @@ summary.saas-btn {
   border-radius: 7px;
   border: 1px solid #d4d4d8;
   background: #ffffff;
-  color: #18181b;
+  color: var(--ink);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -370,14 +370,15 @@ summary.saas-btn:hover {
 }
 
 .saas-btn-primary {
-  background: #d6ff65;
-  border-color: #18181b;
-  color: #18181b;
+  background: var(--ink);
+  border-color: transparent;
+  color: var(--paper);
 }
 
 .saas-btn-primary:hover:not(:disabled) {
-  background: #caf74e;
-  border-color: #18181b;
+  background: var(--violet-hover);
+  border-color: transparent;
+  color: var(--paper);
 }
 
 .drive-drawer {
@@ -415,7 +416,7 @@ summary.saas-btn:hover {
 }
 
 .share-toggle input {
-  accent-color: #5b36bb;
+  accent-color: var(--violet-deep);
 }
 
 .status-row {
@@ -433,7 +434,7 @@ summary.saas-btn:hover {
 }
 
 #link {
-  color: #5b36bb;
+  color: var(--violet-deep);
   font-weight: 600;
   text-decoration: underline;
 }
@@ -442,7 +443,7 @@ summary.saas-btn:hover {
 button:not([class]),
 .action {
   border: 1px solid #d4d4d8;
-  color: #18181b;
+  color: var(--ink);
   background: #ffffff;
   border-radius: 7px;
   padding: 7px 12px;
@@ -453,8 +454,8 @@ button:not([class]),
 
 .primary,
 .action {
-  background: #d6ff65;
-  border-color: #18181b;
+  background: var(--ink);
+  border-color: var(--ink);
 }
 
 /* ====== VOICE NOTE & MIC BUTTON ====== */

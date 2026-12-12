@@ -13,7 +13,7 @@
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('aria-label', 'SnapDrop screenshot editor');
-    modal.style.cssText = 'width:100%;height:100%;color-scheme:only light;background:#f7f3e8b8;backdrop-filter:blur(14px);';
+    modal.style.cssText = 'width:100%;height:100%;color-scheme:only light;background:#f6f6f9ea;backdrop-filter:blur(14px);';
     const frame = document.createElement('iframe');
     frame.title = 'Edit screenshot';
     frame.allow = 'microphone; clipboard-write';

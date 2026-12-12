@@ -1,3 +1,4 @@
+import { BrowserInstallProvider } from '@/components/BrowserInstall';
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
@@ -78,12 +79,11 @@ export default function RootLayout({
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>
-        <Navbar stores={{
-          Chrome: SUPPORTED_BROWSERS.find(browser => browser.name === 'Google Chrome')?.storeUrl,
-          Firefox: SUPPORTED_BROWSERS.find(browser => browser.packageType === 'firefox')?.storeUrl,
-        }} />
-        <main id="main-content">{children}</main>
-        <Footer />
+        <BrowserInstallProvider listings={SUPPORTED_BROWSERS.map(({ installName, storeUrl }) => ({ name: installName, storeUrl }))}>
+          <Navbar />
+          <main id="main-content">{children}</main>
+          <Footer />
+        </BrowserInstallProvider>
       </body>
     </html>
   );

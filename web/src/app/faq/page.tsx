@@ -42,7 +42,7 @@ export default function FaqPage() {
               </tr>
               <tr>
                 <th scope="row">Browser cannot load the extension</th>
-                <td>Extract the package for your browser and select the folder containing <code>manifest.json</code>. Follow the <a href="/install">installation instructions</a>.</td>
+                <td>Open the listing for your browser and choose Add or Get. See <a href="/install">browser installation options</a>.</td>
               </tr>
               <tr>
                 <th scope="row">The capture editor cannot open</th>

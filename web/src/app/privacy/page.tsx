@@ -145,9 +145,9 @@ export default function PrivacyPage() {
                 <td><strong>Google account basics</strong> (unique <code>sub</code> identifier)</td>
                 <td>Google Sign-In (<code>openid</code> ID token)</td>
                 <td>Identify your account session in the extension and enforce daily AI and feedback limits</td>
-                <td>Hashed session token + ID in Upstash Redis; session token + ID in extension session storage</td>
+                <td>Hashed session token + ID in Upstash Redis; session token + ID in extension local storage</td>
                 <td>Google (OAuth sign-in), Vercel &amp; Upstash Redis (session hosting)</td>
-                <td>Up to 7 days per session (OAuth state 5 min; exchange code 60 sec)</td>
+                <td>Until sign-out, account deletion, or session revocation (OAuth state 5 min; exchange code 60 sec)</td>
                 <td>Click Sign out / Disconnect in SnapDrop or revoke at Google Account Permissions</td>
               </tr>
               <tr>
@@ -337,7 +337,7 @@ export default function PrivacyPage() {
             extension storage to delete local settings and the 10-item history.
           </li>
           <li>
-            <strong>Delete SnapDrop account:</strong> Use Settings to revoke your SnapDrop sessions and remove stored Drive credentials, submitted corrections, and local history linked to your account. A short-lived deletion record blocks reuse of revoked sessions. Older session lookups expire within seven days. Downloaded files and files in Drive are managed separately.
+            <strong>Delete SnapDrop account:</strong> Use Settings to revoke your SnapDrop sessions and remove stored Drive credentials, submitted corrections, and local history linked to your account. A temporary deletion record blocks reuse of revoked sessions while removal completes. Downloaded files and files in Drive are managed separately.
           </li>
           <li>
             <strong>Revoke Google access:</strong> Visit{' '}

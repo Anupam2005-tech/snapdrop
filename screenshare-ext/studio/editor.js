@@ -1,4 +1,5 @@
 import {mountVision,suggestionControls} from './vision.js';
+import { mountInkPalette, showSaveState } from './controls.js';
 import { stageImage } from './transfers.js';
 import {
   createVoiceController,
@@ -88,7 +89,6 @@ const voice = createVoiceController({
     const btn = $('mic-btn');
     const label = $('mic-label');
     btn.dataset.recording = String(state === 'recording');
-    label.hidden = state !== 'recording';
     $('mic-wave').hidden = state !== 'recording';
     btn.setAttribute('aria-pressed', String(state === 'recording' || state === 'ready'));
     btn.disabled = state === 'requesting';
@@ -142,8 +142,8 @@ function syncSizeReadouts() {
 
 $('stroke-size').oninput = syncSizeReadouts;
 $('text-size').oninput = syncSizeReadouts;
-$('stroke-dec').onclick = () => { clampSize($('stroke-size'), -1); syncSizeReadouts(); };
-$('stroke-inc').onclick = () => { clampSize($('stroke-size'), 1); syncSizeReadouts(); };
+$('stroke-dec').onclick = () => { clampSize($('stroke-size'), -1); $('stroke-size').dispatchEvent(new Event('input')); };
+$('stroke-inc').onclick = () => { clampSize($('stroke-size'), 1); $('stroke-size').dispatchEvent(new Event('input')); };
 $('text-size-dec').onclick = () => { clampSize($('text-size'), -1); syncSizeReadouts(); };
 $('text-size-inc').onclick = () => { clampSize($('text-size'), 1); syncSizeReadouts(); };
 
@@ -264,11 +264,17 @@ function positionSuggestion() {
   const bounds = canvas.getBoundingClientRect();
   const box = visibleSuggestionBox();
   const x = box ? bounds.left - frame.left + box[1] * bounds.width / canvas.width : 8;
-  const y = box ? bounds.top - frame.top + box[2] * bounds.height / canvas.height + 6 : 8;
+  const below = box ? bounds.top - frame.top + box[2] * bounds.height / canvas.height + 8 : 8;
+  const above = box ? bounds.top - frame.top + box[0] * bounds.height / canvas.height - menu.offsetHeight - 8 : 8;
+  const flip = below + menu.offsetHeight > frame.height - 4 && above >= 4;
+  const y = flip ? above : below;
+  menu.dataset.placement = flip || frame.height - (y + menu.offsetHeight) < 140 ? 'above' : 'below';
   menu.style.left = Math.max(4, Math.min(x, frame.width - menu.offsetWidth - 4)) + 'px';
   menu.style.top = Math.max(4, Math.min(y, frame.height - menu.offsetHeight - 4)) + 'px';
 }
-new ResizeObserver(positionSuggestion).observe($('canvas-space'));
+const suggestionLayout = new ResizeObserver(positionSuggestion);
+suggestionLayout.observe($('canvas-space'));
+suggestionLayout.observe($('canvas-ai'));
 
 window.addEventListener('message', event => {
   if (embedded && event.source === window.parent && event.data?.claim === claim &&
@@ -339,7 +345,7 @@ function paintHandles(rect) {
   ctx.save();
   ctx.lineWidth = 1.4 * canvasUnit();
   ctx.fillStyle = '#fff';
-  ctx.strokeStyle = '#17131f';
+  ctx.strokeStyle = '#6c47ff';
   for (const [x, y] of handles(rect)) {
     ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
@@ -354,7 +360,7 @@ function paintCrop(action) {
   ctx.beginPath();
   ctx.rect(0, 0, canvas.width, canvas.height);
   ctx.rect(x, y, w, h);
-  ctx.fillStyle = '#17131f8c';
+  ctx.fillStyle = 'rgba(14,14,18,.45)';
   ctx.fill('evenodd');
   ctx.strokeStyle = '#fff';
   ctx.lineWidth = unit;
@@ -444,17 +450,19 @@ function drawSuggestion(context, action) {
   const pad = Math.ceil(font / 3);
   const pillHeight = font + 2 * pad;
   context.save();
-  context.fillStyle = '#6533db22';
+  context.fillStyle = 'rgba(108,71,255,.08)';
   context.fillRect(left, top, width, height);
-  context.lineWidth = 2;
-  context.strokeStyle = '#6533db';
+  context.lineWidth = 1.5;
+  context.strokeStyle = '#6c47ff';
+  if (!action.accepted) context.setLineDash([6, 4]);
   context.strokeRect(left, top, width, height);
+  context.setLineDash([]);
   context.font = `600 ${font}px system-ui, sans-serif`;
   context.textBaseline = 'top';
   const pillWidth = Math.min(context.canvas.width, context.measureText(action.text).width + 2 * pad);
   const x = Math.max(0, Math.min(left, context.canvas.width - pillWidth));
   const y = Math.max(0, Math.min(top >= pillHeight + 2 ? top - pillHeight - 2 : top + 2, context.canvas.height - pillHeight));
-  context.fillStyle = '#6533db';
+  context.fillStyle = '#5a38ea';
   context.beginPath();
   context.roundRect(x, y, pillWidth, pillHeight, 4);
   context.fill();
@@ -533,6 +541,7 @@ for (const button of document.querySelectorAll('[data-tool]')) {
     preview();
     document.querySelector('[aria-pressed=true][data-tool]')?.setAttribute('aria-pressed', 'false');
     button.setAttribute('aria-pressed', 'true');
+    canvas.dataset.tool = tool;
     $('hint').textContent = hints[tool];
     const isText = tool === 'text';
     $('text-bar').hidden = !isText;
@@ -720,40 +729,19 @@ $('undo').onclick = () => stepHistory(past, future);
 $('redo').onclick = () => stepHistory(future, past);
 
 const formatSelect = $('format');
-const formatMenu = $('editor-format-menu');
 const formatList = $('editor-format-options');
-const formatButton = $('editor-format-value');
+const formatButtons = [...formatList.querySelectorAll('button')];
 function syncFormat() {
-  formatButton.textContent = (formatSelect.selectedOptions[0]?.textContent || 'WebP') + ' ▾';
-  for (const button of formatList.children)
-    button.setAttribute('aria-selected', String(button.value === formatSelect.value));
+  const selected = formatButtons.findIndex(button => button.value === formatSelect.value);
+  formatList.style.setProperty('--selected-format', String(selected));
+  for (const [index, button] of formatButtons.entries())
+    button.setAttribute('aria-pressed', String(index === selected));
 }
-for (const option of formatSelect.options) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.value = option.value;
-  button.textContent = option.textContent;
-  button.setAttribute('role', 'option');
-  button.onclick = () => {
-    formatSelect.value = option.value;
-    formatSelect.dispatchEvent(new Event('change'));
-    formatMenu.open = false;
-    formatButton.focus();
-  };
-  formatList.append(button);
-}
-formatMenu.addEventListener('toggle', () => {
-  if (formatMenu.open) formatList.querySelector('[aria-selected="true"]')?.focus();
-});
-formatList.onkeydown = event => {
-  if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
-  const options = [...formatList.children];
-  const index = options.indexOf(document.activeElement);
-  const next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1
-    : (index + (event.key === 'ArrowUp' ? -1 : 1) + options.length) % options.length;
-  event.preventDefault();
-  options[next]?.focus();
+for (const button of formatButtons) button.onclick = () => {
+  formatSelect.value = button.value;
+  formatSelect.dispatchEvent(new Event('change'));
 };
+mountInkPalette();
 formatSelect.addEventListener('change', syncFormat);
 formatSelect.addEventListener('format-loaded', syncFormat);
 syncFormat();
@@ -819,6 +807,7 @@ $('folder').oninput = () => {
 $('upload').onclick = async () => {
   applyCrop();
   $('export').disabled = true;
+  showSaveState($('upload'), 'saving');
   $('tools').disabled = true;
   canvas.inert = true;
   $('status').textContent = voice.getBlob() ? 'Embedding voice note & saving single file to Drive…' : 'Saving edited image to Drive…';
@@ -845,9 +834,12 @@ $('upload').onclick = async () => {
       : '✓ Saved privately to Drive';
     $('saved-meta').textContent = `${capture.fileName || 'Screenshot'} · ${data.folder}`;
     $('saved-banner').hidden = false;
+    $('drive').open = false;
+    showSaveState($('upload'), 'saved');
     const access = capture.audience === 'anyone' ? 'Anyone with the link can view.' : 'Saved privately.';
     $('status').textContent = capture.warning || (access + (capture.copied ? ' Drive link copied.' : ''));
   } catch (error) {
+    showSaveState($('upload'), 'error');
     $('status').textContent = error.message;
   } finally {
     $('export').disabled = false;

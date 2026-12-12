@@ -82,6 +82,7 @@ export const FOOTER_COLUMNS = [
 ] as const;
 
 export interface BrowserEntry {
+  installName: string;
   name: string;
   where: string;
   storeUrl: string | null;
@@ -102,6 +103,7 @@ function storeListing(url: string | undefined, host: string) {
 export const SUPPORTED_BROWSERS: BrowserEntry[] = [
   {
     name: 'Google Chrome',
+    installName: 'Chrome',
     where: 'chrome://extensions',
     storeUrl: storeListing(process.env.CHROME_STORE_URL, 'chromewebstore.google.com'),
     packageType: 'chromium',
@@ -109,6 +111,7 @@ export const SUPPORTED_BROWSERS: BrowserEntry[] = [
   },
   {
     name: 'Microsoft Edge',
+    installName: 'Edge',
     where: 'edge://extensions',
     storeUrl: storeListing(process.env.EDGE_STORE_URL, 'microsoftedge.microsoft.com'),
     packageType: 'chromium',
@@ -116,13 +119,15 @@ export const SUPPORTED_BROWSERS: BrowserEntry[] = [
   },
   {
     name: 'Brave',
+    installName: 'Brave',
     where: 'brave://extensions',
-    storeUrl: storeListing(process.env.CHROME_STORE_URL, 'chromewebstore.google.com'),
+    storeUrl: storeListing(process.env.BRAVE_STORE_URL, 'chromewebstore.google.com') ?? storeListing(process.env.CHROME_STORE_URL, 'chromewebstore.google.com'),
     packageType: 'chromium',
     tone: 'lime',
   },
   {
     name: 'Opera',
+    installName: 'Opera',
     where: 'opera://extensions',
     storeUrl: storeListing(process.env.OPERA_STORE_URL, 'addons.opera.com'),
     packageType: 'chromium',
@@ -130,13 +135,15 @@ export const SUPPORTED_BROWSERS: BrowserEntry[] = [
   },
   {
     name: 'Ulaa',
+    installName: 'Ulaa',
     where: 'ulaa://extensions',
-    storeUrl: storeListing(process.env.CHROME_STORE_URL, 'chromewebstore.google.com'),
+    storeUrl: storeListing(process.env.ULAA_STORE_URL, 'chromewebstore.google.com') ?? storeListing(process.env.CHROME_STORE_URL, 'chromewebstore.google.com'),
     packageType: 'chromium',
     tone: 'lilac',
   },
   {
     name: 'Firefox 140+',
+    installName: 'Firefox',
     where: 'about:debugging',
     storeUrl: storeListing(process.env.FIREFOX_STORE_URL, 'addons.mozilla.org'),
     packageType: 'firefox',
@@ -433,7 +440,7 @@ export const FAQ_ITEMS = [
   {
     question: 'Where can I find store listings?',
     answer:
-      'The Install page shows browser store links when they are available and explains the manual installation options.',
+      'Use your browser’s Add button or choose a store from the Install page.',
   },
   {
     question: 'How do I install SnapDrop manually?',
@@ -460,7 +467,7 @@ export const FAQ_ITEMS = [
 export const PAGES = {
   '/': { title: SITE_META.homeTitle, description: SITE_META.homeDescription, label: 'Home', image: 'home' },
   '/features': { title: 'Features and keyboard shortcuts', description: 'Explore SnapDrop screenshot annotations, screen recording, voice notes, Google Drive saves, keyboard shortcuts, and export formats.', label: 'Features', image: 'features' },
-  '/install': { title: 'Install the browser extension', description: 'Install SnapDrop for Chrome, Edge, Brave, Opera, Ulaa, or Firefox. See browser store availability and instructions for manual installation.', label: 'Install', image: 'install' },
+  '/install': { title: 'Install the browser extension', description: 'Install SnapDrop for Chrome, Edge, Brave, Opera, Ulaa, or Firefox. Open your browser’s store listing or view all installation options.', label: 'Install', image: 'install' },
   '/journey': { title: 'How SnapDrop started', description: 'Anupam describes why he built SnapDrop and how it grew from a screenshot shortcut into a browser extension for editing and recording.', label: 'Our Journey', image: 'journey' },
   '/roadmap': { title: 'Product Roadmap', description: 'SnapDrop screenshot editing, WebM recording and upcoming clip editing features.', label: 'Roadmap', image: 'roadmap' },
   '/faq': { title: 'FAQ & Troubleshooting', description: 'Answers to common SnapDrop questions about browsers, Google sign-in and Drive access, private captures, AI annotations, and keyboard shortcuts.', label: 'FAQ', image: 'faq' },

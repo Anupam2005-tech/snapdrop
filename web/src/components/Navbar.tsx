@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { BrowserInstallLink } from './BrowserInstall';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -21,9 +22,6 @@ const featureLabels: Record<string, string> = {
   browsers: 'Supported browsers',
   'ai-annotations': 'AI suggestions',
 };
-
-type Browser = 'Chrome' | 'Firefox';
-type StoreLinks = Partial<Record<Browser, string | null>>;
 
 function FeaturesNav({ active, onNavigate }: { active?: 'page' | 'location'; onNavigate: () => void }) {
   const [open, setOpen] = useState(false);
@@ -73,21 +71,13 @@ function FeaturesNav({ active, onNavigate }: { active?: 'page' | 'location'; onN
   );
 }
 
-export function Navbar({ stores }: { stores: StoreLinks }) {
+export function Navbar() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [section, setSection] = useState('');
-  const [browser, setBrowser] = useState<Browser>();
   const header = useRef<HTMLElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const menuToggle = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    const ua = navigator.userAgent;
-    if (/Firefox\//.test(ua)) setBrowser('Firefox');
-    else if (/Chrome\//.test(ua) && !/Edg\/|OPR\/|Vivaldi\/|Ulaa\/|Android/.test(ua)
-      && !('brave' in navigator)) setBrowser('Chrome');
-  }, []);
 
   useEffect(() => {
     let frame = 0;
@@ -159,11 +149,7 @@ export function Navbar({ stores }: { stores: StoreLinks }) {
         </div>;
   });
 
-  const storeUrl = browser ? stores[browser] : null;
-  const label = browser ? (storeUrl ? `Add to ${browser}` : `Get for ${browser}`) : `Get ${SITE_META.name}`;
-  const cta = () => storeUrl
-    ? <a href={storeUrl} className="nav-cta" onClick={closeMenu}>{label} <span aria-hidden="true">↗</span></a>
-    : <Link href="/install" className="nav-cta" onClick={closeMenu}>{label} <span aria-hidden="true">↘</span></Link>;
+  const cta = () => <BrowserInstallLink className="nav-cta" onClick={closeMenu} />;
 
   return (
     <header className="site-header" ref={header}>

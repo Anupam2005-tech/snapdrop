@@ -1,3 +1,4 @@
+import { BrowserInstallLink } from '@/components/BrowserInstall';
 import Link from 'next/link';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { Reveal } from '@/components/Reveal';
@@ -49,9 +50,7 @@ export default function JourneyPage() {
               <Link href="/privacy">Privacy Policy</Link> for details.
             </p>
             <div className="button-row">
-              <Link href="/install" className="button">
-                Get SnapDrop <span aria-hidden="true">↘</span>
-              </Link>
+              <BrowserInstallLink className="button" />
               <Link href="/features" className="button-secondary">
                 Explore all features
               </Link>

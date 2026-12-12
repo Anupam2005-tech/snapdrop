@@ -95,7 +95,7 @@ export async function mountVision(onChange, onLost) {
   }
   chrome.storage.onChanged.addListener((changes, area) => {
     if (
-      area === "session" &&
+      area === "local" &&
       changes.studioSession &&
       changes.studioSession.newValue?.account !== account
     )
@@ -115,7 +115,8 @@ export async function mountVision(onChange, onLost) {
     const current = await chrome.runtime
       .sendMessage({ type: "CHECK_AUTH" })
       .catch(() => null);
-    if (current?.account !== account) lock();
+    if (!current || current.unavailable) return;
+    if (current.account !== account) lock();
     else checkedAt = performance.now();
   }, 30000);
   toggle.onchange = async () => {
@@ -164,7 +165,8 @@ export async function mountVision(onChange, onLost) {
       const current = await chrome.runtime
         .sendMessage({ type: "CHECK_AUTH" })
         .catch(() => null);
-      if (current?.account !== account) {
+      if (!current || current.unavailable) return false;
+      if (current.account !== account) {
         lock();
         return false;
       }
@@ -256,14 +258,22 @@ export function suggestionControls(actions, refresh, editorUi) {
   remove.textContent = bar ? "Remove" : "Remove suggestion";
   remove.setAttribute("aria-label", "Remove suggestion");
   edit.after(remove);
-  let accepted;
   if (bar) {
     const accept = document.createElement("button");
     accept.type = "button";
     accept.className = "ai-accept";
     accept.textContent = "✓ Accept";
     selection.parentElement.after(accept);
-    accept.onclick = () => { accepted = selected(); sync(); };
+    accept.onclick = () => {
+      const item = selected();
+      if (!item || item.accepted) return;
+      editorUi?.beforeChange();
+      actions[index] = { ...item, accepted: true };
+      refresh();
+      bar.animate([{ transform: 'scale(.97)' }, { transform: 'scale(1)' }], {
+        duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180,
+      });
+    };
   }
   let index = -1;
   const selected = () => actions[menu ? Number(menu.value) : index];
@@ -275,13 +285,13 @@ export function suggestionControls(actions, refresh, editorUi) {
       const item = actions[index];
       selection.textContent = "✦ " + (item?.text || "Suggestion");
       const accept = bar.querySelector(".ai-accept");
-      accept.textContent = item && item === accepted ? "✓ Kept" : "✓ Accept";
-      accept.disabled = !!item && item === accepted;
+      accept.textContent = item?.accepted ? "✓ Kept" : "✓ Accept";
+      accept.disabled = Boolean(item?.accepted);
       editorUi?.selected(bar.hidden ? null : item);
-      options.replaceChildren(...suggestions.map(({ action, i }) => {
+      options.replaceChildren(...suggestions.map(({ action, i }, position) => {
         const button = document.createElement("button");
         button.type = "button";
-        button.textContent = action.text;
+        button.textContent = suggestions.length > 1 ? `${position + 1}. ${action.text}` : action.text;
         button.setAttribute("aria-pressed", String(index === i));
         button.onclick = () => { index = i; options.parentElement.open = false; sync(); selection.focus(); };
         return button;

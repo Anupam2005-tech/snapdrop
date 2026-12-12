@@ -1,4 +1,5 @@
 import {ask,mountVision,suggestionControls} from './vision.js';
+import { mountInkPalette, showSaveState } from './controls.js';
 import { stageImage } from './transfers.js';
 import { notifyPanel } from './panel.js';
 import {
@@ -115,7 +116,6 @@ const postVoice = createVoiceController({
     const btn = $('mic-btn');
     const label = $('mic-label');
     btn.dataset.recording = String(state === 'recording');
-    label.hidden = state !== 'recording';
     btn.setAttribute('aria-pressed', String(state === 'recording' || state === 'ready'));
     btn.disabled = state === 'requesting';
 
@@ -170,8 +170,8 @@ function syncSizeReadouts() {
 
 $('stroke-size').oninput = syncSizeReadouts;
 $('text-size').oninput = syncSizeReadouts;
-$('stroke-dec').onclick = () => { clampSize($('stroke-size'), -1); syncSizeReadouts(); };
-$('stroke-inc').onclick = () => { clampSize($('stroke-size'), 1); syncSizeReadouts(); };
+$('stroke-dec').onclick = () => { clampSize($('stroke-size'), -1); $('stroke-size').dispatchEvent(new Event('input')); };
+$('stroke-inc').onclick = () => { clampSize($('stroke-size'), 1); $('stroke-size').dispatchEvent(new Event('input')); };
 $('text-size-dec').onclick = () => { clampSize($('text-size'), -1); syncSizeReadouts(); };
 $('text-size-inc').onclick = () => { clampSize($('text-size'), 1); syncSizeReadouts(); };
 syncSizeReadouts();
@@ -339,7 +339,7 @@ $('start').onclick = async () => {
     recorder.start(1000);
     startSampling(displayStream);
     $('pause').disabled = $('stop').disabled = false;
-    $('pause').textContent = 'Pause';
+    $('pause').querySelector('span').textContent = 'Pause';
     $('status').textContent = liveMicEnabled ? 'Recording video + microphone audio…' : 'Recording video.';
   } catch (error) {
     releaseLiveStreams();
@@ -353,16 +353,17 @@ $('start').onclick = async () => {
   }
 };
 
+mountInkPalette();
 $('stop').onclick = stopRecording;
 $('pause').onclick = () => {
   if (recorder.state === 'recording') {
     elapsedBeforePause+=performance.now()-segmentStart;vision.reset();
     recorder.pause();
-    $('pause').textContent = 'Resume';
+    $('pause').querySelector('span').textContent = 'Resume';
     $('status').textContent = 'Recording paused.';
   } else if (recorder.state === 'paused') {
     segmentStart=performance.now();recorder.resume();
-    $('pause').textContent = 'Pause';
+    $('pause').querySelector('span').textContent = 'Pause';
     $('status').textContent = liveMicEnabled ? 'Recording video + microphone audio…' : 'Recording video.';
   }
 };
@@ -433,6 +434,7 @@ $('upload').onclick = async () => {
   const folder = $('folder').value.trim() || 'snapdrop/recordings';
   const share = $('share').checked;
   $('upload').disabled = true;
+  showSaveState($('upload'), 'saving');
   $('saved-banner').hidden = true;
   $('status').textContent = 'Saving recording to Drive…';
   try {
@@ -440,18 +442,20 @@ $('upload').onclick = async () => {
     const key = await stageImage(finalBlob);
     const result = await chrome.runtime.sendMessage({ type: 'SAVE_RECORDING', key, folder, share });
     if (!result.success) throw new Error(result.error);
-    if (url !== clipUrl) return;
+    if (url !== clipUrl) { showSaveState($('upload'), 'idle'); return; }
     $('drive-link').href = result.link;
     $('saved-access-badge').textContent = share
       ? '✓ Saved · Anyone with link'
       : '✓ Saved privately to Drive';
     $('saved-meta').textContent = `WebM recording · ${folder}`;
     $('saved-banner').hidden = false;
+    showSaveState($('upload'), 'saved');
     $('share').checked = false;
     unsavedClip = false;
     updatePanel();
     $('status').textContent = result.status;
   } catch (error) {
+    showSaveState($('upload'), 'error');
     if (url === clipUrl) $('status').textContent = error.message;
   } finally {
     $('upload').disabled = false;

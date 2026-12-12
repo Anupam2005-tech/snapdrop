@@ -1,3 +1,4 @@
+import { BrowserInstallLink } from '@/components/BrowserInstall';
 import Link from 'next/link';
 
 interface CtaBannerProps {
@@ -25,9 +26,9 @@ export function CtaBanner({
           <p className="section-lead">{description}</p>
         </div>
         <div className="button-row" style={{ marginTop: 0 }}>
-          <Link href={primaryHref} className="button">
+          {primaryHref === '/install' ? <BrowserInstallLink className="button" fallback={primaryLabel} /> : <Link href={primaryHref} className="button">
             {primaryLabel} <span aria-hidden="true">↘</span>
-          </Link>
+          </Link>}
           <Link href={secondaryHref} className="button-secondary">
             {secondaryLabel}
           </Link>

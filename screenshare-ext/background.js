@@ -1,44 +1,20 @@
 import { clearExpired, stageImage, takeImage } from './studio/transfers.js';
+import { copyToClipboard } from './clipboard.js';
 
 
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
 
-// ── Offscreen document manager ────────────────────────────────────────────────
-// Chrome allows only ONE offscreen doc at a time. We create it once with all
-// required reasons and reuse it. Only close it when explicitly needed.
-let _offscreenReady = false;
 const DEFAULT_FOLDER = 'snapdrop/photos';
 const DEFAULT_FORMAT = 'image/webp';
 const SUPPORTED_FORMATS = ['image/png', 'image/jpeg', 'image/webp'];
 let captureInProgress = false;
 
-async function ensureOffscreen() {
-  if (_offscreenReady) return;
-  try {
-    await chrome.offscreen.createDocument({
-      url: 'offscreen.html',
-      reasons: [
-        chrome.offscreen.Reason.BLOBS,
-        chrome.offscreen.Reason.DISPLAY_MEDIA,
-        chrome.offscreen.Reason.CLIPBOARD,
-      ],
-      justification: 'Image cropping, screen capture, and clipboard operations.',
-    });
-    _offscreenReady = true;
-  } catch (e) {
-    // "Only a single offscreen document may be created" — already exists, that's fine
-    if (e.message && e.message.includes('single')) {
-      _offscreenReady = true;
-    } else {
-      throw e;
-    }
-  }
-}
-
 // ── Auth ──────────────────────────────────────────────────────────────────────
 let drivePending;
 async function getAuthToken(interactive=true){
-  const {studioSession,driveSession}=await chrome.storage.session.get(['studioSession','driveSession']);
+  const [{ studioSession }, { driveSession }] = await Promise.all([
+    accountStorage(), chrome.storage.session.get('driveSession'),
+  ]);
   if(!studioSession)throw Error('Sign in to SnapDrop.');
   if(driveSession?.account===studioSession.account && driveSession.expires>Date.now()+30000)return driveSession.token;
   if(drivePending) return drivePending;
@@ -234,16 +210,6 @@ async function blobToDataUrl(blob) {
   return `data:${blob.type};base64,${btoa(binary)}`;
 }
 
-// ── Offscreen operations (all share the single document) ──────────────────────
-
-
-async function copyToClipboard(text) {
-  if (!chrome.offscreen) return navigator.clipboard.writeText(text);
-  await ensureOffscreen();
-  const response = await chrome.runtime.sendMessage({ target: 'offscreen', action: 'COPY_TEXT', text });
-  if (!response?.success) throw new Error(response?.error || 'Clipboard copy failed.');
-}
-
 // ── Capture pipeline ──────────────────────────────────────────────────────────
 async function saveCaptureToHistory(capture) {
   const { captures = [] } = await chrome.storage.local.get('captures');
@@ -266,6 +232,23 @@ const openingPanels = new Set();
 
 const studioSite = 'https://sdrop.org';
 let sessionEpoch = 0, pendingSignIn, pendingCheck;
+let migration;
+async function accountStorage() {
+  if (!migration) {
+    migration = (async () => {
+      const keys = ['studioSession', 'closingSession'];
+      const current = await chrome.storage.local.get(keys);
+      if (current.studioSession || current.closingSession) return;
+      const legacy = await chrome.storage.session.get(keys);
+      if (legacy.closingSession) await chrome.storage.local.set({ closingSession: legacy.closingSession });
+      else if (legacy.studioSession) await chrome.storage.local.set({ studioSession: legacy.studioSession });
+      if (legacy.studioSession || legacy.closingSession) await chrome.storage.session.remove(keys);
+    })().catch(error => { migration = null; throw error; });
+  }
+  await migration;
+  return chrome.storage.local.get(['studioSession', 'closingSession']);
+}
+
 async function studioPost(operation, data, token) {
   const r = await fetch(studioSite+'/api/studio/'+operation, {method:'POST', headers:{'Content-Type':'application/json', ...(token ? {Authorization:'Bearer '+token} : {})},body:JSON.stringify(data),signal:AbortSignal.timeout(25000)});
   const body = await r.json();
@@ -280,9 +263,20 @@ async function requireSession() {
   if (pendingCheck) return pendingCheck;
   const epoch=sessionEpoch;
   const job=(async()=>{
-    const {studioSession}=await chrome.storage.session.get('studioSession');
-    if(!studioSession?.token) throw Error('Sign in to SnapDrop.');
-    await studioPost('session',{},studioSession.token);
+    const { studioSession, closingSession } = await accountStorage();
+    if (!studioSession?.token || closingSession) throw Error('Sign in to SnapDrop.');
+    try {
+      await studioPost('session', {}, studioSession.token);
+    } catch (error) {
+      if (epoch !== sessionEpoch) throw Error('Session changed.');
+      if (error.status === 401) {
+        await chrome.storage.local.remove('studioSession');
+        await chrome.storage.session.remove('driveSession');
+        throw error;
+      }
+      error.sessionUnavailable = true;
+      throw error;
+    }
     if(epoch!==sessionEpoch) throw Error('Session changed.');
     return studioSession;
   })();
@@ -317,7 +311,8 @@ async function signInStudio({ drive = false, ai = false } = {}) {
     if(epoch!==sessionEpoch)throw Error('Session changed.');
     if (ai) await chrome.storage.local.set({['ai:cloudflare:'+session.account]:true});
     if(epoch!==sessionEpoch)throw Error('Session changed.');
-    await chrome.storage.session.set({studioSession:session, ...(driveSession ? {driveSession} : {})});
+    await chrome.storage.local.set({ studioSession: session });
+    if (epoch === sessionEpoch && driveSession) await chrome.storage.session.set({ driveSession });
     return {success:true};
   })();
   pendingSignIn=job;
@@ -388,7 +383,10 @@ async function editorRequest(message, sender) {
   if (!embedded && (sender.url !== editorPath + '?fallback=1' || sender.frameId !== 0)) return {};
   const key = editorSessionKey(tabId);
   const epoch = sessionEpoch;
-  const { [key]: binding, studioSession } = await chrome.storage.session.get([key, 'studioSession']);
+  const [{ [key]: binding }, { studioSession, closingSession }] = await Promise.all([
+    chrome.storage.session.get(key), accountStorage(),
+  ]);
+  if (closingSession) return {};
   const draft = editorCaptures.get(tabId) || binding;
   if (!draft || draft.mode !== (embedded ? 'embedded' : 'fallback')) return {};
   if (embedded && draft.claim !== message.claim) return {};
@@ -569,12 +567,13 @@ async function closeAccount(deleteData, clearLegacy) {
   const job = (async () => {
     ++sessionEpoch;
     pendingCheck = null;
-    const stored = await chrome.storage.session.get(['studioSession', 'closingSession']);
+    const stored = await accountStorage();
     const session = stored.closingSession?.session || stored.studioSession;
     if (!session) return { success: true };
     const action = stored.closingSession || { session, deleteData, clearLegacy };
-    await chrome.storage.session.set({ closingSession: action });
-    await chrome.storage.session.remove(['studioSession', 'driveSession']);
+    await chrome.storage.local.set({ closingSession: action });
+    await chrome.storage.local.remove('studioSession');
+    await chrome.storage.session.remove('driveSession');
     if (action.deleteData) {
       for (let attempt = 0; ; attempt++) {
         if (attempt === 20) throw Error('Account deletion is still running. Click Finish deleting account to continue.');
@@ -591,7 +590,7 @@ async function closeAccount(deleteData, clearLegacy) {
       try { await studioPost('logout', {}, session.token); }
       catch (error) { if (error.status !== 401) throw error; }
     }
-    await chrome.storage.session.remove('closingSession');
+    await chrome.storage.local.remove('closingSession');
     return { success: true };
   })();
   closingSession = job;
@@ -610,7 +609,7 @@ function handleMessage(message, sender, sendResponse) {
       pickDriveFolder().then(sendResponse).catch(error=>sendResponse({error:error.message}));
       return true;
     case 'STUDIO_SIGN_IN':
-      chrome.storage.session.get('closingSession').then(({ closingSession }) => {
+      accountStorage().then(({ closingSession }) => {
         if (closingSession) throw Error('Finish signing out or deleting your account first.');
         return signInStudio(message);
       }).then(sendResponse).catch(error=>sendResponse({error:error.message, code:error.code}));
@@ -634,13 +633,13 @@ function handleMessage(message, sender, sendResponse) {
           const session = await requireSession();
           sendResponse({ authenticated: true, account:session.account });
         } catch (e) {
-          sendResponse({ authenticated: false });
+          sendResponse({ authenticated: false, unavailable: e.sessionUnavailable === true });
         }
       })();
       return true;
 
     case 'ACCOUNT_ACTION_STATUS':
-      chrome.storage.session.get('closingSession').then(({ closingSession }) =>
+      accountStorage().then(({ closingSession }) =>
         sendResponse({ pending: Boolean(closingSession), deleting: Boolean(closingSession?.deleteData) }));
       return true;
     case 'DELETE_ACCOUNT':

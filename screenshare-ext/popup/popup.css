@@ -5,10 +5,10 @@
 }
 
 :root {
-  --bg-primary: #faf7f2;
+  --bg-primary: var(--paper);
   --bg-secondary: #ffffff;
   --bg-card: #ffffff;
-  --bg-card-hover: #f8f7f4;
+  --bg-card-hover: var(--paper-2);
   --border: #e5e7eb;
   --border-light: #f0f0ee;
   --border-focus: #3b82f6;

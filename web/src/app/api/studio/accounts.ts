@@ -1,8 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { upstashCredentials } from "../../../lib/upstash-config.ts";
 
-export const sessionSeconds = 604800;
-const deletionSeconds = sessionSeconds + 86400;
+const deletionSeconds = 8 * 86400;
 export const hash = (value: string) => createHash("sha256").update(value).digest("base64url");
 export const secret = () => randomBytes(32).toString("base64url");
 export const accountKey = (account: string) => "studio:{" + hash(account) + "}";
@@ -84,9 +83,15 @@ export async function createSession(account: string, issued: number) {
   if (deletion && (deletion.phase < 3 || issued <= deletion.at)) return null;
   const token = secret();
   const tokenHash = hash(token);
-  await redis("SET", "session:" + tokenHash, JSON.stringify({ account, issued }), "EX", sessionSeconds);
+  // Index first so an interrupted write cannot create an untracked persistent session.
   await redis("SADD", sessionIndex(account), tokenHash);
-  await redis("EXPIRE", sessionIndex(account), sessionSeconds);
+  await redis("PERSIST", sessionIndex(account));
+  const currentDeletion = await deletionState(account);
+  if (currentDeletion && (currentDeletion.phase < 3 || issued <= currentDeletion.at)) {
+    await revokeSession(account, tokenHash);
+    return null;
+  }
+  await redis("SET", "session:" + tokenHash, JSON.stringify({ account, issued }));
   if (!(await sessionForHash(tokenHash))) {
     await revokeSession(account, tokenHash);
     return null;
@@ -101,9 +106,9 @@ export async function revokeSession(account: string, tokenHash: string) {
 }
 
 export async function saveCredential(session: Session, sealed: string) {
-  const script = "local marker=redis.call('GET',KEYS[1]); if marker and cjson.decode(marker).at>=tonumber(ARGV[1]) then return 0 end if tonumber(ARGV[3])<=0 then return 0 end return redis.call('SET',KEYS[2],ARGV[2],'EX',ARGV[3])";
+  const script = "local marker=redis.call('GET',KEYS[1]); if marker and cjson.decode(marker).at>=tonumber(ARGV[1]) then return 0 end if tonumber(ARGV[3])==-1 then return redis.call('SET',KEYS[2],ARGV[2]) end if tonumber(ARGV[3])<=0 then return 0 end return redis.call('SET',KEYS[2],ARGV[2],'EX',ARGV[3])";
   const ttl = await redis("TTL", "session:" + session.tokenHash);
-  if (ttl <= 0) return;
+  if (ttl !== -1 && ttl <= 0) return;
   await redis("EVAL", script, 2, tombstoneKey(session.account), sessionRecord(session.account, session.tokenHash), session.issued, sealed, ttl);
   // A simultaneous logout may have removed the session after the TTL check.
   if (!(await redis("EXISTS", "session:" + session.tokenHash))) {
@@ -131,7 +136,7 @@ async function deleteAccountBatch(session: Session, lock: string) {
   const marker = tombstoneKey(session.account);
   let progress = await deletionState(session.account);
   if (!progress || (progress.phase === 3 && session.issued > progress.at)) {
-    await redis("SET", marker, JSON.stringify({ at: Date.now(), phase: 0, cursor: "0" }), "EX", deletionSeconds);
+    await redis("SET", marker, JSON.stringify({ at: Date.now(), phase: 0, cursor: "0" }));
     progress = await deletionState(session.account);
   }
   if (!progress) throw Error("Deletion unavailable");
@@ -150,10 +155,11 @@ async function deleteAccountBatch(session: Session, lock: string) {
       await Promise.all(keys.slice(offset, offset + 16).filter((key: string) => key !== marker && key !== lock).map((key: string) => redis("DEL", key)));
     }
     progress = { at: progress.at, phase: progress.phase + (String(cursor) === "0" ? 1 : 0), cursor: String(cursor) };
-    await redis("SET", marker, JSON.stringify(progress), "EX", deletionSeconds);
+    await redis("SET", marker, JSON.stringify(progress));
   }
   if (progress.phase < 3) return false;
   // A revoked lookup can confirm a retry if the first success response was lost.
   await redis("EXPIRE", "session:" + session.tokenHash, 900, "LT");
+  await redis("EXPIRE", marker, deletionSeconds);
   return true;
 }

@@ -9,9 +9,6 @@ export function siteText(full = false) {
     .map(([path, page]) => `- [${page.label}](${SITE_URL}${path}): ${page.description}`);
   const browsers = SUPPORTED_BROWSERS.map(({ name }) => name).join(', ');
   const stores = SUPPORTED_BROWSERS.filter(({ storeUrl }) => storeUrl);
-  const listingStatus = stores.length
-    ? `Store links are available for ${stores.map(({ name }) => name).join(', ')}.`
-    : 'Store links are coming soon.';
   const lines = [
     `# ${SITE_META.name}`, '', `> ${SITE_META.descriptor}`, '',
     `Website: ${SITE_URL}`,
@@ -21,7 +18,8 @@ export function siteText(full = false) {
     '',
     '## Install',
     `Supported browsers: ${browsers}.`,
-    `${listingStatus} See ${SITE_URL}/install for manual installation.`,
+    `Choose your browser on ${SITE_URL}/install.`,
+    ...stores.map(({ name, storeUrl }) => `- [Add to ${name}](${storeUrl})`),
     '',
     '## Privacy',
     'The website is public. The extension asks for Google sign-in before capturing or recording. Google Drive permission is optional and can be granted when signing in or later.',

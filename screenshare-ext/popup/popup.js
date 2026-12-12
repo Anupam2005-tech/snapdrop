@@ -6,6 +6,7 @@ let state = {
   captureMode: 'tab',
   history: [],
   historyQuery: '',
+  historyFilter: 'all',
   settings: {},
 };
 
@@ -18,27 +19,31 @@ function showToast(message, type = 'success') {
   const container = $('#toast-container');
   const toast = document.createElement('div');
   toast.className = `toast toast-${type}`;
-  const icon = type === 'success'
-    ? '<svg class="toast-icon" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 8l3 3 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-    : '<svg class="toast-icon" width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M8 5v3M8 10.5v.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-  toast.innerHTML = icon;
+  const icon = type === 'success' ? '#toast-success-icon' : '#toast-error-icon';
+  toast.append($(icon).content.cloneNode(true));
   const label = document.createElement('span');
   label.textContent = message;
   toast.append(label);
   container.appendChild(toast);
-  setTimeout(() => {
+  toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
+  const start = () => setTimeout(() => {
     toast.classList.add('leaving');
-    setTimeout(() => toast.remove(), 250);
-  }, 3000);
+    setTimeout(() => toast.remove(), 180);
+  }, 4000);
+  let timer = start();
+  toast.onpointerenter = () => clearTimeout(timer);
+  toast.onpointerleave = () => { timer = start(); };
 }
 
 let authRevision = 0;
 async function checkAuth() {
   const revision = ++authRevision;
-  const res = await chrome.runtime.sendMessage({ type: 'CHECK_AUTH' }).catch(() => ({}));
+  const res = await chrome.runtime.sendMessage({ type: 'CHECK_AUTH' }).catch(() => ({ unavailable: true }));
   if (revision !== authRevision) return;
   state.authenticated = res?.authenticated;
-  if (res?.authenticated) {
+  if (res?.unavailable) {
+    showView('reconnect');
+  } else if (res?.authenticated) {
     state.account=res.account;
     const key='ai:cloudflare:'+res.account;
     const settings=await chrome.storage.local.get(key).catch(() => ({}));
@@ -46,7 +51,6 @@ async function checkAuth() {
     $('#ai-permission').checked=!!settings[key];
     showView('main');
     loadSettings();
-    loadHistory();
   } else {
     state.account = null;
     const action = await chrome.runtime.sendMessage({ type: 'ACCOUNT_ACTION_STATUS' }).catch(() => null);
@@ -80,28 +84,69 @@ async function loadSettings() {
   const supportedFormat = ['image/png', 'image/jpeg', 'image/webp'].includes(format) ? format : 'image/png';
   $('#setting-folder') && ($('#setting-folder').value = settings.defaultFolder);
   $('#setting-format').value = supportedFormat;
+  updateFolderPath();
   $('#setting-format').dispatchEvent(new Event('format-loaded'));
 }
 
 async function loadHistory() {
-  const res = await chrome.runtime.sendMessage({ type: 'GET_HISTORY' });
-  if (res.success && state.authenticated) {
+  const list = $('#history-list');
+  const revision = authRevision;
+  list.setAttribute('aria-busy', 'true');
+  const skeleton = document.createElement('div');
+  skeleton.className = 'history-skeleton';
+  skeleton.setAttribute('role', 'status');
+  skeleton.setAttribute('aria-label', 'Loading captures');
+  list.replaceChildren(skeleton);
+  try {
+    const res = await chrome.runtime.sendMessage({ type: 'GET_HISTORY' });
+    if (revision !== authRevision || !state.authenticated) return;
+    if (!res?.success) throw Error('Could not load captures.');
     state.history = res.captures || [];
     renderHistory();
+  } catch {
+    if (revision !== authRevision) return;
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'settings-ghost';
+    retry.textContent = 'Could not load captures. Retry';
+    retry.onclick = loadHistory;
+    list.replaceChildren(retry);
+  } finally {
+    if (revision === authRevision) list.removeAttribute('aria-busy');
   }
 }
 
-function escapeHtml(value) {
-  const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-  return String(value ?? '').replace(/[&<>"']/g, (character) => entities[character]);
+function dateGroup(date) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+  const week = new Date(today);
+  week.setDate(today.getDate() - (today.getDay() + 6) % 7);
+  if (date >= today) return 'Today';
+  if (date >= yesterday) return 'Yesterday';
+  if (date >= week) return 'This week';
+  return 'Earlier';
 }
 
-function matchingCaptures(query) {
-  return state.history.filter((capture) => {
+function isVideo(capture) {
+  return String(capture.format).startsWith('video/') || /\.webm$/i.test(capture.fileName ?? '');
+}
+
+function matchingCaptures(query, filter = state.historyFilter) {
+  return state.history.filter(capture => {
     const date = new Date(capture.timestamp);
     const isoDate = Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
+    if (filter === 'images' && isVideo(capture) || filter === 'videos' && !isVideo(capture)) return false;
+    if (filter === 'today' && dateGroup(date) !== 'Today') return false;
+    if (filter === 'week') {
+      const monday = new Date();
+      monday.setHours(0, 0, 0, 0);
+      monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
+      if (!(date >= monday)) return false;
+    }
     return [capture.fileName, capture.folder, date.toLocaleDateString(), isoDate]
-      .some((value) => String(value ?? '').toLowerCase().includes(query));
+      .some(value => String(value ?? '').toLowerCase().includes(query));
   });
 }
 
@@ -110,47 +155,78 @@ function renderHistory() {
   const query = state.historyQuery;
   const captures = matchingCaptures(query);
   if (!captures.length) {
-    list.innerHTML = `
-      <div class="history-empty">
-        <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="12" stroke="#d1d5db" stroke-width="2"/><path d="M16 10v6l4 2" stroke="#d1d5db" stroke-width="2" stroke-linecap="round"/></svg>
-        <span>${query ? 'No matching captures' : 'No captures yet'}</span>
-      </div>`;
+    const empty = $('#history-empty-template').content.cloneNode(true);
+    empty.querySelector('span').textContent = query || state.historyFilter !== 'all' ? 'No matching captures' : 'No captures yet';
+    if (!query && state.historyFilter === 'all') {
+      const capture = document.createElement('button');
+      capture.className = 'settings-ghost';
+      capture.textContent = 'Capture screenshot';
+      capture.onclick = startCapture;
+      empty.firstElementChild.append(capture);
+    }
+    list.replaceChildren(empty);
     return;
   }
-  list.innerHTML = captures.map((c) => {
-    const date = new Date(c.timestamp);
-    const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const fmt = (c.format || '').replace('image/', '').toUpperCase();
-    return `
-      <div class="history-item">
-        <img class="history-thumb" src="${escapeHtml(c.thumbDataUrl)}" alt="" loading="lazy">
-        <div class="history-info">
-          <div class="history-filename">${escapeHtml(c.fileName || 'Screenshot')}</div>
-          <div class="history-meta">
-            <span>${escapeHtml(date.toLocaleDateString())} ${escapeHtml(timeStr)}</span>
-            <span class="history-badge">${escapeHtml(fmt)}</span>
-          </div>
-        </div>
-        <div class="history-actions">
-          <button class="btn-ghost-sm copy-history" data-link="${escapeHtml(c.link)}" title="Copy link">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="4" width="8" height="9" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M4 4V2a1 1 0 011-1h6a1 1 0 011 1v7" stroke="currentColor" stroke-width="1.2"/></svg>
-          </button>
-        </div>
-      </div>`;
-  }).join('');
 
-  list.querySelectorAll('.copy-history').forEach((btn) => {
-    btn.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      const link = btn.dataset.link;
+  const template = $('#history-item-template');
+  const grouped = new Map();
+  const formats = { 'image/webp': 'WebP', 'image/png': 'PNG', 'image/jpeg': 'JPG', 'image/jpg': 'JPG' };
+  for (const capture of captures) {
+    const row = template.content.cloneNode(true);
+    const date = new Date(capture.timestamp);
+    const group = dateGroup(date);
+    if (!grouped.has(group)) grouped.set(group, []);
+    const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    if (/^data:image\//i.test(capture.thumbDataUrl ?? '')) row.querySelector('.history-thumb').src = capture.thumbDataUrl;
+    const filename = row.querySelector('.history-filename');
+    const name = capture.fileName || 'Screenshot';
+    const tail = Math.min(16, Math.ceil(name.length / 2));
+    const lead = document.createElement('span');
+    lead.textContent = name.slice(0, -tail);
+    const suffix = document.createElement('span');
+    suffix.textContent = name.slice(-tail);
+    filename.append(lead, suffix);
+    filename.title = name;
+    filename.setAttribute('aria-label', name);
+    const day = group === 'Today' || group === 'Yesterday' ? group : date.toLocaleDateString([], { day: 'numeric', month: 'short' });
+    row.querySelector('.history-meta span').textContent = day + ', ' + time;
+    const badge = row.querySelector('.history-badge');
+    const video = isVideo(capture);
+    badge.textContent = video ? 'WebM · Video' : formats[capture.format?.split(';')[0]] || 'Image';
+    if (video) {
+      badge.classList.add('history-video');
+      row.querySelector('.history-type').textContent = '▶';
+    }
+    const copy = row.querySelector('.copy-history');
+    const link = row.querySelector('.open-history');
+    if (!capture.link) copy.hidden = true;
+    try {
+      if (new URL(capture.link).origin === 'https://drive.google.com') {
+        link.href = capture.link;
+        link.hidden = false;
+      }
+    } catch { /* Only expose recognised Drive links as navigation. */ }
+    copy.onclick = async () => {
       try {
-        await navigator.clipboard.writeText(link);
+        await navigator.clipboard.writeText(capture.link);
+        copy.dataset.copied = 'true';
+        setTimeout(() => delete copy.dataset.copied, 900);
         showToast('Link copied to clipboard');
       } catch {
         showToast('Failed to copy link', 'error');
       }
-    });
+    };
+    grouped.get(group).push(row);
+  }
+  const sections = ['Today', 'Yesterday', 'This week', 'Earlier'].filter(group => grouped.has(group)).map(group => {
+    const section = document.createElement('section');
+    const heading = document.createElement('h2');
+    heading.className = 'history-day';
+    heading.textContent = group;
+    section.append(heading, ...grouped.get(group));
+    return section;
   });
+  list.replaceChildren(...sections);
 }
 
 
@@ -263,6 +339,7 @@ async function finishAccountAction(deleting = false) {
   state.authenticated = false;
   state.history = [];
   state.historyQuery = '';
+  state.historyFilter = 'all';
   $('#history-search').value = '';
   showView('loading');
   try {
@@ -298,6 +375,8 @@ $('#delete-confirm').oninput = (event) => {
 
 function syncFormatSegments() {
   const value = $('#setting-format').value;
+  $('#format-help').textContent = { 'image/webp': 'Efficient file size', 'image/png': 'Lossless', 'image/jpeg': 'Widely compatible' }[value] || '';
+  $('#format-segments').style.setProperty('--selected-format', String(['image/webp', 'image/png', 'image/jpeg'].indexOf(value)));
   for (const button of $$('[data-format]'))
     button.setAttribute('aria-pressed', String(button.dataset.format === value));
 }
@@ -311,15 +390,32 @@ for (const button of $$('[data-format]')) {
 }
 
 // ---- Settings save ----
-function saveSettings() {
+function updateFolderPath() {
+  const segments = ($('#setting-folder').value.trim() || 'snapdrop/photos').split('/').filter(Boolean);
+  $('#folder-path').textContent = ['My Drive', ...segments].join(' › ');
+}
+let settingsNotice;
+let settingsRevision = 0;
+async function saveSettings() {
+  const revision = ++settingsRevision;
   const settings = {
     defaultFolder: $('#setting-folder').value.trim() || 'snapdrop/photos',
     defaultFormat: $('#setting-format').value,
   };
-  chrome.runtime.sendMessage({ type: 'SAVE_SETTINGS', settings });
-  state.settings = settings;
+  try {
+    const result = await chrome.runtime.sendMessage({ type: 'SAVE_SETTINGS', settings });
+    if (!result?.success) throw Error('Could not save settings.');
+    if (revision !== settingsRevision) return;
+    state.settings = settings;
+    $('#settings-saved').textContent = 'Saved ✓';
+    clearTimeout(settingsNotice);
+    settingsNotice = setTimeout(() => { $('#settings-saved').textContent = ''; }, 1800);
+  } catch {
+    if (revision === settingsRevision) showToast('Could not save settings. Try again.', 'error');
+  }
 }
 
+$('#setting-folder').addEventListener('input', updateFolderPath);
 $('#setting-folder').addEventListener('change', saveSettings);
 $('#setting-format').addEventListener('change', saveSettings);
 
@@ -338,36 +434,91 @@ $('#btn-back-main').addEventListener('click', () => showView('main'));
 $('#btn-back-main2').addEventListener('click', () => showView('main'));
 const searchDialog = $('#history-dialog');
 const searchField = $('#history-search');
+let paletteFilter = 'all';
+let paletteIndex = -1;
 function showSuggestions() {
+  paletteIndex = -1;
   const query = searchField.value.trim().toLowerCase();
-  const suggestions = matchingCaptures(query).slice(0, 5).map(capture => {
+  const suggestions = matchingCaptures(query, paletteFilter).slice(0, 8).map(capture => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = capture.fileName || capture.folder || 'Screenshot';
-    button.onclick = () => applyHistorySearch(button.textContent);
+    const name = capture.fileName || capture.folder || 'Screenshot';
+    const thumbnail = document.createElement('img');
+    thumbnail.alt = '';
+    if (/^data:image\//i.test(capture.thumbDataUrl ?? '')) thumbnail.src = capture.thumbDataUrl;
+    const details = document.createElement('span');
+    const label = document.createElement('strong');
+    const start = query ? name.toLowerCase().indexOf(query) : -1;
+    if (start !== -1) {
+      const match = document.createElement('mark');
+      match.textContent = name.slice(start, start + query.length);
+      label.append(name.slice(0, start), match, name.slice(start + query.length));
+    } else label.textContent = name;
+    const meta = document.createElement('small');
+    meta.textContent = [capture.folder, new Date(capture.timestamp).toLocaleDateString()].filter(Boolean).join(' · ');
+    details.append(label, meta);
+    button.append(thumbnail, details);
+    button.onclick = () => applyHistorySearch(name);
     return button;
   });
-  $('#history-suggestions').replaceChildren(...suggestions);
+  const results = $('#history-suggestions');
+  results.replaceChildren(...suggestions);
+  if (!suggestions.length) results.textContent = 'No matching captures. Try a different name, folder, or date.';
 }
 
 function applyHistorySearch(query) {
   state.historyQuery = query.trim().toLowerCase();
+  state.historyFilter = paletteFilter;
   searchDialog.close();
   renderHistory();
 }
 
+function updatePaletteFilter(value) {
+  paletteFilter = value;
+  for (const chip of $$('[data-filter]')) chip.setAttribute('aria-pressed', String(chip.dataset.filter === value));
+  showSuggestions();
+}
+
+for (const chip of $$('[data-filter]')) chip.onclick = () => {
+  updatePaletteFilter(chip.dataset.filter);
+  searchField.focus();
+};
 $('#btn-history-search').onclick = () => {
   searchField.value = state.historyQuery;
   searchDialog.showModal();
   searchField.focus();
-  showSuggestions();
+  updatePaletteFilter(state.historyFilter);
 };
 searchDialog.addEventListener('close', () => $('#btn-history-search').focus());
 searchField.addEventListener('input', showSuggestions);
 searchField.addEventListener('keydown', event => {
-  if (event.key === 'Enter') { event.preventDefault(); applyHistorySearch(searchField.value); }
+  const items = [...$$('#history-suggestions button')];
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    if (paletteIndex >= 0) items[paletteIndex]?.click();
+    else applyHistorySearch(searchField.value);
+  }
+  if (!items.length || !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+  event.preventDefault();
+  const direction = event.key === 'ArrowDown' ? 1 : -1;
+  paletteIndex = paletteIndex < 0 && direction < 0 ? items.length - 1 : (paletteIndex + direction + items.length) % items.length;
+  for (const [index, item] of items.entries()) item.toggleAttribute('data-active', index === paletteIndex);
+  items[paletteIndex].scrollIntoView({ block: 'nearest' });
+  items[paletteIndex].focus();
 });
-$('#setting-version').textContent = 'SnapDrop ' + (chrome.runtime.getManifest?.().version || '');
+$('#history-suggestions').addEventListener('keydown', event => {
+  if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+  const items = [...$$('#history-suggestions button')];
+  if (!items.includes(document.activeElement)) return;
+  event.preventDefault();
+  const direction = event.key === 'ArrowDown' ? 1 : -1;
+  paletteIndex = (items.indexOf(document.activeElement) + direction + items.length) % items.length;
+  for (const [index, item] of items.entries()) item.toggleAttribute('data-active', index === paletteIndex);
+  items[paletteIndex].focus();
+});
+const version = chrome.runtime.getManifest?.().version;
+$('#setting-version').textContent = version ? 'v' + version : 'SnapDrop';
+$('#btn-reconnect').onclick = () => { showView('loading'); void checkAuth(); };
 for (const button of ['#btn-report-main']) {
   $(button).addEventListener('click', () => chrome.tabs.create({ url: 'https://sdrop.org/report' }));
 }
@@ -389,7 +540,7 @@ document.addEventListener('keydown', (e) => {
 
 // ---- Init ----
 chrome.storage.onChanged.addListener((changes, area)=>{
-  if (area !== 'session' || !changes.studioSession) return;
+  if (area !== 'local' || !changes.studioSession) return;
   for (const dialog of $$('dialog[open]')) dialog.close('cancel');
   state.authenticated = false;
   showView('loading');

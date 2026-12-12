@@ -15,7 +15,7 @@ if site.scheme != 'https' or not site.hostname or site.username or site.password
     parser.error('--report-site requires an HTTPS site URL')
 root = Path(__file__).resolve().parents[1] / 'screenshare-ext'
 args.out.mkdir(parents=True, exist_ok=True)
-assets = [root / name for name in ('background.js', 'manifest.json', 'content.js', 'overlay.js', 'offscreen.js', 'offscreen.html')]
+assets = [root / name for name in ('background.js', 'manifest.json', 'content.js', 'overlay.js', 'clipboard.js', 'offscreen.js', 'offscreen.html')]
 for folder in ('popup', 'studio'):
     assets.extend((root / folder).glob('*.*'))
 assets.extend((root / 'icons').glob('icon*.png'))
@@ -31,13 +31,17 @@ for browser in ('chromium', 'firefox', 'edge'):
         manifest['browser_specific_settings'] = {'gecko': {
             'id': 'snapdrop@anupam2005-tech.github.io', 'strict_min_version': '140.0',
             'data_collection_permissions': {'required': ['authenticationInfo'], 'optional': ['websiteContent', 'personalCommunications']},
-        }}
+        }, 'gecko_android': {'strict_min_version': '142.0'}}
         for perm in ('desktopCapture', 'offscreen'):
             manifest['permissions'].remove(perm)
     name = f"SnapDrop-{manifest['version']}-{browser}.zip"
     with ZipFile(args.out / name, 'w', compression=ZIP_DEFLATED) as archive:
         for path in assets:
-            if path.name == 'manifest.json':
+            if browser == 'firefox' and path.name in ('offscreen.html', 'offscreen.js'):
+                continue
+            if browser == 'firefox' and path.name == 'clipboard.js':
+                data = (root / 'clipboard-firefox.js').read_bytes()
+            elif path.name == 'manifest.json':
                 data = json.dumps(manifest, indent=2).encode()
             elif path.name == 'background.js':
                 data = path.read_text().replace("const studioSite = 'https://sdrop.org';", 'const studioSite = ' + json.dumps(args.report_site.rstrip('/')) + ';').encode()

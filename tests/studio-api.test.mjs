@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createRequire } from "node:module";
-import { accountKey, hash, sealRefreshToken, sessionRecord } from "../web/src/app/api/studio/accounts.ts";
+import { accountKey, createSession, hash, sealRefreshToken, sessionRecord } from "../web/src/app/api/studio/accounts.ts";
 const { OAuth2Client } = createRequire(new URL("../web/package.json", import.meta.url))("google-auth-library");
 import { POST, GET } from "../web/src/app/api/studio/[operation]/route.ts";
 const ctx = (operation) => ({ params: Promise.resolve({ operation }) });
@@ -212,4 +212,22 @@ test("account deletion removes corrections and Drive credentials and invalidates
   assert.equal((await POST(req("delete", { confirm: "delete" }, token), ctx("delete"))).status, 200);
   assert.equal((await POST(req("session", {}, token), ctx("session"))).status, 401);
   for (const key of [feedback, legacy, drive, otherSession]) assert.equal(records.has(key), false);
+});
+
+test("new sessions and associated index entries have no fixed expiry", async (t) => {
+  configure(t);
+  const records = new Map();
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    const args = JSON.parse(init.body);
+    const [command, key, value] = args;
+    requests.push(args);
+    if (command === "SET") records.set(key, value);
+    return Response.json({ result: command === "GET" ? records.get(key) ?? null : 1 });
+  });
+  const session = await createSession(account, Date.now());
+  const key = "session:" + hash(session);
+  assert.ok(records.has(key));
+  assert.equal(requests.find(([command, name]) => command === "SET" && name === key).length, 3);
+  assert.ok(requests.some(([command, name]) => command === "PERSIST" && name === accountKey(account) + ":active-sessions"));
 });

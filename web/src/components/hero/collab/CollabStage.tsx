@@ -123,7 +123,6 @@ export function CollabStage() {
         </div>
       </div>
       <figcaption className="collab-caption">
-        <span>Simulated collaboration</span>
         <div>
           {!reduced && <button type="button" onClick={() => {
             manualPause.current = !paused;

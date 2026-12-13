@@ -168,8 +168,8 @@ export function Navbar() {
             <span className="nav-sliding-pill" aria-hidden="true" />
             {entries()}
           </div>
-          {cta()}
         </nav>
+        <div className="nav-desktop-cta">{cta()}</div>
 
         <button ref={menuToggle} type="button" className="nav-toggle" aria-expanded={menuOpen}
           aria-controls="mobile-primary-nav" onClick={() => setMenuOpen(value => !value)}>

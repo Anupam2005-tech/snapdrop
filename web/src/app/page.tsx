@@ -1,10 +1,13 @@
 import { BrowserInstallLink } from '@/components/BrowserInstall';
 import Link from 'next/link';
 import { CollabStage } from '@/components/hero/collab/CollabStage';
-import { BrowserIcon } from '@/components/BrowserIcon';
-import { ProductIcon, type ProductIconName } from '@/components/ProductIcon';
+import { BrowserMarquee } from '@/components/BrowserMarquee';
+import { ProductIcon } from '@/components/ProductIcon';
 import { FeatureGrid } from '@/components/FeatureGrid';
-import { BrowserMatrix } from '@/components/BrowserMatrix';
+import { HomeArtwork } from '@/components/HomeArtwork';
+import { WorkflowRing } from '@/components/WorkflowRing';
+import { GridPulse } from '@/components/ui/grid-pulse';
+import './home.css';
 import { HowItWorks } from '@/components/ui/how-it-works';
 import { RoadmapCards } from '@/components/RoadmapCards';
 import { FaqSection } from '@/components/FaqSection';
@@ -16,12 +19,12 @@ import { JsonLd } from '@/components/JsonLd';
 import { applicationSchema } from '@/lib/application-schema';
 import { safeExternalLinkProps } from '@/lib/security';
 
-const captureFlow: readonly { label: string; icon: ProductIconName }[] = [
-  { label: 'Capture', icon: 'capture' },
-  { label: 'Annotate', icon: 'annotate' },
-  { label: 'Voice', icon: 'voiceover' },
-  { label: 'Drive', icon: 'drive' },
-];
+const captureFlow = [
+  { label: 'Capture', icon: 'capture', description: 'Grab a screenshot or record your screen.' },
+  { label: 'Annotate', icon: 'annotate', description: 'Point out what matters.' },
+  { label: 'Voice', icon: 'voiceover', description: 'Add context in your own words.' },
+  { label: 'Drive', icon: 'drive', description: 'Save privately to Google Drive.' },
+] as const;
 
 export const metadata = buildPageMetadata('/');
 
@@ -49,30 +52,28 @@ export default function HomePage() {
         },
         applicationSchema,
       ]} />
-      <section className="hero" aria-labelledby="hero-heading">
+      <section className="hero snapdrop-hero" aria-labelledby="hero-heading">
+        <GridPulse className="hero-grid-pulse" ambient={2} cell={36} maxLit={95} />
         <div className="hero-copy">
-          <span className="eyebrow">Browser extension</span>
-          <h1 id="hero-heading">Screenshots that <em className="accent">explain</em> themselves.</h1>
-          <p className="hero-summary">Capture, annotate, add a voice note, and drop it privately into Google Drive.</p>
+          <span className="eyebrow" data-grid-avoid>Browser extension</span>
+          <h1 id="hero-heading" data-grid-avoid>Screenshots that <em className="hero-highlight">explain</em> themselves.</h1>
+          <p className="hero-summary" data-grid-avoid>Capture, annotate, add a voice note, and drop it privately into Google Drive.</p>
           <div className="button-row">
             <BrowserInstallLink className="button" />
             <a className="button-secondary" href="#watch-the-build">Watch the build <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.3a.6.6 0 0 1 .94-.5l7.1 4.7a.6.6 0 0 1 0 1l-7.1 4.7a.6.6 0 0 1-.94-.5z" /></svg></a>
           </div>
-          <div className="browser-strip" aria-label="Supported browsers">
-            {SUPPORTED_BROWSERS.map(({ name }) => (
-              <span key={name} className="browser-chip"><BrowserIcon name={name} />{name}</span>
-            ))}
-          </div>
-          <p className="hero-public">This website is public. You don&apos;t need to sign in to read about SnapDrop.</p>
+          <p className="hero-public" data-grid-avoid>This website is public. You don&apos;t need to sign in to read about SnapDrop.</p>
         </div>
         <CollabStage />
+        <BrowserMarquee browsers={SUPPORTED_BROWSERS.map(({ name }) => name)} />
       </section>
 
       <section className="section-block" aria-labelledby="tldr-heading">
         <div className="callout-box intro-card">
           <div className="intro-copy">
-            <h2 id="tldr-heading">What is <em className="accent">SnapDrop?</em></h2>
+            <h2 id="tldr-heading">What is <em className="home-accent">SnapDrop?</em></h2>
             <p className="intro-lead">{SITE_META.descriptor}</p>
+            <p className="intro-privacy">Screenshot and recording edits happen in your browser. Drive saves are private unless you choose link sharing.</p>
             <div className="intro-ai">
               <span className="product-icon"><ProductIcon name="ai-annotations" /></span>
               <p><strong>Optional AI</strong> suggests text annotations for visible software issues. SnapDrop does not generate or distribute AI-generated images or video, including non-consensual intimate imagery.</p>
@@ -82,14 +83,7 @@ export default function HomePage() {
               <Link href="/terms">Terms of Service</Link>
             </div>
           </div>
-          <ol className="capture-flow" aria-label="Capture workflow">
-            {captureFlow.map(step => (
-              <li key={step.label}>
-                <span className="product-icon"><ProductIcon name={step.icon} /></span>
-                <span>{step.label}</span>
-              </li>
-            ))}
-          </ol>
+          <WorkflowRing steps={captureFlow} />
         </div>
       </section>
 
@@ -99,8 +93,8 @@ export default function HomePage() {
         </div>
         <div className="google-scope-grid">
           <article className="site-card google-scope">
+            <HomeArtwork icon="key" />
             <div className="google-scope-title">
-              <span className="product-icon"><ProductIcon name="key" /></span>
               <h3>Google sign-in</h3>
               <code>openid</code>
             </div>
@@ -111,8 +105,8 @@ export default function HomePage() {
             </ul>
           </article>
           <article className="site-card google-scope">
+            <HomeArtwork icon="drive" />
             <div className="google-scope-title">
-              <span className="product-icon"><ProductIcon name="drive" /></span>
               <h3>Google Drive</h3>
               <code>drive.file</code>
             </div>
@@ -123,8 +117,7 @@ export default function HomePage() {
             </ul>
           </article>
         </div>
-        <div className="google-promises" aria-label="How SnapDrop handles Google user data">
-          <ul><li>No data selling</li><li>No advertising use</li><li>No AI model training</li></ul>
+        <div className="google-revoke">
           <a {...googlePermissions}>Revoke anytime <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 12 8-8m-6 0h6v6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></a>
         </div>
         <p className="google-limited-use">
@@ -153,26 +146,6 @@ export default function HomePage() {
         <FeatureGrid bento />
       </section>
 
-      {/* Multi-Browser Support Matrix */}
-      <section className="section-block section-divider" aria-labelledby="browsers-heading">
-        <Reveal>
-          <div className="section-header">
-            <div>
-              <span className="eyebrow">Cross-Browser</span>
-              <h2 id="browsers-heading">Runs on your favorite browser.</h2>
-              <p className="section-lead">
-                Packaged for Chromium browsers (Chrome, Edge, Brave, Opera,
-                Ulaa) and Firefox 140+ from one unified codebase.
-              </p>
-            </div>
-            <Link className="button-secondary" href="/install#browsers">
-              Browser setup <span aria-hidden="true">→</span>
-            </Link>
-          </div>
-        </Reveal>
-        <BrowserMatrix />
-      </section>
-
       {/* How It Works */}
       <section id="how-it-works" className="section-block section-divider" aria-labelledby="workflow-heading">
         <Reveal>
@@ -187,18 +160,6 @@ export default function HomePage() {
           </div>
         </Reveal>
         <HowItWorks />
-      </section>
-
-      <section className="section-block" aria-labelledby="privacy-band">
-        <div className="callout-box tone-lilac">
-          <h2 id="privacy-band">Private by <em className="accent">default.</em></h2>
-          <ul className="card-list">
-            <li>Your Drive saves are private unless you choose link sharing.</li>
-            <li>Screenshot and recording edits are processed in your browser.</li>
-            <li>Optional AI suggests text annotations for visible issues.</li>
-          </ul>
-          <Link href="/privacy">Read the Privacy Policy <span aria-hidden="true">↗</span></Link>
-        </div>
       </section>
 
       {/* Origin Story / Journey Teaser */}

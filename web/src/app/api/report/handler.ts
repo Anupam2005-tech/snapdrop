@@ -1,11 +1,14 @@
-import { createHmac } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { upstashCredentials } from '../../../lib/upstash-config.ts';
 
 interface ReportEnv extends Record<string, string | undefined> {
   RESEND_API_KEY?: string;
   REPORT_EMAIL_TO?: string;
   REPORT_EMAIL_FROM?: string;
+  TURNSTILE_SECRET_KEY?: string;
 }
+
+const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
 // Check every budget before incrementing any of them, atomically across instances.
 const RATE_LIMIT_SCRIPT = `
@@ -62,8 +65,16 @@ async function providerPost(fetcher: typeof fetch, url: string, body: unknown, t
   });
 }
 
+function clientIp(request: Request): string {
+  const cf = request.headers.get('cf-connecting-ip')?.trim();
+  if (cf) return cf;
+  const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  if (forwarded) return forwarded;
+  return request.headers.get('x-real-ip')?.trim() || 'local';
+}
+
 async function checkRateLimit(fetcher: typeof fetch, url: string, token: string, request: Request) {
-  const ip = request.headers.get('x-real-ip')?.trim() || 'local';
+  const ip = clientIp(request);
   const visitor = createHmac('sha256', token).update(`snapdrop-report:${ip}`).digest('hex');
   const now = Math.floor(Date.now() / 1000);
   const keys = [`snapdrop:{report}:send:${visitor}:${Math.floor(now / 60)}`];
@@ -73,6 +84,34 @@ async function checkRateLimit(fetcher: typeof fetch, url: string, token: string,
   const { result, error } = await response.json();
   if (error || (result !== 0 && result !== 1)) throw new Error('Invalid rate limit response');
   return result === 1;
+}
+
+async function verifyTurnstile(
+  fetcher: typeof fetch,
+  secret: string,
+  token: string,
+  request: Request,
+): Promise<'ok' | 'rejected' | 'unavailable'> {
+  const remoteip = clientIp(request);
+  try {
+    const response = await providerPost(
+      fetcher,
+      TURNSTILE_VERIFY_URL,
+      {
+        secret,
+        response: token,
+        ...(remoteip !== 'local' ? { remoteip } : {}),
+        idempotency_key: randomUUID(),
+      },
+      5000,
+    );
+    if (!response.ok) return 'unavailable';
+    const result = await response.json().catch(() => null);
+    if (!result || typeof result.success !== 'boolean') return 'unavailable';
+    return result.success ? 'ok' : 'rejected';
+  } catch {
+    return 'unavailable';
+  }
 }
 
 function acceptsOrigin(request: Request, env: ReportEnv) {
@@ -115,6 +154,12 @@ export async function handleReport(request: Request, env: ReportEnv, fetcher = f
     return fail('Enter a valid email address so we can reply.', 400);
   }
 
+  const turnstileSecret = env.TURNSTILE_SECRET_KEY?.trim();
+  const turnstileToken = typeof data?.turnstileToken === 'string' ? data.turnstileToken.trim() : '';
+  if (turnstileSecret && (!turnstileToken || turnstileToken.length > 2048)) {
+    return fail('Complete the verification check before sending.', 400);
+  }
+
   const accessKey = env.RESEND_API_KEY?.trim();
   const recipient = env.REPORT_EMAIL_TO?.trim();
   const sender = env.REPORT_EMAIL_FROM?.trim() || 'SnapDrop <reports@sdrop.org>';
@@ -133,6 +178,16 @@ export async function handleReport(request: Request, env: ReportEnv, fetcher = f
     }
   } catch {
     return fail(serviceUnavailable, 503);
+  }
+
+  if (turnstileSecret) {
+    const check = await verifyTurnstile(fetcher, turnstileSecret, turnstileToken, request);
+    if (check === 'rejected') {
+      return fail('Verification failed or expired. Please complete the check again.', 403);
+    }
+    if (check === 'unavailable') {
+      return fail('Verification service is unavailable. Your report is still here.', 503);
+    }
   }
 
   const unconfirmed = 'Report delivery could not be confirmed. Your report is still here.';

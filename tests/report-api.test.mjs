@@ -99,3 +99,54 @@ test('delivery failures keep provider details private and never claim the report
 test('report endpoint refuses AI actions without contacting providers', async () => {
   assert.equal((await handleReport(request(polish), env, () => assert.fail())).status, 400);
 });
+
+test('Turnstile enforces human verification when TURNSTILE_SECRET_KEY is configured', async () => {
+  const guardedEnv = { ...env, TURNSTILE_SECRET_KEY: 'turnstile-secret-fixture' };
+  const fetcherNoCall = async () => assert.fail('Unverified request should not reach providers');
+
+  // Missing or empty Turnstile token -> 400 before external calls
+  assert.equal((await handleReport(request(send), guardedEnv, fetcherNoCall)).status, 400);
+  assert.equal((await handleReport(request({ ...send, turnstileToken: '   ' }), guardedEnv, fetcherNoCall)).status, 400);
+
+  // Rejected verification token -> 403 before Resend
+  const rejected = await handleReport(
+    request({ ...send, turnstileToken: 'bad-token' }),
+    guardedEnv,
+    async (url) => {
+      if (url === redis) return Response.json({ result: 1 });
+      if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
+        return Response.json({ success: false, 'error-codes': ['invalid-input-response'] });
+      }
+      return assert.fail('Rejected Turnstile token reached email provider');
+    },
+  );
+  assert.equal(rejected.status, 403);
+
+  // Valid Turnstile token -> verifies and sends email via Resend
+  let verified = false;
+  let emailed = false;
+  const accepted = await handleReport(
+    request({ ...send, turnstileToken: 'valid-token' }, { 'cf-connecting-ip': '203.0.113.5' }),
+    guardedEnv,
+    async (url, init) => {
+      if (url === redis) return Response.json({ result: 1 });
+      if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
+        const body = JSON.parse(init.body);
+        assert.equal(body.secret, 'turnstile-secret-fixture');
+        assert.equal(body.response, 'valid-token');
+        assert.equal(body.remoteip, '203.0.113.5');
+        assert.ok(body.idempotency_key);
+        verified = true;
+        return Response.json({ success: true });
+      }
+      if (url === 'https://api.resend.com/emails') {
+        emailed = true;
+        return Response.json({ id: 'accepted-email-id' });
+      }
+      return assert.fail(`Unexpected URL: ${url}`);
+    },
+  );
+  assert.equal(accepted.status, 200);
+  assert.deepEqual(await accepted.json(), { accepted: true });
+  assert.ok(verified && emailed);
+});

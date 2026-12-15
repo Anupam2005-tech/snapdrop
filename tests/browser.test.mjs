@@ -560,6 +560,20 @@ test('signed-out popup exposes sign-in as its only action',async t=>{
   assert.equal(await page.getByRole('button', { name: 'Capture Screenshot' }).count(), 0);
 });
 
+test('popup advertises its full width before Chromium sizes the toolbar panel', async (t) => {
+  const { page, context } = await open(t, { width: 25, height: 376 });
+  await mockExtension(context, false);
+  await page.goto(origin + '/screenshare-ext/popup/popup.html');
+  await page.getByRole('button', { name: 'Sign in with Google' }).waitFor();
+  assert.deepEqual(await page.evaluate(() => [
+    document.documentElement.offsetWidth,
+    document.body.offsetWidth,
+    document.querySelector('#app').offsetWidth,
+  ]), [380, 380, 380]);
+  await page.setViewportSize({ width: 380, height: 600 });
+  assert.equal(await page.locator('#app').evaluate(el => el.scrollWidth), 380);
+});
+
 test('public homepage and legal copy work without JavaScript or sign-in', {
   skip: !website && 'Set SNAPDROP_WEB_URL to a running Next.js site',
 }, async () => {

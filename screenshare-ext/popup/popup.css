@@ -34,6 +34,7 @@
 }
 
 html {
+  /* The toolbar measures this document before it assigns a viewport. */
   width: 380px;
   overflow-x: hidden;
 }
@@ -50,6 +51,10 @@ body {
 
 #app {
   position: relative;
+  min-height: 376px;
+  max-height: 600px;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 .hidden {

@@ -88,7 +88,6 @@ for (const path of paths) {
     assert.equal(app.isPartOf['@id'], site['@id']);
     assert.equal(site.mainEntity['@id'], app['@id']);
     assert.match(main, /Why SnapDrop asks for Google access/);
-    assert.match(main, /This website is public/);
     assert.match(main, /href="\/privacy"/);
     assert.match(main, /href="\/terms"/);
   } else {

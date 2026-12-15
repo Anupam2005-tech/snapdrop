@@ -68,7 +68,7 @@ const rules = [
   `${SVG} :where(.wire.hidden){stroke:var(--_lo);stroke-dasharray:2 3}`,
   `${SVG} :where(.wire.accent){stroke:var(--_accent)}`,
   // text lying on a face
-  `${SVG} :where(text){stroke:none;fill:var(--_edge);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:500;letter-spacing:.04em}`,
+  `${SVG} :where(text){stroke:none;fill:var(--_edge);font-family:var(--mono);font-weight:500;letter-spacing:.04em}`,
   `${SVG} :where(text.hi){fill:var(--_hi)}`,
   `${SVG} :where(text.lo){fill:var(--_lo)}`,
   `${SVG} :where(text.mid){fill:var(--_mid)}`,

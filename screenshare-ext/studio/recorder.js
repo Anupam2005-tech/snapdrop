@@ -1,25 +1,49 @@
-import {ask,mountVision,suggestionControls} from './vision.js';
+import { ask, mountVision, suggestionControls } from './vision.js';
 import { mountInkPalette, showSaveState } from './controls.js';
 import { stageImage } from './transfers.js';
 import { notifyPanel } from './panel.js';
+import {
+  copyLinkSilently,
+  createZoomController,
+  mountEditorShell,
+  populateFolderSuggestions,
+  setUploadBusy,
+} from './editor-shell.js';
+import { showToast } from './toast.js';
 import {
   createVoiceController,
   drawAnnotation,
   formatDuration,
   getActionBounds,
-  getVideoCrop,
   mixAudioTracks,
-  paintVideoFrame,
   pickWebmMime,
   renderAnnotatedVideo,
 } from './media-embed.js';
 
+const mainEl = document.querySelector('main.editor-shell');
+mountEditorShell(mainEl, { mode: 'video' });
 notifyPanel('SNAPDROP_READY');
 
 const $ = id => document.getElementById(id);
 const previewEl = $('preview');
 const overlay = $('overlay');
 const octx = overlay.getContext('2d');
+
+{
+  const status = $('status');
+  let statusTimer;
+  new MutationObserver(() => {
+    clearTimeout(statusTimer);
+    status.hidden = !status.textContent;
+    const busy = /Analyz|Recording|Saving|Rendering|Embedding|Choose what/.test(status.textContent);
+    status.dataset.thinking = String(busy);
+    if (!busy && status.textContent && mainEl.dataset.stage === 'review') {
+      statusTimer = setTimeout(() => {
+        status.hidden = true;
+      }, 4500);
+    }
+  }).observe(status, { childList: true, characterData: true, subtree: true });
+}
 
 let displayStream = null;
 let liveMicStream = null;
@@ -34,32 +58,69 @@ let liveMicEnabled = false;
 
 const actions = [];
 const future = [];
-let tool = 'crop';
+let tool = 'cursor';
 let gesture = null;
+let cropSelection = null;
+let cursor = null;
 let pointer = null;
 
-let sampleTimer, elapsedBeforePause=0, segmentStart=0;
-let liveNotes=[];
-const vision=await mountVision(null,()=>{stopRecording();releaseLiveStreams();});
-const syncSuggestions=suggestionControls(actions,()=>{bakedBlob=null;renderOverlay();});
-async function startSampling(stream){
-  const session=recorder;
-  const source=document.createElement('video');source.muted=true;
-  source.srcObject=new MediaStream(stream.getVideoTracks());
-  const surface=stream.getVideoTracks()[0].getSettings().displaySurface;
-  if(surface!=='browser' && (!vision.enabled()||!await ask('Allow AI to analyze frames from this window or screen for this recording?')))return;
-  let sent=0;
-  if(session!==recorder || session.state==='inactive')return;
-  const sample=async()=>{
-    if(session!==recorder||session.state!=='recording')return;
-    const t=(elapsedBeforePause+performance.now()-segmentStart)/1000;
-    if(t>=120||sent>=12){clearInterval(sampleTimer);$('ai-status').textContent='Live analysis limit reached';return;}
-    if(await vision.analyze(source,()=>session===recorder && session.state==='recording',item=>{
-      liveNotes.push({...item,start:t,end:t+5});
-    }))sent++;
+const hints = {
+  cursor: 'Select mode. Pick a tool above to crop or annotate your recording.',
+  crop: 'Drag across the recording frame to set a whole-clip crop.',
+  pen: 'Drag to draw annotations across the recording.',
+  arrow: 'Drag from tail to tip to add an arrow across the recording.',
+  text: 'Enter annotation text below, then click on the recording.',
+  cover: 'Drag to cover sensitive areas across the whole recording.',
+};
+
+let sampleTimer;
+let elapsedBeforePause = 0;
+let segmentStart = 0;
+let liveNotes = [];
+const vision = await mountVision(null, () => {
+  stopRecording();
+  releaseLiveStreams();
+});
+const syncSuggestions = suggestionControls(actions, () => {
+  bakedBlob = null;
+  renderOverlay();
+});
+
+const zoom = createZoomController({
+  zoomEl: $('stage-zoom'),
+  zoomInBtn: $('zoom-in'),
+  zoomOutBtn: $('zoom-out'),
+});
+
+async function startSampling(stream) {
+  const session = recorder;
+  const source = document.createElement('video');
+  source.muted = true;
+  source.srcObject = new MediaStream(stream.getVideoTracks());
+  const surface = stream.getVideoTracks()[0].getSettings().displaySurface;
+  if (surface !== 'browser' && (!vision.enabled() || !await ask('Allow AI to analyze frames from this window or screen for this recording?'))) return;
+  let sent = 0;
+  if (session !== recorder || session.state === 'inactive') return;
+  const sample = async () => {
+    if (session !== recorder || session.state !== 'recording') return;
+    const t = (elapsedBeforePause + performance.now() - segmentStart) / 1000;
+    if (t >= 120 || sent >= 12) {
+      clearInterval(sampleTimer);
+      $('ai-status').textContent = 'Live analysis limit reached';
+      return;
+    }
+    if (await vision.analyze(source, () => session === recorder && session.state === 'recording', item => {
+      liveNotes.push({ ...item, start: t, end: t + 5 });
+    })) sent++;
   };
-  source.play().then(()=>{if(session===recorder && session.state!=='inactive'){sample();sampleTimer=setInterval(sample,5000);}}).catch(()=>{});
+  source.play().then(() => {
+    if (session === recorder && session.state !== 'inactive') {
+      sample();
+      sampleTimer = setInterval(sample, 5000);
+    }
+  }).catch(() => {});
 }
+
 function updatePanel() {
   const recording = !!recorder && recorder.state !== 'inactive';
   notifyPanel('SNAPDROP_STATE', {
@@ -70,7 +131,8 @@ function updatePanel() {
 }
 
 function releaseLiveStreams() {
-  clearInterval(sampleTimer);vision.reset();
+  clearInterval(sampleTimer);
+  vision.reset();
   displayStream?.getTracks().forEach(track => track.stop());
   displayStream = null;
   liveMicStream?.getTracks().forEach(track => track.stop());
@@ -79,7 +141,7 @@ function releaseLiveStreams() {
   audioMixerCleanup = async () => {};
 }
 
-// ── Live Mic toggle (before / during screen recording) ──────────────────────
+// ── Live Mic toggle (before / during screen recording ONLY) ─────────────────
 $('live-mic').onclick = async () => {
   if (liveMicEnabled) {
     liveMicStream?.getTracks().forEach(t => t.stop());
@@ -116,6 +178,7 @@ const postVoice = createVoiceController({
     const btn = $('mic-btn');
     const label = $('mic-label');
     btn.dataset.recording = String(state === 'recording');
+    $('mic-wave').hidden = state !== 'recording';
     btn.setAttribute('aria-pressed', String(state === 'recording' || state === 'ready'));
     btn.disabled = state === 'requesting';
 
@@ -176,27 +239,108 @@ $('text-size-dec').onclick = () => { clampSize($('text-size'), -1); syncSizeRead
 $('text-size-inc').onclick = () => { clampSize($('text-size'), 1); syncSizeReadouts(); };
 syncSizeReadouts();
 
-for (const button of document.querySelectorAll('[data-tool]')) {
-  button.onclick = () => {
-    tool = button.dataset.tool;
-    document.querySelector('[aria-pressed=true][data-tool]')?.setAttribute('aria-pressed', 'false');
-    button.setAttribute('aria-pressed', 'true');
-    const isText = tool === 'text';
-    $('text-bar').hidden = !isText;
-    $('text-label').hidden = !isText;
-    if (isText) $('note').focus();
-  };
+function changeCrop(value) {
+  cropSelection = value;
+  $('crop-actions').hidden = !value;
+  if (value) {
+    const { w, h } = getActionBounds(value.points);
+    $('crop-size').value = `${w} × ${h}`;
+  }
 }
 
-previewEl.addEventListener('timeupdate',()=>renderOverlay());
+function selectTool(name) {
+  tool = name;
+  if (tool !== 'crop') changeCrop(null);
+  document.querySelector('[aria-pressed="true"][data-tool]')?.setAttribute('aria-pressed', 'false');
+  document.querySelector(`[data-tool="${tool}"]`)?.setAttribute('aria-pressed', 'true');
+  overlay.dataset.tool = tool;
+  overlay.classList.toggle('passthrough', tool === 'cursor');
+  $('hint').textContent = hints[tool] || hints.cursor;
+  const isText = tool === 'text';
+  $('text-bar').hidden = !isText;
+  $('text-label').hidden = !isText;
+  if (isText) $('note').focus();
+  renderOverlay();
+}
+
+for (const button of document.querySelectorAll('[data-tool]')) {
+  button.onclick = () => selectTool(button.dataset.tool);
+}
+
+const keyboardTools = { v: 'cursor', c: 'crop', d: 'pen', a: 'arrow', t: 'text', x: 'cover' };
+document.addEventListener('keydown', event => {
+  if (mainEl.dataset.stage !== 'review' || event.defaultPrevented) return;
+  const input = event.target.closest?.('input, textarea, select, [contenteditable="true"]');
+  if (event.key === 'Escape') {
+    const open = [...document.querySelectorAll('details[open]')].at(-1);
+    if (open) { open.open = false; open.querySelector('summary')?.focus(); }
+    else if (cropSelection || gesture) { changeCrop(null); gesture = null; renderOverlay(); }
+    event.preventDefault();
+    return;
+  }
+  if (input) return;
+  const key = event.key.toLowerCase();
+  if ((event.ctrlKey || event.metaKey) && key === 's') {
+    event.preventDefault();
+    $('drive').open = true;
+    $('folder').focus();
+  } else if ((event.key === '=' || event.key === '+') && !event.altKey) {
+    event.preventDefault();
+    zoom.zoomIn();
+  } else if (event.key === '-' && !event.altKey) {
+    event.preventDefault();
+    zoom.zoomOut();
+  } else if ((event.ctrlKey || event.metaKey) && event.key === '0') {
+    event.preventDefault();
+    zoom.reset();
+  } else if (key === 'z' && !event.altKey) {
+    event.preventDefault();
+    $(event.shiftKey ? 'redo' : 'undo').click();
+  } else if (!event.ctrlKey && !event.metaKey && !event.altKey && keyboardTools[key]) {
+    selectTool(keyboardTools[key]);
+  } else if (event.key === 'Enter' && cropSelection) {
+    event.preventDefault();
+    $('crop-apply').click();
+  }
+});
+
+previewEl.addEventListener('timeupdate', () => renderOverlay());
+
+function paintCropPreview(cropAction) {
+  const { x, y, w, h } = getActionBounds(cropAction.points);
+  if (!w || !h) return;
+  octx.save();
+  octx.fillStyle = 'rgba(14, 14, 18, 0.42)';
+  octx.beginPath();
+  octx.rect(0, 0, overlay.width, overlay.height);
+  octx.rect(x, y, w, h);
+  octx.fill('evenodd');
+  octx.strokeStyle = '#6c47ff';
+  octx.lineWidth = 2.5;
+  octx.setLineDash([8, 6]);
+  octx.strokeRect(x, y, w, h);
+  octx.restore();
+}
+
 function renderOverlay() {
   syncSuggestions();
   octx.clearRect(0, 0, overlay.width, overlay.height);
-  const crop = gesture?.tool === 'crop' ? gesture : actions.findLast(action => action.tool === 'crop');
+  const committedCrop = actions.findLast(action => action.tool === 'crop');
+  const activeCrop = cropSelection || (gesture?.tool === 'crop' ? gesture : committedCrop);
   for (const action of actions) {
-    if (action.tool !== 'crop' || action === crop) drawAnnotation(octx, action, previewEl.currentTime);
+    if (action.tool !== 'crop') drawAnnotation(octx, action, previewEl.currentTime);
   }
-  if (gesture) drawAnnotation(octx, gesture);
+  if (activeCrop) paintCropPreview(activeCrop);
+  if (gesture && gesture.tool !== 'crop') drawAnnotation(octx, gesture);
+  if (!gesture && tool === 'text' && cursor && $('note').value.trim()) {
+    drawAnnotation(octx, {
+      tool: 'text',
+      text: $('note').value.trim(),
+      color: $('ink').value,
+      size: Number($('text-size').value),
+      points: [cursor],
+    });
+  }
   $('undo').disabled = !actions.length;
   $('redo').disabled = !future.length;
 }
@@ -210,13 +354,14 @@ function position(event) {
 }
 
 overlay.onpointerdown = event => {
-  if (gesture || event.button !== 0) return;
+  if (gesture || event.button !== 0 || tool === 'cursor') return;
   const text = $('note').value.trim();
   if (tool === 'text' && !text) { $('note').focus(); return; }
   pointer = event.pointerId;
   overlay.setPointerCapture(pointer);
   const size = tool === 'text' ? Number($('text-size').value) : Number($('stroke-size').value);
   gesture = { tool, text, color: $('ink').value, size, points: [position(event)] };
+  if (tool === 'crop') changeCrop(null);
   renderOverlay();
 };
 
@@ -226,9 +371,14 @@ function extend(event) {
 }
 
 overlay.onpointermove = event => {
-  if (!gesture || event.pointerId !== pointer) return;
-  extend(event);
-  renderOverlay();
+  const point = position(event);
+  if (gesture && event.pointerId === pointer) {
+    extend(event);
+    renderOverlay();
+  } else if (tool === 'text') {
+    cursor = point;
+    renderOverlay();
+  }
 };
 
 overlay.onpointerup = event => {
@@ -237,7 +387,13 @@ overlay.onpointerup = event => {
   const action = gesture;
   gesture = null;
   const { w, h } = getActionBounds(action.points);
-  if ((tool === 'crop' || tool === 'cover') && (!w || !h)) { renderOverlay(); return; }
+  if (tool === 'crop') {
+    if (w > 4 && h > 4) changeCrop(action);
+    else changeCrop(null);
+    renderOverlay();
+    return;
+  }
+  if (tool === 'cover' && (!w || !h)) { renderOverlay(); return; }
   actions.push(action);
   future.length = 0;
   bakedBlob = null;
@@ -246,14 +402,53 @@ overlay.onpointerup = event => {
   renderOverlay();
 };
 
-overlay.onlostpointercapture = () => { gesture = null; renderOverlay(); };
-$('undo').onclick = () => { future.push(actions.pop()); bakedBlob = null; renderOverlay(); };
-$('redo').onclick = () => { actions.push(future.pop()); bakedBlob = null; renderOverlay(); };
+overlay.onpointerleave = () => {
+  cursor = null;
+  if (!gesture) renderOverlay();
+};
+overlay.onlostpointercapture = () => {
+  gesture = null;
+  renderOverlay();
+};
+
+$('crop-apply').onclick = () => {
+  if (!cropSelection) return;
+  actions.push(cropSelection);
+  future.length = 0;
+  bakedBlob = null;
+  unsavedClip = true;
+  changeCrop(null);
+  updatePanel();
+  renderOverlay();
+  $('status').textContent = 'Whole-clip crop queued. It will apply when exported.';
+};
+
+$('crop-cancel').onclick = () => {
+  changeCrop(null);
+  renderOverlay();
+};
+
+$('undo').onclick = () => {
+  if (!actions.length) return;
+  future.push(actions.pop());
+  bakedBlob = null;
+  renderOverlay();
+};
+$('redo').onclick = () => {
+  if (!future.length) return;
+  actions.push(future.pop());
+  bakedBlob = null;
+  renderOverlay();
+};
 
 previewEl.addEventListener('loadedmetadata', () => {
-  overlay.width = previewEl.videoWidth || 1280;
-  overlay.height = previewEl.videoHeight || 720;
+  const w = previewEl.videoWidth || 1280;
+  const h = previewEl.videoHeight || 720;
+  overlay.width = w;
+  overlay.height = h;
   overlay.hidden = false;
+  document.documentElement.style.setProperty('--capture-width', `${w}px`);
+  document.documentElement.style.setProperty('--capture-ratio', String(w / h));
   renderOverlay();
 });
 
@@ -272,10 +467,10 @@ $('start').onclick = async () => {
   $('status').textContent = 'Choose what to record in the browser picker.';
 
   try {
-    if(!await vision.verify())throw Error('Sign in to SnapDrop.');
-    if(!navigator.userActivation.isActive)throw Error('Session verified. Click Start recording again.');
+    if (!await vision.verify()) throw Error('Sign in to SnapDrop.');
+    if (!navigator.userActivation.isActive) throw Error('Session verified. Click Start recording again.');
     displayStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
-    if(!vision.active()){releaseLiveStreams();throw Error('Session changed.');}
+    if (!vision.active()) { releaseLiveStreams(); throw Error('Session changed.'); }
     if (liveMicEnabled && (!liveMicStream || liveMicStream.getAudioTracks().every(t => t.readyState === 'ended'))) {
       liveMicStream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
@@ -310,23 +505,28 @@ $('start').onclick = async () => {
         if (clipUrl) URL.revokeObjectURL(clipUrl);
         rawClipBlob = new Blob(chunks, { type: mimeType });
         bakedBlob = null;
-        actions.length = 0;actions.push(...liveNotes);
+        actions.length = 0;
+        actions.push(...liveNotes);
         future.length = 0;
+        changeCrop(null);
         postVoice.clear();
+        zoom.reset();
+        selectTool('cursor');
         unsavedClip = true;
         clipUrl = URL.createObjectURL(rawClipBlob);
         previewEl.src = $('download').href = clipUrl;
         $('download').download = 'SnapDrop-' + Date.now() + '.webm';
+        mainEl.dataset.stage = 'review';
         $('stage-wrap').hidden = false;
         previewEl.hidden = false;
         $('tools').hidden = false;
+        $('tools').disabled = false;
+        $('editor-footer').hidden = false;
         $('download').hidden = false;
-        $('snapshot').hidden = false;
         $('drive').hidden = false;
-        $('saved-banner').hidden = true;
-        $('drive-link').removeAttribute('href');
         $('share').checked = false;
         $('status').textContent = 'Recording ready. Annotate, add a voice note, or download your WebM.';
+        void populateFolderSuggestions($('folders'), m => chrome.runtime.sendMessage(m));
       } else if (!failed) {
         $('status').textContent = 'No video was recorded. Try again.';
       }
@@ -335,7 +535,9 @@ $('start').onclick = async () => {
     };
 
     displayStream.getVideoTracks()[0].addEventListener('ended', stopRecording, { once: true });
-    liveNotes=[];elapsedBeforePause=0;segmentStart=performance.now();
+    liveNotes = [];
+    elapsedBeforePause = 0;
+    segmentStart = performance.now();
     recorder.start(1000);
     startSampling(displayStream);
     $('pause').disabled = $('stop').disabled = false;
@@ -357,12 +559,14 @@ mountInkPalette();
 $('stop').onclick = stopRecording;
 $('pause').onclick = () => {
   if (recorder.state === 'recording') {
-    elapsedBeforePause+=performance.now()-segmentStart;vision.reset();
+    elapsedBeforePause += performance.now() - segmentStart;
+    vision.reset();
     recorder.pause();
     $('pause').querySelector('span').textContent = 'Resume';
     $('status').textContent = 'Recording paused.';
   } else if (recorder.state === 'paused') {
-    segmentStart=performance.now();recorder.resume();
+    segmentStart = performance.now();
+    recorder.resume();
     $('pause').querySelector('span').textContent = 'Pause';
     $('status').textContent = liveMicEnabled ? 'Recording video + microphone audio…' : 'Recording video.';
   }
@@ -401,64 +605,63 @@ $('download').addEventListener('click', async event => {
   }
 });
 
-$('snapshot').onclick = () => {
-  if (!previewEl.videoWidth) return;
-  const crop = getVideoCrop(previewEl, actions);
-  const snap = document.createElement('canvas');
-  snap.width = crop.w;
-  snap.height = crop.h;
-  paintVideoFrame(snap.getContext('2d'), previewEl, crop, actions.filter(action => action.tool !== 'crop'));
-  snap.toBlob(blob => {
-    if (!blob) return;
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'SnapDrop-frame-' + Date.now() + '.png';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 30_000);
-    $('status').textContent = 'Annotated video frame saved as PNG.';
-  }, 'image/png');
-};
+$('drive').addEventListener('toggle', () => {
+  if ($('drive').open) {
+    void populateFolderSuggestions($('folders'), m => chrome.runtime.sendMessage(m));
+  }
+});
 
-$('copy-drive-link').onclick = async () => {
-  const href = $('drive-link').href;
-  if (!href) return;
-  try {
-    await navigator.clipboard.writeText(href);
-    $('copy-drive-link').textContent = 'Copied!';
-    setTimeout(() => { $('copy-drive-link').textContent = 'Copy link'; }, 1800);
-  } catch { /* fallback if clipboard blocked */ }
+let suggestTimer;
+$('folder').oninput = () => {
+  clearTimeout(suggestTimer);
+  const path = $('folder').value;
+  const query = path.split('/').at(-1).trim();
+  if (query.length < 2) {
+    void populateFolderSuggestions($('folders'), m => chrome.runtime.sendMessage(m));
+    return;
+  }
+  suggestTimer = setTimeout(async () => {
+    try {
+      const result = await chrome.runtime.sendMessage({ type: 'LIST_FOLDERS', query });
+      if (result.success && $('folder').value === path) {
+        const prefix = path.slice(0, path.lastIndexOf('/') + 1);
+        $('folders').replaceChildren(...result.folders.map(folder => new Option(prefix + folder.name)));
+      }
+    } catch { /* Manual folder entry works offline. */ }
+  }, 200);
 };
 
 $('upload').onclick = async () => {
   const url = clipUrl;
   const folder = $('folder').value.trim() || 'snapdrop/recordings';
   const share = $('share').checked;
-  $('upload').disabled = true;
+  setUploadBusy($('upload'), true, 'Save to Drive');
   showSaveState($('upload'), 'saving');
-  $('saved-banner').hidden = true;
   $('status').textContent = 'Saving recording to Drive…';
   try {
     const finalBlob = await resolveFinalRecordingBlob();
     const key = await stageImage(finalBlob);
     const result = await chrome.runtime.sendMessage({ type: 'SAVE_RECORDING', key, folder, share });
-    if (!result.success) throw new Error(result.error);
-    if (url !== clipUrl) { showSaveState($('upload'), 'idle'); return; }
-    $('drive-link').href = result.link;
-    $('saved-access-badge').textContent = share
-      ? '✓ Saved · Anyone with link'
-      : '✓ Saved privately to Drive';
-    $('saved-meta').textContent = `WebM recording · ${folder}`;
-    $('saved-banner').hidden = false;
+    if (!result?.success) throw new Error(result?.error || 'Could not upload to Google Drive.');
+    if (url !== clipUrl) {
+      showSaveState($('upload'), 'idle');
+      return;
+    }
+    if (result.link) await copyLinkSilently(result.link);
+    $('drive').open = false;
     showSaveState($('upload'), 'saved');
+    showToast({ kind: 'success', message: 'Uploaded to Google Drive. Link copied to clipboard.' });
     $('share').checked = false;
     unsavedClip = false;
     updatePanel();
-    $('status').textContent = result.status;
+    $('status').textContent = '';
   } catch (error) {
     showSaveState($('upload'), 'error');
-    if (url === clipUrl) $('status').textContent = error.message;
+    const errMsg = error?.message || 'Could not upload to Google Drive.';
+    if (url === clipUrl) $('status').textContent = errMsg;
+    showToast({ kind: 'error', message: errMsg });
   } finally {
-    $('upload').disabled = false;
+    setUploadBusy($('upload'), false, 'Save to Drive');
   }
 };
 

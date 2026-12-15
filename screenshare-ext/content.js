@@ -20,7 +20,11 @@
           font: 14px/1.4 system-ui, sans-serif; box-sizing: border-box;
         }
         section.recorder { width: min(560px, calc(100vw - 24px)); }
-        section.recorder.has-video { width: min(780px, calc(100vw - 24px)); }
+        section.recorder.has-video {
+          width: 100vw; height: 100dvh; max-width: none; border: 0; border-radius: 0;
+          background: #f6f6f9ea; backdrop-filter: blur(14px);
+          display: flex; flex-direction: column;
+        }
         section.minimized { width: min(290px, calc(100vw - 24px)); }
         header {
           display: flex; align-items: center; gap: 6px; padding: 6px 8px;
@@ -40,7 +44,7 @@
           height: min(620px, calc(100dvh - 72px));
         }
         .recorder iframe { height: min(195px, calc(100dvh - 72px)); }
-        .recorder.has-video iframe { height: min(620px, calc(100dvh - 72px)); }
+        .recorder.has-video iframe { flex: 1 1 auto; height: auto; border-top: 1px solid #0e0e1214; }
         [hidden] { display: none; }
         p { margin: 0; padding: 8px; background: #fff; }
         .confirm button { border-color: #0e0e1224; margin: 4px; }
@@ -129,7 +133,13 @@
         case 'SNAPDROP_STATE':
           dirty = event.data.dirty === true;
           recording = event.data.recording === true;
-          region.classList.toggle('has-video', event.data.hasVideo === true);
+          const hasVideo = event.data.hasVideo === true;
+          region.classList.toggle('has-video', hasVideo);
+          if (hasVideo) {
+            host.style.cssText = 'all: initial !important; position: fixed !important; inset: 0 !important; z-index: 2147483647 !important;';
+          } else {
+            host.style.cssText = 'all: initial !important; position: fixed !important; top: 12px !important; left: 50% !important; transform: translateX(-50%) !important; z-index: 2147483647 !important;';
+          }
           if (region.classList.contains('minimized')) heading.textContent = recording ? 'Recording' : title;
           break;
       }

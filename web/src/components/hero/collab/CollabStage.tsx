@@ -43,23 +43,15 @@ export function CollabStage() {
   const stage = useRef<HTMLDivElement>(null);
   const engine = useRef<ReturnType<typeof playStage>>(null);
   const pendingReplay = useRef(false);
-  const manualPause = useRef(false);
-  const [paused, setPaused] = useState(false);
-  const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
     const root = stage.current;
     if (!root) return;
-    const media = matchMedia('(prefers-reduced-motion: reduce)');
-    const sync = () => setReduced(media.matches);
-    sync();
-    media.addEventListener('change', sync);
     let disposed = false;
     const load = async () => {
       const { playStage } = await import('./engine');
       if (disposed) return;
       engine.current = playStage(root);
-      engine.current.pause(manualPause.current);
       if (pendingReplay.current) engine.current.replay();
     };
     const schedule = 'requestIdleCallback' in window;
@@ -69,22 +61,19 @@ export function CollabStage() {
       disposed = true;
       if (schedule) window.cancelIdleCallback(idle as number);
       else globalThis.clearTimeout(idle);
-      media.removeEventListener('change', sync);
       engine.current?.stop();
     };
   }, []);
 
   const replay = () => {
     pendingReplay.current = true;
-    manualPause.current = false;
-    setPaused(false);
     engine.current?.replay();
   };
 
   return (
     <figure className="collab-figure" id="watch-the-build">
       <span className="sr-only">Illustrated preview of collaborators designing a SnapDrop landing page and annotating a screenshot.</span>
-      <div className="collab-stage" aria-hidden="true" ref={stage} data-paused={paused}>
+      <div className="collab-stage" aria-hidden="true" ref={stage}>
         <div className="collab-titlebar">
           <span className="window-dots"><i /><i /><i /></span>
           <span className="collab-filename">SnapDrop-landing.fig</span>
@@ -124,11 +113,6 @@ export function CollabStage() {
       </div>
       <figcaption className="collab-caption">
         <div>
-          {!reduced && <button type="button" onClick={() => {
-            manualPause.current = !paused;
-            engine.current?.pause(!paused);
-            setPaused(!paused);
-          }}>{paused ? 'Play' : 'Pause'}</button>}
           <button type="button" onClick={replay}>Replay <span aria-hidden="true">↻</span></button>
         </div>
       </figcaption>

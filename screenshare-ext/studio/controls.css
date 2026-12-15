@@ -59,13 +59,14 @@ body { background: radial-gradient(var(--dot) 1px, transparent 1px) var(--canvas
 }
 .ink-swatches button[aria-pressed="true"] { outline: 2px solid var(--violet); outline-offset: 1px; }
 input[type="range"] { accent-color: var(--violet); }
-#upload { min-width: 146px; justify-content: center; border-radius: 999px; }
-#upload[data-save-state="saving"] { cursor: progress; opacity: .85; }
-#upload[data-save-state="saving"] svg { display: none; }
-#upload[data-save-state="saving"]::before {
-  content: ''; width: 13px; height: 13px; border: 2px solid #ffffff70;
-  border-top-color: white; border-radius: 50%; animation: save-spin .7s linear infinite;
-}
+#upload { min-width: 154px; width: 100%; justify-content: center; border-radius: 999px; }
+.upload-submit__spinner { display: none; width: 14px; height: 14px; flex: none; border: 2px solid rgba(255, 255, 255, .35); border-top-color: #fff; border-radius: 50%; animation: save-spin .7s linear infinite; }
+.upload-submit.is-uploading .upload-submit__icon,
+#upload[data-save-state="saving"] .upload-submit__icon { display: none; }
+.upload-submit.is-uploading .upload-submit__spinner,
+#upload[data-save-state="saving"] .upload-submit__spinner { display: inline-block; }
+.upload-submit.is-uploading,
+#upload[data-save-state="saving"] { cursor: progress; opacity: .88; }
 @keyframes save-spin { to { transform: rotate(360deg); } }
 #upload[data-save-state="saved"] { background: var(--success-soft); color: var(--success); }
 #upload[data-save-state="error"] { background: var(--danger-soft); color: var(--danger); }

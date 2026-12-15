@@ -14,6 +14,7 @@
   color-scheme: only light;
   --ink: #0e0e12; --body-ink: #3b3b45; --muted: #6b6b78;
   --paper: #fff; --paper-2: #fafafb; --subtle: #f4f4f6; --sunken: #eeeef2;
+  --cream-toast: #faf6ea;
   --canvas: #f6f6f9; --dot: rgba(14, 14, 18, .07);
   --violet: #6c47ff; --violet-hover: #5a38ea; --violet-deep: #4b2dd0;
   --violet-soft: #f1edff; --violet-strong: #e4dcff; --on-violet: #fff;

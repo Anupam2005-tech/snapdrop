@@ -13,13 +13,13 @@ const items = [
   { label: 'FAQ', id: 'faq' },
 ] as const;
 
-function StarLink({ repo, count, compact = false, onClick }: { repo: string; count: number | null; compact?: boolean; onClick?: () => void }) {
+function StarLink({ repo, compact = false, onClick }: { repo: string; compact?: boolean; onClick?: () => void }) {
   return (
-    <a className={compact ? "sd-star sd-star-compact" : "sd-star"} href={repo} onClick={onClick} target="_blank" rel="noopener noreferrer" aria-label={count === null ? 'Star SnapDrop on GitHub' : `Star SnapDrop on GitHub, ${count} stars`}>
-      <svg viewBox="0 0 16 16" width="17" height="17" fill="currentColor" aria-hidden="true">
+    <a className={compact ? "sd-star sd-star-compact" : "sd-star"} href={repo} onClick={onClick} target="_blank" rel="noopener noreferrer" aria-label="Star SnapDrop on GitHub">
+      <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
         <path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38l-.01-1.49c-2.23.49-2.7-.95-2.7-.95-.36-.92-.89-1.16-.89-1.16-.73-.5.06-.49.06-.49.8.06 1.22.82 1.22.82.72 1.22 1.88.87 2.34.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.58.82-2.14-.08-.2-.35-1.01.08-2.11 0 0 .67-.21 2.2.82a7.66 7.66 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.43 1.1.16 1.91.08 2.11.51.56.82 1.27.82 2.14 0 3.07-1.87 3.75-3.65 3.95.29.25.54.74.54 1.49l-.01 2.19c0 .21.15.46.55.38A8 8 0 0 0 8 0Z" />
       </svg>
-      {!compact && 'Star'}{count !== null && <span className="sd-star-count">{new Intl.NumberFormat('en', { notation: 'compact' }).format(count)}</span>}
+      {!compact && 'Star us'}
     </a>
   );
 }
@@ -33,7 +33,7 @@ function InstallLink({ onClick }: { onClick?: () => void }) {
   </Link>;
 }
 
-export function NavbarMenu({ count, repo, logo }: { count: number | null; repo: string; logo: string }) {
+export function NavbarMenu({ repo, logo }: { repo: string; logo: string }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -113,8 +113,7 @@ export function NavbarMenu({ count, repo, logo }: { count: number | null; repo: 
         if (location.pathname !== pathname || shell.current?.getAttribute('aria-modal') === 'true') return;
         (lockedScroll < 24 ? wordmark.current : toggle.current)?.focus({ preventScroll: true });
         if (destination) {
-          history.pushState(null, '', '#' + destination.id);
-          destination.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+          scrollToSection(destination);
         } else {
           window.scrollTo({ top: lockedScroll, behavior: 'instant' });
         }
@@ -122,13 +121,37 @@ export function NavbarMenu({ count, repo, logo }: { count: number | null; repo: 
     };
   }, [open, pathname]);
 
+  function scrollToSection(destination: HTMLElement) {
+    history.pushState(null, '', '#' + destination.id);
+    destination.scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  }
+
   function navigate(event: MouseEvent<HTMLAnchorElement>, id: string) {
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     const destination = pathname === '/' ? document.getElementById(id) : null;
-    setOpen(false);
-    if (!destination) return;
+    if (!destination) {
+      setOpen(false);
+      return;
+    }
     event.preventDefault();
-    sectionTarget.current = destination;
+    if (open) {
+      sectionTarget.current = destination;
+      setOpen(false);
+    } else {
+      scrollToSection(destination);
+    }
+  }
+
+  function navigateHome(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || pathname !== '/') return;
+    event.preventDefault();
+    if (location.hash) history.pushState(null, '', '/');
+    window.scrollTo({
+      top: 0,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
   }
 
   return (
@@ -137,14 +160,25 @@ export function NavbarMenu({ count, repo, logo }: { count: number | null; repo: 
       <div ref={shell} className="sd-nav-shell" role={open ? 'dialog' : undefined}
         aria-modal={open ? true : undefined} aria-label={open ? 'SnapDrop menu' : undefined}>
         <nav className="sd-nav-frame" aria-label="SnapDrop" inert={compact}>
-          <div className="sd-nav-top-star"><StarLink repo={repo} count={count} /></div>
-          <Link ref={wordmark} className="sd-nav-logo" href="/" aria-label="SnapDrop home">
-            <Image src={logo} alt="" width={32} height={32} />SnapDrop
+          <Link ref={wordmark} className="sd-nav-logo" href="/" aria-label="SnapDrop home" onClick={navigateHome}>
+            <Image src={logo} alt="" width={32} height={32} /><span>SnapDrop</span>
           </Link>
-          <div className="sd-nav-top-install"><InstallLink /></div>
+          <ul className="sd-nav-center">
+            {items.map(({ label, id }) => (
+              <li key={id}>
+                <Link href={'/#' + id} onClick={event => navigate(event, id)}>
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="sd-nav-top-actions">
+            <div className="sd-nav-top-star"><StarLink repo={repo} /></div>
+            <div className="sd-nav-top-install"><InstallLink /></div>
+          </div>
         </nav>
         <div className="sd-nav-cluster" inert={!compact}>
-          <StarLink repo={repo} count={count} compact onClick={open ? () => setOpen(false) : undefined} />
+          <StarLink repo={repo} compact onClick={open ? () => setOpen(false) : undefined} />
           <button ref={toggle} type="button" className="sd-hamburger"
             aria-label={open ? 'Close menu' : 'Open menu'} aria-controls="snapdrop-menu" aria-expanded={open}
             onClick={() => setOpen(value => !value)}>
@@ -164,7 +198,7 @@ export function NavbarMenu({ count, repo, logo }: { count: number | null; repo: 
           </ol>
           <div className="sd-menu-footer">
             <InstallLink onClick={() => setOpen(false)} />
-            <StarLink repo={repo} count={count} onClick={() => setOpen(false)} />
+            <StarLink repo={repo} onClick={() => setOpen(false)} />
           </div>
         </nav>
       </div>

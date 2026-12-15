@@ -14,7 +14,7 @@ import { FaqSection } from '@/components/FaqSection';
 import { CtaBanner } from '@/components/CtaBanner';
 import { Reveal } from '@/components/Reveal';
 import { buildPageMetadata } from '@/lib/seo';
-import { FAQ_ITEMS, SITE_META, SUPPORTED_BROWSERS } from '@/config/site';
+import { FAQ_ITEMS, ROADMAP_ITEMS, SITE_META, SUPPORTED_BROWSERS } from '@/config/site';
 import { JsonLd } from '@/components/JsonLd';
 import { applicationSchema, authorSchema, websiteSchema } from '@/lib/application-schema';
 import { safeExternalLinkProps } from '@/lib/security';
@@ -31,26 +31,28 @@ export const metadata = buildPageMetadata('/');
 export default function HomePage() {
   const googlePermissions = safeExternalLinkProps('https://myaccount.google.com/permissions');
   const googlePolicy = safeExternalLinkProps('https://developers.google.com/terms/api-services-user-data-policy');
+  const shippedCount = ROADMAP_ITEMS.filter((item) => item.status === 'shipped').length;
+  const upcomingCount = ROADMAP_ITEMS.length - shippedCount;
 
   return (
     <>
       <JsonLd id="home-schema" data={[websiteSchema, authorSchema, applicationSchema]} />
-      <DotGrid className="landing-dot-grid" baseColor="#a9a5c3" activeColor="#8066db"
-        dotSize={1.65} gap={22.35} proximity={132} strength={0.32} bounce={0.28}
-        tension={0.35} shockRadius={190} shockStrength={2.6} returnDuration={1.05}
-        opacity={0.43} swell={0.4} stretch={0.16} glow={0.13} dpr={1.5} intro={false} />
       <section className="hero snapdrop-hero" aria-labelledby="hero-heading">
-        <div className="hero-copy">
-          <span className="eyebrow">Browser extension</span>
-          <h1 id="hero-heading">Screenshots that <em className="hero-highlight">explain</em> themselves.</h1>
-          <p className="hero-summary">Capture, annotate, add a voice note, and drop it privately into Google Drive.</p>
-          <div className="button-row">
-            <BrowserInstallLink className="button" />
-            <a className="button-secondary" href="#watch-the-build">Watch the build <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.3a.6.6 0 0 1 .94-.5l7.1 4.7a.6.6 0 0 1 0 1l-7.1 4.7a.6.6 0 0 1-.94-.5z" /></svg></a>
+        <div className="hero-dot-zone">
+          <DotGrid className="landing-dot-grid" baseColor="#a9a5c3" activeColor="#8066db"
+            dotSize={1.65} gap={22.35} proximity={132} strength={0.32} bounce={0.28}
+            tension={0.35} shockRadius={190} shockStrength={2.6} returnDuration={1.05}
+            opacity={0.43} swell={0.4} stretch={0.16} glow={0.13} dpr={1.5} intro={false} />
+          <div className="hero-copy">
+            <h1 id="hero-heading">Screenshots that <em className="hero-highlight">explain</em> themselves.</h1>
+            <p className="hero-summary">Capture, annotate, add a voice note, and drop it privately into Google Drive.</p>
+            <div className="button-row">
+              <BrowserInstallLink className="button" />
+              <a className="button-secondary" href="#watch-the-build">Watch the build <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.3a.6.6 0 0 1 .94-.5l7.1 4.7a.6.6 0 0 1 0 1l-7.1 4.7a.6.6 0 0 1-.94-.5z" /></svg></a>
+            </div>
           </div>
-          <p className="hero-public">This website is public. You don&apos;t need to sign in to read about SnapDrop.</p>
+          <CollabStage />
         </div>
-        <CollabStage />
         <BrowserMarquee browsers={SUPPORTED_BROWSERS.map(({ name }) => name)} />
       </section>
 
@@ -179,7 +181,8 @@ export default function HomePage() {
         <Reveal>
           <div className="section-header">
             <div>
-              <h2 id="roadmap-heading">What shipped &amp; what’s next.</h2>
+              <h2 id="roadmap-heading">What shipped &amp;<br /><em className="accent">what’s next.</em></h2>
+              <p className="roadmap-count">{shippedCount} shipped · {upcomingCount} next</p>
             </div>
             <Link className="button-secondary" href="/roadmap">
               Detailed roadmap <span aria-hidden="true">→</span>

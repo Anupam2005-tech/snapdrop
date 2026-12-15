@@ -154,6 +154,7 @@ async function saveRecording({ key, folder, share }) {
   const folderId = await findOrCreateFolderPath(folder);
   if (share !== true) await requirePrivateFolder(folderId);
   const file = await uploadFile(blob, 'SnapDrop-' + Date.now() + '.webm', folderId);
+  const link = file.webViewLink || 'https://drive.google.com/open?id=' + encodeURIComponent(file.id);
   let status = 'Recording saved privately.';
   if (share === true) {
     try {
@@ -163,7 +164,12 @@ async function saveRecording({ key, folder, share }) {
       status = 'Recording saved. Check sharing permissions in Drive.';
     }
   }
-  return { success: true, link: file.webViewLink || 'https://drive.google.com/open?id=' + encodeURIComponent(file.id), status };
+  let copied = false;
+  try {
+    await copyToClipboard(link);
+    copied = true;
+  } catch {}
+  return { success: true, link, copied, status };
 }
 
 function getDefaultFileName(format) {
@@ -364,7 +370,7 @@ async function openEditor(tab, owner, epoch) {
   editorCaptures.delete(tab.id);
   if (epoch !== sessionEpoch) throw Error('Session changed.');
   const created = await chrome.windows.create({
-    type: 'popup', focused: true, url: editorPath + '?fallback=1', width: 900, height: 660,
+    type: 'popup', focused: true, url: editorPath + '?fallback=1', width: 960, height: 700,
   });
   const fallbackTab = created.tabs?.[0] || (await chrome.tabs.query({ windowId: created.id }))[0];
   if (!fallbackTab?.id) throw Error('The screenshot editor could not open.');
@@ -468,8 +474,8 @@ async function openPanel(mode, tab) {
       const url = chrome.runtime.getURL('studio/' + mode + '.html');
       await chrome.windows.create({
         type: 'popup', url, focused: true,
-        width: 780,
-        height: 670,
+        width: 960,
+        height: 700,
       });
     }
   } finally {

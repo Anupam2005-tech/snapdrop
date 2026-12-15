@@ -383,27 +383,21 @@ summary.saas-btn:hover {
 
 .drive-drawer {
   display: inline-flex;
-  flex-direction: column;
+  position: relative;
+  flex: 0 0 auto;
   align-items: center;
-}
-
-.drive-drawer[open] {
-  flex: 1 0 100%;
-  margin-top: 2px;
 }
 
 .drive-options {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 10px;
-  padding: 10px 14px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 12px;
   background: #ffffff;
   border: 1px solid #e4e4e7;
   border-radius: 10px;
-  box-shadow: 0 1px 3px rgba(24, 24, 27, 0.05);
+  box-shadow: 0 8px 24px rgba(24, 24, 27, 0.14);
 }
 
 .share-toggle {
@@ -440,8 +434,7 @@ summary.saas-btn:hover {
 }
 
 /* Recorder compatibility defaults */
-button:not([class]),
-.action {
+button:not([class]) {
   border: 1px solid #d4d4d8;
   color: var(--ink);
   background: #ffffff;
@@ -452,10 +445,10 @@ button:not([class]),
   font-weight: 600;
 }
 
-.primary,
-.action {
+.primary {
   background: var(--ink);
   border-color: var(--ink);
+  color: var(--paper);
 }
 
 /* ====== VOICE NOTE & MIC BUTTON ====== */

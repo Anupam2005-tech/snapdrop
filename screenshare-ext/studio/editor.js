@@ -1,6 +1,14 @@
-import {mountVision,suggestionControls} from './vision.js';
+import { mountVision, suggestionControls } from './vision.js';
 import { mountInkPalette, showSaveState } from './controls.js';
 import { stageImage } from './transfers.js';
+import {
+  copyLinkSilently,
+  createZoomController,
+  mountEditorShell,
+  populateFolderSuggestions,
+  setUploadBusy,
+} from './editor-shell.js';
+import { showToast } from './toast.js';
 import {
   createVoiceController,
   drawAnnotation,
@@ -8,6 +16,8 @@ import {
   formatDuration,
   getActionBounds,
 } from './media-embed.js';
+
+mountEditorShell(document.querySelector('main.editor-shell'), { mode: 'image' });
 
 const mode = new URLSearchParams(location.search);
 const embedded = mode.has('embedded') && window.top !== window;
@@ -63,7 +73,7 @@ const actions = [];
 const future = [];
 const past = [];
 let original;
-let tool = 'crop';
+let tool = 'cursor';
 let gesture;
 let cropSelection;
 let resizing;
@@ -77,6 +87,7 @@ let savedActions = [];
 let voiceDirty = false;
 
 const hints = {
+  cursor: 'Select mode. Pick a tool above to crop or annotate.',
   crop: 'Drag across the area you want to keep.',
   pen: 'Drag to draw on the image. Adjust Size above to change brush thickness.',
   arrow: 'Drag from the tail to the tip of the arrow.',
@@ -183,41 +194,18 @@ async function dismissEditor() {
 }
 function closeEditor() {
   if (hasUnsavedChanges()) {
-    $('editor-close-dialog').returnValue = 'keep';
-    $('editor-close-dialog').showModal();
-  } else void dismissEditor();
-}
-$('editor-close').onclick = closeEditor;
-$('editor-close-dialog').onclose = event => {
-  if (event.target.returnValue === 'discard') void dismissEditor();
-  else $('editor-close').focus();
-};
-$('editor-retake').onclick = async () => {
-  document.querySelector('.editor-extra').open = false;
-  if (hasUnsavedChanges()) {
-    showStatus('Save or undo your edits before retaking.');
+    showStatus('Save or download your edits before closing.');
     return;
   }
-  try {
-    const result = await editorMessage('EDITOR_RETAKE');
-    if (!result?.image) throw Error(result?.error || 'Could not retake this screenshot.');
-    const image = await imageFromDataUrl(result.image);
-    original.close?.();
-    original = image;
-    actions.length = past.length = future.length = savedActions.length = 0;
-    changeCrop(null);
-    rebuild();
-    vision.reset();
-    analyzeImage();
-  } catch (error) { showStatus(error.message); }
-};
-$('editor-zoom').onclick = () => {
-  const zoom = $('canvas-space').classList.toggle('zoomed');
-  $('editor-zoom').textContent = zoom ? 'Fit to screen' : 'Zoom in';
-  $('editor-zoom').setAttribute('aria-pressed', String(zoom));
-  document.querySelector('.editor-extra').open = false;
-  requestAnimationFrame(positionSuggestion);
-};
+  void dismissEditor();
+}
+
+const zoom = createZoomController({
+  zoomEl: $('stage-zoom'),
+  zoomInBtn: $('zoom-in'),
+  zoomOutBtn: $('zoom-out'),
+  onChange: () => requestAnimationFrame(positionSuggestion),
+});
 
 function remember() {
   past.push([...actions]);
@@ -281,11 +269,7 @@ window.addEventListener('message', event => {
       event.data.type === 'SNAPDROP_EDITOR_ESCAPE') closeEditor();
 });
 
-const keyboardTools = { c: 'crop', d: 'pen', a: 'arrow', t: 'text', x: 'cover' };
-for (const [key, name] of Object.entries(keyboardTools)) {
-  const button = document.querySelector(`[data-tool="${name}"]`);
-  button.title += ` (${key.toUpperCase()})`;
-}
+const keyboardTools = { v: 'cursor', c: 'crop', d: 'pen', a: 'arrow', t: 'text', x: 'cover' };
 document.addEventListener('keydown', event => {
   if (event.defaultPrevented) return;
   const dialog = document.querySelector('dialog[open]');
@@ -317,11 +301,20 @@ document.addEventListener('keydown', event => {
     event.preventDefault();
     $('drive').open = true;
     $('folder').focus();
+  } else if ((event.key === '=' || event.key === '+') && !event.altKey) {
+    event.preventDefault();
+    zoom.zoomIn();
+  } else if (event.key === '-' && !event.altKey) {
+    event.preventDefault();
+    zoom.zoomOut();
+  } else if ((event.ctrlKey || event.metaKey) && event.key === '0') {
+    event.preventDefault();
+    zoom.reset();
   } else if (key === 'z' && !event.altKey) {
     event.preventDefault();
     $(event.shiftKey ? 'redo' : 'undo').click();
   } else if (!event.ctrlKey && !event.metaKey && !event.altKey && keyboardTools[key]) {
-    document.querySelector(`[data-tool="${keyboardTools[key]}"]`).click();
+    document.querySelector(`[data-tool="${keyboardTools[key]}"]`)?.click();
   } else if (event.key === 'Enter' && cropSelection && [document.body, canvas].includes(event.target)) {
     event.preventDefault();
     $('crop-apply').click();
@@ -565,6 +558,7 @@ canvas.onpointerdown = event => {
       return;
     }
   }
+  if (tool === 'cursor') return;
   const text = $('note').value.trim();
   if (tool === 'text') {
     const item = findText(point);
@@ -787,12 +781,20 @@ $('download').onclick = async () => {
 };
 
 let suggestTimer;
+$('drive').addEventListener('toggle', () => {
+  if ($('drive').open) {
+    void populateFolderSuggestions($('folders'), m => chrome.runtime.sendMessage(m));
+  }
+});
+
 $('folder').oninput = () => {
   clearTimeout(suggestTimer);
   const path = $('folder').value;
   const query = path.split('/').at(-1).trim();
-  $('folders').replaceChildren();
-  if (query.length < 2) return;
+  if (query.length < 2) {
+    void populateFolderSuggestions($('folders'), m => chrome.runtime.sendMessage(m));
+    return;
+  }
   suggestTimer = setTimeout(async () => {
     try {
       const result = await chrome.runtime.sendMessage({ type: 'LIST_FOLDERS', query });
@@ -807,12 +809,11 @@ $('folder').oninput = () => {
 $('upload').onclick = async () => {
   applyCrop();
   $('export').disabled = true;
+  setUploadBusy($('upload'), true, 'Save to Drive');
   showSaveState($('upload'), 'saving');
   $('tools').disabled = true;
   canvas.inert = true;
   $('status').textContent = voice.getBlob() ? 'Embedding voice note & saving single file to Drive…' : 'Saving edited image to Drive…';
-  $('link').removeAttribute('href');
-  $('saved-banner').hidden = true;
   try {
     const { blob, thumbDataUrl } = await prepareExportBlob();
     const data = {
@@ -823,39 +824,27 @@ $('upload').onclick = async () => {
     };
     const key = await stageImage(blob);
     const result = await chrome.runtime.sendMessage({ type: 'SAVE_EDITED_IMAGE', key, data });
-    if (!result.success) throw new Error(result.error);
+    if (!result?.success) throw new Error(result?.error || 'Could not upload to Google Drive.');
     $('share').checked = false;
     savedActions = [...actions];
     voiceDirty = false;
     const { capture } = result;
-    $('link').href = capture.link;
-    $('saved-access-badge').textContent = capture.audience === 'anyone'
-      ? '✓ Saved · Anyone with link'
-      : '✓ Saved privately to Drive';
-    $('saved-meta').textContent = `${capture.fileName || 'Screenshot'} · ${data.folder}`;
-    $('saved-banner').hidden = false;
+    if (capture?.link) await copyLinkSilently(capture.link);
     $('drive').open = false;
     showSaveState($('upload'), 'saved');
-    const access = capture.audience === 'anyone' ? 'Anyone with the link can view.' : 'Saved privately.';
-    $('status').textContent = capture.warning || (access + (capture.copied ? ' Drive link copied.' : ''));
+    showToast({ kind: 'success', message: 'Uploaded to Google Drive. Link copied to clipboard.' });
+    $('status').textContent = capture?.warning || '';
   } catch (error) {
     showSaveState($('upload'), 'error');
-    $('status').textContent = error.message;
+    const errMsg = error?.message || 'Could not upload to Google Drive.';
+    $('status').textContent = errMsg;
+    showToast({ kind: 'error', message: errMsg });
   } finally {
+    setUploadBusy($('upload'), false, 'Save to Drive');
     $('export').disabled = false;
     $('tools').disabled = false;
     canvas.inert = false;
   }
-};
-
-$('copy-drive-link').onclick = async () => {
-  const href = $('link').href;
-  if (!href) return;
-  try {
-    await navigator.clipboard.writeText(href);
-    $('copy-drive-link').textContent = 'Copied!';
-    setTimeout(() => { $('copy-drive-link').textContent = 'Copy link'; }, 1800);
-  } catch { /* fallback if clipboard blocked */ }
 };
 
 function analyzeImage() {
@@ -888,7 +877,7 @@ async function initialize() {
   }
   loading.remove();
   document.querySelector('main').hidden = false;
-  $('editor-retake').hidden = !embedded;
+  canvas.dataset.tool = tool;
   $('canvas-ai').append($('editor-ai-bar'));
   syncSuggestions = suggestionControls(actions, rebuild, {
     beforeChange: remember,
@@ -907,10 +896,11 @@ async function initialize() {
       if (Array.from($('format').options).some(option => option.value === format)) $('format').value = format;
     }
     $('format').dispatchEvent(new Event('format-loaded'));
+    void populateFolderSuggestions($('folders'), m => chrome.runtime.sendMessage(m));
     rebuild();
     canvas.hidden = false;
     $('export').disabled = $('tools').disabled = false;
-    $('editor-close').focus();
+    document.querySelector('[data-tool="cursor"]')?.focus();
     showStatus(fallback ? 'This page blocks the overlay. SnapDrop opened in a small window.' : 'Your screenshot is ready to edit.');
     analyzeImage();
   } catch (error) { showStatus(error.message); }

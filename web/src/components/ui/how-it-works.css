@@ -85,7 +85,7 @@
 .workflow-note-number {
   display: block;
   margin-bottom: .6rem;
-  font: italic 400 2.75rem/.95 var(--serif);
+  font: italic 500 2.75rem/.95 var(--serif);
   color: var(--note-ink);
 }
 

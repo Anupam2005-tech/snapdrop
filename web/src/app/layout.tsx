@@ -29,7 +29,14 @@ export const metadata: Metadata = {
   publisher: SITE_META.author.name,
   category: 'Productivity',
   icons: {
-    icon: [{ url: SITE_META.logo.pngPath, sizes: '192x192', type: 'image/png' }],
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/favicon-48x48.png', sizes: '48x48', type: 'image/png' },
+      { url: '/favicon-96x96.png', sizes: '96x96', type: 'image/png' },
+      { url: SITE_META.logo.pngPath, sizes: '192x192', type: 'image/png' },
+      { url: SITE_META.logo.svgPath, type: 'image/svg+xml' },
+    ],
+    shortcut: ['/favicon.ico'],
     apple: [{ url: SITE_META.logo.pngPath, sizes: '192x192', type: 'image/png' }],
   },
   alternates: {
@@ -72,6 +79,14 @@ export default function RootLayout({
       className={`${geist.variable} ${mono.variable} ${instrument.variable}`}
       data-scroll-behavior="smooth"
     >
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body suppressHydrationWarning>
         <a href="#main-content" className="skip-link">
           Skip to main content

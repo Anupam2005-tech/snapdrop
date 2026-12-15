@@ -6,11 +6,11 @@ export const SITE_META = {
   alternateName: ['SnapDrop screenshot extension', 'SnapDrop for Google Drive'] as string[],
   tagline: 'Screenshots that explain themselves.',
   descriptor:
-    'SnapDrop is a browser extension that captures screenshots and screen recordings, lets you annotate them and add a voice note, and saves them privately to your Google Drive.',
-  homeTitle: 'SnapDrop: Annotate screenshots & recordings to Drive',
+    'SnapDrop is a browser extension for screenshots and screen recording. Capture your screen, add annotations and voice notes, then download your work or save it privately to Google Drive.',
+  homeTitle: 'SnapDrop – Screenshot & Screen Recorder for Google Drive',
   titleTemplate: '%s | SnapDrop',
   homeDescription:
-    'Capture, annotate, and narrate screenshots and screen recordings with SnapDrop. Download a single file or save it privately to Google Drive.',
+    'Capture and annotate screenshots and screen recordings with the SnapDrop browser extension. Add voice notes and save privately to Google Drive.',
   shortDescription:
     'Capture, annotate, and add a voice note to screenshots and screen recordings, then save privately to Google Drive.',
   author: {
@@ -396,7 +396,13 @@ export const CHANGELOG_ENTRIES = [
   },
 ] as const;
 
+export const SNAPDROP_IDENTITY_FAQ = {
+  question: 'What is SnapDrop at sdrop.org?',
+  answer: 'SnapDrop at sdrop.org is a browser extension for capturing and annotating screenshots and screen recordings, with voice notes and private Google Drive saves. It is a separate product from the local file-sharing app at snapdrop.net.',
+};
+
 export const FAQ_ITEMS = [
+  SNAPDROP_IDENTITY_FAQ,
   {
     question: 'Which browsers does SnapDrop support?',
     answer:
@@ -451,11 +457,6 @@ export const FAQ_ITEMS = [
     question: 'How do I change the keyboard shortcut?',
     answer:
       'Open your browser’s extension shortcuts page (such as chrome://extensions/shortcuts or Firefox Manage Extension Shortcuts) to rebind the default Ctrl+Shift+S / Cmd+Shift+S shortcut. On Firefox, rebinding avoids a conflict with built-in Firefox Screenshots.',
-  },
-  {
-    question: 'Is SnapDrop related to snapdrop.net?',
-    answer:
-      'No. SnapDrop (sdrop.org) is an unrelated browser extension for capturing, annotating, narrating, and saving screenshots and recordings to Google Drive. It is not affiliated with the snapdrop.net local file-sharing web app.',
   },
   {
     question: 'How do I report a bug or request data deletion?',

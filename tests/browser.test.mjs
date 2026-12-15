@@ -484,29 +484,61 @@ test('production website shows the brand and navigates on mobile and desktop', {
   skip: !website && 'Set SNAPDROP_WEB_URL to a running Next.js site',
 }, async (t) => {
   const { page } = await open(t);
-  for (const width of [320, 980, 981, 1280]) {
+  for (const width of [360, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 740 });
     await page.goto(website);
     await page.locator('.hero h1').waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-    assert.equal(await page.locator('header img.brand-mark').evaluate((image) => image.complete && image.naturalWidth > 0), true);
+    assert.equal(await page.locator('header .sd-nav-logo img').evaluate((image) => image.complete && image.naturalWidth > 0), true);
     const footer = page.getByRole('contentinfo');
     await footer.getByText('Anupam', { exact: true }).waitFor();
     assert.equal(await footer.locator('a[href="/llms.txt"], a[href="/sitemap.xml"]').count(), 0);
     await page.locator('.hero').getByRole('link', { name: /Get SnapDrop/ }).click();
     await page.waitForURL('**/install');
-    if (width <= 980) {
-      const menu = page.getByRole('button', { name: /Menu/ });
-      await menu.click();
-      await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', { name: 'Features' }).focus();
-      await page.keyboard.press('Escape');
-      assert.equal(await menu.getAttribute('aria-expanded'), 'false');
-      assert.equal(await menu.evaluate(el => document.activeElement === el), true);
-      await menu.click();
-    }
-    await page.getByRole('navigation', { name: width <= 980 ? 'Mobile navigation' : 'Primary', exact: true })
-      .getByRole('link', { name: 'Features' }).click();
-    await page.waitForURL('**/features');
+    await page.goto(website);
+    const header = page.locator('.sd-header');
+    const menu = page.getByRole('button', { name: 'Open menu' });
+    const overlay = page.getByRole('navigation', { name: 'Primary', exact: true });
+    assert.equal(await header.getAttribute('data-compact'), 'false');
+    assert.equal(await overlay.count(), 0);
+    const topBar = header.getByRole('navigation', { name: 'SnapDrop', exact: true });
+    assert.equal(await topBar.getByRole('link').count(), width >= 768 ? 3 : 2);
+    const logo = await topBar.getByRole('link', { name: 'SnapDrop home' }).boundingBox();
+    assert.ok(width < 768 ? logo.x < 32 : Math.abs(logo.x + logo.width / 2 - width / 2) < 2);
+    await page.evaluate(() => window.scrollTo({ top: 300, behavior: 'instant' }));
+    await page.waitForFunction(() => document.querySelector('.sd-header')?.getAttribute('data-compact') === 'true');
+    await menu.waitFor();
+    await topBar.waitFor({ state: 'hidden' });
+    assert.equal(await topBar.count(), 0);
+    assert.equal(await header.locator('.sd-nav-frame').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
+    const cluster = header.locator('.sd-nav-cluster');
+    const clusterStar = cluster.getByRole('link', { name: /Star SnapDrop on GitHub/ });
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.sd-nav-cluster')).transform === 'none');
+    const clusterBounds = await cluster.boundingBox();
+    assert.ok(Math.abs(width - clusterBounds.x - clusterBounds.width - 14) < 2);
+    assert.ok(await clusterStar.isVisible());
+    await menu.evaluate(el => el.focus({ preventScroll: true }));
+    await page.keyboard.press('Enter');
+    assert.equal(await page.evaluate(() => document.documentElement.style.overflow), 'hidden');
+    assert.equal(await overlay.getByRole('link', { name: 'Features' }).evaluate(el => document.activeElement === el), true);
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await page.getByRole('button', { name: 'Close menu' }).evaluate(el => document.activeElement === el), true);
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await clusterStar.evaluate(el => document.activeElement === el), true);
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await overlay.getByRole('link', { name: /Star SnapDrop on GitHub/ }).evaluate(el => document.activeElement === el), true);
+    await page.keyboard.press('Escape');
+    assert.equal(await menu.getAttribute('aria-expanded'), 'false');
+    await page.waitForFunction(() => document.activeElement?.matches('.sd-hamburger, .sd-nav-logo'));
+    await page.evaluate(() => window.scrollTo({ top: 300, behavior: 'instant' }));
+    await menu.waitFor();
+    await menu.evaluate(el => el.focus({ preventScroll: true }));
+    await page.keyboard.press('Enter');
+    assert.equal(await overlay.getByRole('link', { name: 'Features' }).evaluate(el => document.activeElement === el), true);
+    await page.keyboard.press('Enter');
+    await page.waitForURL('**/#features');
+    assert.equal(await menu.getAttribute('aria-expanded'), 'false');
+    assert.equal(await page.evaluate(() => document.documentElement.style.overflow), '');
     await footer.getByRole('link', { name: 'Roadmap' }).click();
     await page.waitForURL('**/roadmap');
   }

@@ -4,29 +4,32 @@
   text-align: center;
 }
 
-/* Grid Pulse is shared across the hero copy and preview, and fades into the page. */
-.snapdrop-hero::before {
-  inset: -3.5rem 0 7%;
-  background: radial-gradient(ellipse at 22% 26%, #ede5ff, transparent 59%),
-    radial-gradient(ellipse at 81% 41%, #e4f2ff, transparent 56%);
-  filter: none;
-  opacity: .72;
-  animation: none;
+main:has(> .landing-dot-grid) { isolation: isolate; }
+.snapdrop-hero::before, .snapdrop-hero::after { content: none; }
+.landing-dot-grid {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 12% 8%, #efedff 0, transparent 55%),
+    radial-gradient(ellipse at 94% 12%, #edf6fd 0, transparent 54%),
+    radial-gradient(ellipse at 81% 96%, #fde8df 0, transparent 62%),
+    #fcfbfe;
 }
-.snapdrop-hero::after { content: none; }
-.grid-pulse {
-  --grid-pulse-line: #61528713;
+.landing-dot-grid::before {
+  content: '';
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-  mask-image: linear-gradient(to bottom, #000 85%, transparent);
+  background: radial-gradient(circle, #8c84aa55 .75px, transparent 1px) center / 24px 24px;
+  opacity: 1;
 }
-.grid-pulse canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hero-grid-pulse {
-  inset: -3.5rem 0 2rem;
-  z-index: -1;
-  mask-image: radial-gradient(ellipse at 50% 30%, #000 25%, transparent 78%);
+.landing-dot-grid:has(canvas[data-webgl])::before { opacity: 0; }
+.dot-grid-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+@media (prefers-reduced-motion: reduce) {
+  .landing-dot-grid:has(canvas[data-webgl])::before { opacity: 1; }
+  .landing-dot-grid canvas { visibility: hidden; }
 }
 .snapdrop-hero .hero-copy h1 { max-width: 14ch; }
 .hero-highlight { position: relative; isolation: isolate; display: inline-block; }
@@ -125,7 +128,7 @@
 .workflow-perspective[data-dragging="true"] .workflow-panel { transition: none; }
 .workflow-panel > strong { color: var(--ink); font-size: 1rem; }
 .workflow-panel > span:last-child { color: var(--body); font-size: .82rem; line-height: 1.35; text-align: center; }
-.workflow-panel .artwork-tile { width: 2.45rem; height: 2.45rem; margin: 0 0 .48rem; }
+.workflow-panel .artwork-tile { width: min(100%, 6rem); }
 .workflow-ring-controls {
   display: flex;
   justify-content: center;
@@ -146,19 +149,14 @@
 .workflow-ring-controls button:hover { background: var(--brand-tint); }
 .workflow-ring-controls span { min-width: 6.25rem; color: var(--ink); font-size: .88rem; font-weight: 600; text-align: center; }
 
-.artwork-tile {
-  display: grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  border: 1px solid #fff;
-  border-radius: .75rem;
-  color: var(--purple);
-  background: linear-gradient(150deg, #ffffff, #f0e8ff);
-  box-shadow: 3px 4px 0 #d7c7fc, 6px 8px 0 -1px #c1aaf57d, 7px 12px 16px #52379c29;
-  transform: rotate(-13deg) skewX(-7deg);
+.artwork-figure {
+  --iso-plate: var(--paper);
+  --iso-hi: var(--purple);
+  --iso-accent: var(--purple);
+  --iso-edge: color-mix(in oklab, var(--purple) 55%, var(--paper));
+  --iso-mid: color-mix(in oklab, var(--purple) 37%, var(--paper));
+  --iso-lo: color-mix(in oklab, var(--purple) 19%, var(--paper));
 }
-.artwork-tile > svg { transform: skewX(7deg) rotate(13deg); width: 53%; height: 53%; }
 .google-scope-grid .google-scope { padding: clamp(1rem, 2.3vw, 1.8rem); }
 .google-scope .home-artwork { min-height: 142px; margin-bottom: 1.15rem; }
 .google-revoke { display: flex; justify-content: flex-end; margin-block: .7rem .4rem; font-size: .86rem; }
@@ -179,35 +177,8 @@
 .home-artwork[data-icon="screen-recording"], .home-artwork[data-icon="drive"] { --art-tint: #deedff; }
 .home-artwork[data-icon="ai-annotations"] { --art-tint: #e0d2ff; }
 .home-artwork[data-icon="trim"] { --art-tint: #eaeaf6; }
-.artwork-grid {
-  position: absolute;
-  z-index: -1;
-  inset: 0 -12% -60%;
-  transform: rotate(-13deg) skewX(-19deg);
-  background: repeating-linear-gradient(#8a6ac522 0 1px, transparent 1px 18px),
-    repeating-linear-gradient(90deg, #8a6ac522 0 1px, transparent 1px 18px);
-  mask-image: radial-gradient(ellipse, #000 10%, transparent 71%);
-}
-.home-artwork .artwork-tile { width: 4rem; height: 4rem; }
-.artwork-detail {
-  position: absolute;
-  inset: 50% auto auto calc(50% + 20px);
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px;
-  border: 1px solid #ffffff;
-  border-radius: 6px;
-  background: #ffffffde;
-  color: var(--purple);
-  box-shadow: var(--shadow-md);
-  transform: rotate(-13deg);
-}
-.artwork-detail i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .55; }
-[data-icon="screen-recording"] .artwork-detail { color: #ba3855; }
-[data-icon="trim"] .artwork-detail i { width: 3px; height: 9px; border-radius: 1px; }
-[data-icon="ai-annotations"] .artwork-detail i + i { margin-left: 3px; }
-[data-icon="drive"] .artwork-detail i { height: 3px; border-radius: 1px; }
+.home-artwork > .artwork-figure { width: min(100%, 10.75rem); }
+.google-scope .home-artwork > .artwork-figure { width: min(100%, 12.5rem); }
 #next .roadmap-card { box-shadow: var(--shadow-md); }
 #next .roadmap-card-top { justify-content: flex-end; }
 #next .roadmap-card h3 { margin-top: .2rem; }

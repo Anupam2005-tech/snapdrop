@@ -1,5 +1,5 @@
 import {
-  FAQ_ITEMS, FEATURES, FORMATS, OAUTH_SCOPES, PAGES, SITE_META, SITE_URL,
+  FAQ_ITEMS, FEATURES, FORMATS, OAUTH_SCOPES, PAGES, SITE_META, SITE_URL, SNAPDROP_IDENTITY_FAQ,
   SUPPORTED_BROWSERS,
 } from '@/config/site';
 
@@ -27,7 +27,7 @@ export function siteText(full = false) {
     `Privacy policy: ${SITE_URL}/privacy`,
     '',
     '## Name disambiguation',
-    'SnapDrop on sdrop.org is a screenshot and recording browser extension. It is separate from the file-sharing app at snapdrop.net.',
+    SNAPDROP_IDENTITY_FAQ.answer,
     '',
     '## Pages',
     ...links,

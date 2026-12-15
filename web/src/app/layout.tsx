@@ -29,10 +29,7 @@ export const metadata: Metadata = {
   publisher: SITE_META.author.name,
   category: 'Productivity',
   icons: {
-    icon: [
-      { url: SITE_META.logo.svgPath, type: 'image/svg+xml' },
-      { url: SITE_META.logo.pngPath, sizes: '192x192', type: 'image/png' },
-    ],
+    icon: [{ url: SITE_META.logo.pngPath, sizes: '192x192', type: 'image/png' }],
     apple: [{ url: SITE_META.logo.pngPath, sizes: '192x192', type: 'image/png' }],
   },
   alternates: {

@@ -6,7 +6,7 @@ import { ProductIcon } from '@/components/ProductIcon';
 import { FeatureGrid } from '@/components/FeatureGrid';
 import { HomeArtwork } from '@/components/HomeArtwork';
 import { WorkflowRing } from '@/components/WorkflowRing';
-import { GridPulse } from '@/components/ui/grid-pulse';
+import DotGrid from '@/components/ui/dot-grid';
 import './home.css';
 import { HowItWorks } from '@/components/ui/how-it-works';
 import { RoadmapCards } from '@/components/RoadmapCards';
@@ -14,9 +14,9 @@ import { FaqSection } from '@/components/FaqSection';
 import { CtaBanner } from '@/components/CtaBanner';
 import { Reveal } from '@/components/Reveal';
 import { buildPageMetadata } from '@/lib/seo';
-import { FAQ_ITEMS, SITE_META, SITE_URL, SUPPORTED_BROWSERS } from '@/config/site';
+import { FAQ_ITEMS, SITE_META, SUPPORTED_BROWSERS } from '@/config/site';
 import { JsonLd } from '@/components/JsonLd';
-import { applicationSchema } from '@/lib/application-schema';
+import { applicationSchema, authorSchema, websiteSchema } from '@/lib/application-schema';
 import { safeExternalLinkProps } from '@/lib/security';
 
 const captureFlow = [
@@ -34,35 +34,21 @@ export default function HomePage() {
 
   return (
     <>
-      <JsonLd id="home-schema" data={[
-        {
-          '@context': 'https://schema.org',
-          '@type': 'WebSite',
-          name: SITE_META.name,
-          alternateName: SITE_META.alternateName,
-          url: SITE_URL,
-          description: SITE_META.descriptor,
-          inLanguage: 'en-US',
-        },
-        {
-          '@context': 'https://schema.org',
-          '@type': 'Person',
-          name: SITE_META.author.name,
-          url: SITE_META.author.githubUrl,
-        },
-        applicationSchema,
-      ]} />
+      <JsonLd id="home-schema" data={[websiteSchema, authorSchema, applicationSchema]} />
+      <DotGrid className="landing-dot-grid" baseColor="#a9a5c3" activeColor="#8066db"
+        dotSize={1.65} gap={22.35} proximity={132} strength={0.32} bounce={0.28}
+        tension={0.35} shockRadius={190} shockStrength={2.6} returnDuration={1.05}
+        opacity={0.43} swell={0.4} stretch={0.16} glow={0.13} dpr={1.5} intro={false} />
       <section className="hero snapdrop-hero" aria-labelledby="hero-heading">
-        <GridPulse className="hero-grid-pulse" ambient={2} cell={36} maxLit={95} />
         <div className="hero-copy">
-          <span className="eyebrow" data-grid-avoid>Browser extension</span>
-          <h1 id="hero-heading" data-grid-avoid>Screenshots that <em className="hero-highlight">explain</em> themselves.</h1>
-          <p className="hero-summary" data-grid-avoid>Capture, annotate, add a voice note, and drop it privately into Google Drive.</p>
+          <span className="eyebrow">Browser extension</span>
+          <h1 id="hero-heading">Screenshots that <em className="hero-highlight">explain</em> themselves.</h1>
+          <p className="hero-summary">Capture, annotate, add a voice note, and drop it privately into Google Drive.</p>
           <div className="button-row">
             <BrowserInstallLink className="button" />
             <a className="button-secondary" href="#watch-the-build">Watch the build <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.3a.6.6 0 0 1 .94-.5l7.1 4.7a.6.6 0 0 1 0 1l-7.1 4.7a.6.6 0 0 1-.94-.5z" /></svg></a>
           </div>
-          <p className="hero-public" data-grid-avoid>This website is public. You don&apos;t need to sign in to read about SnapDrop.</p>
+          <p className="hero-public">This website is public. You don&apos;t need to sign in to read about SnapDrop.</p>
         </div>
         <CollabStage />
         <BrowserMarquee browsers={SUPPORTED_BROWSERS.map(({ name }) => name)} />

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { get } from 'node:http';
 
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:3000';
 const CANONICAL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://sdrop.org').replace(/\/+$/, '');
@@ -7,6 +8,22 @@ const contents = new Map();
 const images = new Set();
 const metadataRows = [];
 const htmlText = (value) => value.replaceAll('&amp;', '&').replaceAll('&#x27;', "'").replaceAll('&quot;', '"');
+const crawlerAgents = [
+  'Googlebot', 'Google-InspectionTool', 'Googlebot-Image', 'bingbot',
+  'OAI-SearchBot', 'Claude-SearchBot', 'PerplexityBot',
+];
+
+function assertPermanentRedirect(source, expected, status, location) {
+  assert.ok([301, 308].includes(status), `${source} returned ${status} instead of a permanent redirect`);
+  assert.ok(location, source + ' missing redirect location');
+  assert.equal(new URL(location, source).href, new URL(expected).href, source + ' redirect destination');
+}
+
+async function verifyPermanentRedirect(source, expected) {
+  const response = await fetch(source, { redirect: 'manual' });
+  assertPermanentRedirect(source, expected, response.status, response.headers.get('location'));
+}
+
 
 for (const path of paths) {
   const response = await fetch(BASE + path, { redirect: 'manual' });
@@ -18,6 +35,7 @@ for (const path of paths) {
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(response.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
   assert.equal(response.headers.get('x-powered-by'), null);
+  assert.doesNotMatch(response.headers.get('x-robots-tag') ?? '', /\b(?:noindex|nosnippet)\b/i, path + ' crawl header');
 
   const html = await response.text();
   contents.set(path, html);
@@ -37,7 +55,9 @@ for (const path of paths) {
   assert.ok(title.includes('SnapDrop') && title.length <= 60, path + ' title: ' + title);
   assert.ok(description.length && description.length <= 155, path + ' description');
   assert.doesNotMatch(html, /<meta name="keywords"/);
-  assert.ok(html.includes('name="robots"') && html.includes('index, follow'));
+  const robotsTags = [...html.matchAll(/<meta name="(?:robots|googlebot|bingbot)" content="([^"]+)"/gi)];
+  assert.ok(robotsTags.some(([, value]) => /\bindex, follow\b/i.test(value)), path + ' missing indexable robots meta');
+  assert.ok(robotsTags.every(([, value]) => !/\b(?:noindex|nosnippet)\b/i.test(value)), path + ' blocked by robots meta');
   assert.ok(html.includes('property="og:site_name" content="SnapDrop"'));
   const image = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
   assert.ok(image, path + ' missing OG image');
@@ -53,9 +73,20 @@ for (const path of paths) {
   const types = schema.map((data) => data['@type']);
   if (path === '/') {
     for (const type of ['WebSite', 'Person', 'SoftwareApplication']) assert.ok(types.includes(type));
-    const hero = main.match(/<h1 id="hero-heading">([\s\S]*?)<\/h1>/)?.[1];
+    const hero = main.match(/<h1\b[^>]*\bid="hero-heading"[^>]*>([\s\S]*?)<\/h1>/)?.[1];
     assert.equal(hero?.replace(/<[^>]+>/g, ''), 'Screenshots that explain themselves.');
-    assert.ok(main.includes('Capture, annotate, add a voice note'));
+    assert.match(title, /^SnapDrop .*Screenshot & Screen Recorder for Google Drive$/);
+    assert.match(description, /SnapDrop browser extension.*Google Drive/);
+    assert.match(main, /SnapDrop is a browser extension for screenshots and screen recording/);
+    assert.match(main, /What is SnapDrop at sdrop\.org\?/);
+    const site = schema.find(node => node['@type'] === 'WebSite');
+    const app = schema.find(node => node['@type'] === 'SoftwareApplication');
+    assert.equal(site['@id'], CANONICAL + '#website');
+    assert.equal(site.url, CANONICAL);
+    assert.equal(app['@id'], CANONICAL + '#snapdrop-extension');
+    assert.equal(app.url, CANONICAL);
+    assert.equal(app.isPartOf['@id'], site['@id']);
+    assert.equal(site.mainEntity['@id'], app['@id']);
     assert.match(main, /Why SnapDrop asks for Google access/);
     assert.match(main, /This website is public/);
     assert.match(main, /href="\/privacy"/);
@@ -89,22 +120,67 @@ for (const [path, html] of contents) {
 }
 
 for (const path of ['/', '/privacy', '/terms']) {
-  for (const userAgent of ['Googlebot', 'Google-InspectionTool', 'Mozilla/5.0 (Linux; Android 13) Mobile Chrome']) {
+  for (const userAgent of [...crawlerAgents, 'Mozilla/5.0 (Linux; Android 13) Mobile Chrome']) {
     const response = await fetch(BASE + path, { redirect: 'manual', headers: { 'User-Agent': userAgent } });
     assert.equal(response.status, 200, `${userAgent} denied access to ${path}`);
+    assert.doesNotMatch(response.headers.get('x-robots-tag') ?? '', /\b(?:noindex|nosnippet)\b/i);
     const html = await response.text();
     assert.match(html, path === '/' ? /<h1[^>]*>Screenshots that/ : /<h1[^>]*>SnapDrop/);
     assert.match(html, /<meta name="application-name" content="SnapDrop"/);
   }
 }
 
-const robots = await fetch(BASE + '/robots.txt').then((response) => response.text());
+const canonicalOrigin = new URL(CANONICAL);
+if (canonicalOrigin.origin === 'https://sdrop.org') {
+  if (new URL(BASE).origin === canonicalOrigin.origin) {
+    await verifyPermanentRedirect('http://sdrop.org/', CANONICAL);
+    await verifyPermanentRedirect('https://www.sdrop.org/', CANONICAL);
+  } else {
+    const base = new URL(BASE);
+    if (base.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(base.hostname)) {
+      // Test the Next.js www redirect locally. The HTTP-to-HTTPS redirect runs at the production edge.
+      const source = new URL('/features', base);
+      const [status, location] = await new Promise((resolve, reject) => {
+        const request = get(source, { headers: { Host: 'www.sdrop.org' } }, response => {
+          response.resume();
+          resolve([response.statusCode, response.headers.location]);
+        });
+        request.setTimeout(10000, () => request.destroy(new Error('Local www redirect check timed out')));
+        request.on('error', reject);
+      });
+      assertPermanentRedirect('http://www.sdrop.org/features', CANONICAL + '/features', status, location);
+    }
+  }
+}
+
+const home = contents.get('/');
+const iconLinks = [...home.matchAll(/<link\b[^>]*\brel="icon"[^>]*>/gi)];
+assert.equal(iconLinks.length, 1, 'Homepage must declare one primary favicon');
+const iconPath = iconLinks[0][0].match(/\bhref="([^"]+)"/)?.[1];
+assert.equal(iconPath, '/snapdrop-logo.png', 'Favicon must use the stable branded PNG URL');
+assert.match(iconLinks[0][0], /sizes="192x192"/);
+for (const userAgent of ['Googlebot', 'Googlebot-Image']) {
+  const icon = await fetch(BASE + iconPath, { redirect: 'manual', headers: { 'User-Agent': userAgent } });
+  assert.equal(icon.status, 200, `${userAgent} could not fetch favicon`);
+  assert.match(icon.headers.get('content-type'), /^image\/png\b/i);
+  assert.doesNotMatch(icon.headers.get('x-robots-tag') ?? '', /\bnoindex\b/i);
+  const png = Buffer.from(await icon.arrayBuffer());
+  assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  assert.equal(png.readUInt32BE(16), 192);
+  assert.equal(png.readUInt32BE(20), 192);
+}
+
+const robotsResponse = await fetch(BASE + '/robots.txt', { redirect: 'manual' });
+assert.equal(robotsResponse.status, 200, 'robots.txt');
+const robots = await robotsResponse.text();
 assert.ok(robots.includes(`Sitemap: ${CANONICAL}/sitemap.xml`));
-assert.doesNotMatch(robots, /Disallow: \/(?:privacy|terms|_next)\//);
+assert.doesNotMatch(robots, /^Disallow:\s*\/(?:\s*$|(?:privacy|terms|_next|snapdrop-logo\.png)(?:\/|$))/im);
 for (const bot of ['Googlebot', 'Google-InspectionTool', 'OAI-SearchBot', 'ChatGPT-User', 'GPTBot', 'ClaudeBot', 'Claude-SearchBot', 'PerplexityBot', 'Google-Extended', 'Applebot-Extended']) {
   assert.ok(robots.includes('User-Agent: ' + bot));
 }
-const sitemap = await fetch(BASE + '/sitemap.xml').then((response) => response.text());
+const sitemapResponse = await fetch(BASE + '/sitemap.xml', { redirect: 'manual' });
+assert.equal(sitemapResponse.status, 200, 'sitemap.xml');
+const sitemap = await sitemapResponse.text();
 assert.deepEqual(new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1])),
   new Set(metadataRows.map(({ canonical }) => canonical)));
 
@@ -115,6 +191,7 @@ for (const path of ['/llms.txt', '/llms-full.txt']) {
   const content = await response.text();
   assert.match(content, /^# SnapDrop/);
   assert.ok(content.includes(CANONICAL + '/privacy'));
+  assert.match(content, /SnapDrop at sdrop\.org is a browser extension/);
 }
 assert.equal(images.size, paths.length, 'Each page must have its own social card');
 for (const path of images) {
@@ -130,4 +207,4 @@ const post = await fetch(BASE + '/', { method: 'POST' });
 assert.equal(post.status, 405, 'POST to a static page must return 405');
 
 if (process.env.SHOW_METADATA) console.table(metadataRows);
-console.log(`Verified ${paths.length} pages, internal links, crawler access, JSON-LD, social cards, and security headers.`);
+console.log(`Verified ${paths.length} pages, internal links, canonical URLs, crawler access, favicon, JSON-LD, social cards, and security headers.`);

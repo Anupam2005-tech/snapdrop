@@ -18,7 +18,7 @@ export default function ReportPage() {
         <li>Include your browser and extension version, the steps you tried, and what you expected to happen.</li>
         <li>Quote any relevant error message and omit passwords, tokens, and private file links.</li>
       </ul>
-      <ReportForm />
+      <ReportForm turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || ''} />
       <p>For a public discussion, use <a {...publicIssues}>GitHub Issues</a>.</p>
       <p>
         {SITE_META.supportEmail

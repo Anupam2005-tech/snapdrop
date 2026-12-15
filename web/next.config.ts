@@ -1,6 +1,28 @@
 import type { NextConfig } from 'next';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+function loadRootEnv(): void {
+  const rootEnv = join(import.meta.dirname, '../.env');
+  if (!existsSync(rootEnv)) return;
+  const lines = readFileSync(rootEnv, 'utf8').split(/\r?\n/);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eq = trimmed.indexOf('=');
+    if (eq <= 0) continue;
+    const key = trimmed.slice(0, eq).trim();
+    let value = trimmed.slice(eq + 1).trim();
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+      value = value.slice(1, -1);
+    }
+    if (key && process.env[key] === undefined) {
+      process.env[key] = value;
+    }
+  }
+}
+
+loadRootEnv();
 
 function readExtensionVersion(): string {
   const manifest = JSON.parse(
@@ -17,12 +39,15 @@ const isProd = process.env.NODE_ENV === 'production';
 const cspDirectives = [
   "default-src 'self'",
   isProd
-    ? "script-src 'self' 'unsafe-inline'"
-    : "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+    ? "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com"
+    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  isProd ? "connect-src 'self'" : "connect-src 'self' ws: wss:",
+  "frame-src 'self' https://challenges.cloudflare.com",
+  isProd
+    ? "connect-src 'self' https://challenges.cloudflare.com"
+    : "connect-src 'self' ws: wss: https://challenges.cloudflare.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -54,6 +79,7 @@ const nextConfig: NextConfig = {
   trailingSlash: false,
   env: {
     NEXT_PUBLIC_APP_VERSION: readExtensionVersion(),
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || '',
   },
   turbopack: {
     root: import.meta.dirname,

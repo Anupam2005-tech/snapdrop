@@ -75,7 +75,7 @@ for (const path of paths) {
     for (const type of ['WebSite', 'Person', 'SoftwareApplication']) assert.ok(types.includes(type));
     const hero = main.match(/<h1\b[^>]*\bid="hero-heading"[^>]*>([\s\S]*?)<\/h1>/)?.[1];
     assert.equal(hero?.replace(/<[^>]+>/g, ''), 'Screenshots that explain themselves.');
-    assert.match(title, /^SnapDrop .*Screenshot & Screen Recorder for Google Drive$/);
+    assert.match(title, /^SnapDrop .*Screenshot & Screen Recorder Extension$/);
     assert.match(description, /SnapDrop browser extension.*Google Drive/);
     assert.match(main, /SnapDrop is a browser extension for screenshots and screen recording/);
     assert.match(main, /What is SnapDrop at sdrop\.org\?/);
@@ -154,19 +154,21 @@ if (canonicalOrigin.origin === 'https://sdrop.org') {
 
 const home = contents.get('/');
 const iconLinks = [...home.matchAll(/<link\b[^>]*\brel="icon"[^>]*>/gi)];
-assert.equal(iconLinks.length, 1, 'Homepage must declare one primary favicon');
-const iconPath = iconLinks[0][0].match(/\bhref="([^"]+)"/)?.[1];
-assert.equal(iconPath, '/snapdrop-logo.png', 'Favicon must use the stable branded PNG URL');
-assert.match(iconLinks[0][0], /sizes="192x192"/);
+assert.ok(iconLinks.some(([link]) => link.includes('href="/favicon-96x96.png"') && link.includes('sizes="96x96"')));
+assert.ok(iconLinks.some(([link]) => link.includes('href="/favicon.ico"')));
 for (const userAgent of ['Googlebot', 'Googlebot-Image']) {
-  const icon = await fetch(BASE + iconPath, { redirect: 'manual', headers: { 'User-Agent': userAgent } });
+  const options = { redirect: 'manual', headers: { 'User-Agent': userAgent } };
+  const icon = await fetch(BASE + '/favicon-96x96.png', options);
   assert.equal(icon.status, 200, `${userAgent} could not fetch favicon`);
   assert.match(icon.headers.get('content-type'), /^image\/png\b/i);
   assert.doesNotMatch(icon.headers.get('x-robots-tag') ?? '', /\bnoindex\b/i);
   const png = Buffer.from(await icon.arrayBuffer());
   assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
-  assert.equal(png.readUInt32BE(16), 192);
-  assert.equal(png.readUInt32BE(20), 192);
+  assert.equal(png.readUInt32BE(16), 96);
+  assert.equal(png.readUInt32BE(20), 96);
+  const ico = await fetch(BASE + '/favicon.ico', options);
+  assert.equal(ico.status, 200, `${userAgent} could not fetch favicon.ico`);
+  assert.equal(Buffer.from(await ico.arrayBuffer()).subarray(0, 4).toString('hex'), '00000100');
 }
 
 const robotsResponse = await fetch(BASE + '/robots.txt', { redirect: 'manual' });

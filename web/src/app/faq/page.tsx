@@ -12,9 +12,9 @@ export default function FaqPage() {
       <section className="section-block">
         <Breadcrumbs items={[{ label: 'FAQ', href: '/faq' }]} />
         <span className="eyebrow">Answers &amp; Diagnostics</span>
-        <h1 className="page-title">FAQ &amp; <em className="accent">Troubleshooting.</em></h1>
+        <h1 className="page-title">SnapDrop FAQ &amp; <em className="accent">Troubleshooting.</em></h1>
         <p className="section-lead">
-          Find answers about SnapDrop’s capture tools, browser installation, Google sign-in, and how your data is used.
+          Learn how to install SnapDrop, annotate screenshots, record your screen with audio, and save captures privately to Google Drive.
         </p>
       </section>
 

@@ -13,3 +13,8 @@ The Search Console report identifies `http://sdrop.org/` as the excluded URL und
 - Keep the product name, website link, screenshot and recording description, and purple logo consistent across the landing page, GitHub repository, and official extension listings. Set the production store URL variables to the official listings so the website can connect them to the app.
 - Keep the product description and the distinction from the similarly named file-sharing app visible in the homepage FAQ. The `llms.txt` files repeat that public information for tools that choose to read them.
 - Track impressions, clicks, and average position in Search Console for `snapdrop`, `snapdrop screenshot`, and `sdrop.org`. Check the search result for the branded icon after recrawling, and check that AI answers attribute the extension to `sdrop.org`. Google controls when it refreshes results and what it displays. [Google favicon guidance](https://developers.google.com/search/docs/appearance/favicon-in-search) · [Google AI features guidance](https://developers.google.com/search/docs/appearance/ai-features)
+
+## Verify Google Analytics
+
+- The production site sends page-view events to `G-92NERBPSC5` with analytics and advertising storage denied. Search Console remains the source for Google Search queries, impressions, clicks, and CTR.
+- In the GA4 web stream, disable page views based on browser history events and form interaction measurement under Enhanced Measurement. SnapDrop sends the page views itself, and the report form contains private feedback.

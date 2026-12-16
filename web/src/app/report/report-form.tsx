@@ -1,9 +1,12 @@
 'use client';
+
+import Script from 'next/script';
 import { useEffect, useRef, useState } from 'react';
 
 const TURNSTILE_SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
 interface TurnstileApi {
+  ready: (callback: () => void) => void;
   render: (
     container: HTMLElement,
     options: {
@@ -24,11 +27,12 @@ declare global {
   }
 }
 
-export function ReportForm({ turnstileSiteKey = '' }: { turnstileSiteKey?: string }) {
-  const siteKey = turnstileSiteKey || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '';
+export function ReportForm({ turnstileSiteKey: siteKey }: { turnstileSiteKey: string }) {
   const [text, edit] = useState('');
   const [email, setEmail] = useState('');
   const [turnstileToken, setTurnstileToken] = useState('');
+  const [scriptReady, setScriptReady] = useState(false);
+  const [verificationStatus, setVerificationStatus] = useState('');
   const [busy, wait] = useState(false);
   const [status, say] = useState('');
   const [sent, setSent] = useState(false);
@@ -36,64 +40,51 @@ export function ReportForm({ turnstileSiteKey = '' }: { turnstileSiteKey?: strin
   const widgetId = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!siteKey) return;
+    if (!siteKey || !scriptReady) return;
+    const api = window.turnstile;
+    if (!api) return;
     let active = true;
 
-    const mountWidget = () => {
-      if (!active || !widgetContainer.current || !window.turnstile || widgetId.current) return;
-      widgetId.current = window.turnstile.render(widgetContainer.current, {
-        sitekey: siteKey,
-        theme: 'light',
-        callback: (token) => {
-          setTurnstileToken(token);
-          say('');
-        },
-        'expired-callback': () => {
-          setTurnstileToken('');
-          say('Verification expired. Please check again.');
-        },
-        'error-callback': () => {
-          setTurnstileToken('');
-          say('Verification could not load. Please retry.');
-        },
-      });
-    };
-
-    if (window.turnstile) {
-      mountWidget();
-    } else {
-      let script = document.querySelector<HTMLScriptElement>(`script[src="${TURNSTILE_SCRIPT_SRC}"]`);
-      if (!script) {
-        script = document.createElement('script');
-        script.src = TURNSTILE_SCRIPT_SRC;
-        script.async = true;
-        script.defer = true;
-        document.head.appendChild(script);
+    api.ready(() => {
+      if (!active || !widgetContainer.current) return;
+      try {
+        widgetId.current = api.render(widgetContainer.current, {
+          sitekey: siteKey,
+          theme: 'light',
+          callback: (token) => {
+            if (!active) return;
+            setTurnstileToken(token);
+            setVerificationStatus('');
+          },
+          'expired-callback': () => {
+            if (!active) return;
+            setTurnstileToken('');
+            setVerificationStatus('Verification expired. Please complete the check again.');
+          },
+          'error-callback': () => {
+            if (!active) return;
+            setTurnstileToken('');
+            setVerificationStatus('Verification could not load. Refresh the page if it does not retry.');
+          },
+        });
+      } catch {
+        setVerificationStatus('Verification could not start. Please refresh the page.');
       }
-      script.addEventListener('load', mountWidget);
-      return () => {
-        active = false;
-        script?.removeEventListener('load', mountWidget);
-        if (widgetId.current && window.turnstile) {
-          window.turnstile.remove(widgetId.current);
-          widgetId.current = null;
-        }
-      };
-    }
+    });
 
     return () => {
       active = false;
-      if (widgetId.current && window.turnstile) {
-        window.turnstile.remove(widgetId.current);
+      if (widgetId.current !== null) {
+        api.remove(widgetId.current);
         widgetId.current = null;
       }
     };
-  }, [siteKey]);
+  }, [siteKey, scriptReady]);
 
   function resetWidget() {
     if (siteKey) {
       setTurnstileToken('');
-      if (widgetId.current && window.turnstile) {
+      if (widgetId.current !== null && window.turnstile) {
         window.turnstile.reset(widgetId.current);
       }
     }
@@ -176,7 +167,22 @@ export function ReportForm({ turnstileSiteKey = '' }: { turnstileSiteKey?: strin
           placeholder=" "
         />
       </label>
-      {siteKey && <div ref={widgetContainer} className="report-turnstile" />}
+      {siteKey && (
+        <>
+          <Script
+            id="report-turnstile"
+            src={TURNSTILE_SCRIPT_SRC}
+            strategy="afterInteractive"
+            onReady={() => {
+              if (window.turnstile) setScriptReady(true);
+              else setVerificationStatus('Verification could not start. Please refresh the page.');
+            }}
+            onError={() => setVerificationStatus('Verification could not load. Please refresh the page.')}
+          />
+          <div ref={widgetContainer} className="report-turnstile" />
+          {verificationStatus && <p role="status">{verificationStatus}</p>}
+        </>
+      )}
       <div className="report-actions">
         <small>{text.length} / 6000</small>
         <button className="button" disabled={busy || !ready}>

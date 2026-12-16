@@ -1,9 +1,11 @@
 import { FAQ_ITEMS } from '@/config/site';
+import Link from 'next/link';
 import { JsonLd } from './JsonLd';
 
 interface FaqItem {
   question: string;
   answer: string;
+  link?: { href: string; label: string };
 }
 
 interface FaqSectionProps {
@@ -49,7 +51,9 @@ export function FaqSection({
               <span>{item.question}</span>
               <span aria-hidden="true">+</span>
             </summary>
-            <p className="faq-answer">{item.answer}</p>
+            <p className="faq-answer">
+              {item.answer}{item.link && <> <Link href={item.link.href}>{item.link.label}</Link>.</>}
+            </p>
           </details>
         ))}
       </div>

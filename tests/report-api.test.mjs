@@ -104,6 +104,9 @@ test('Turnstile enforces human verification when TURNSTILE_SECRET_KEY is configu
   const guardedEnv = { ...env, TURNSTILE_SECRET_KEY: 'turnstile-secret-fixture' };
   const fetcherNoCall = async () => assert.fail('Unverified request should not reach providers');
 
+  const siteKeyOnly = { ...env, NEXT_PUBLIC_TURNSTILE_SITE_KEY: 'turnstile-site-key-fixture' };
+  assert.equal((await handleReport(request(send), siteKeyOnly, fetcherNoCall)).status, 503);
+
   // Missing or empty Turnstile token -> 400 before external calls
   assert.equal((await handleReport(request(send), guardedEnv, fetcherNoCall)).status, 400);
   assert.equal((await handleReport(request({ ...send, turnstileToken: '   ' }), guardedEnv, fetcherNoCall)).status, 400);

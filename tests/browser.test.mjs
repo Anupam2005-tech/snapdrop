@@ -461,9 +461,30 @@ test('report form requires a reply address and keeps the draft after a delivery 
   skip: !website && 'Set SNAPDROP_WEB_URL to a running Next.js site',
 }, async (t) => {
   const { page, context } = await open(t);
+  let widgetEnabled = false;
+  await context.route('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit', route => route.fulfill({
+    contentType: 'text/javascript',
+    body: `
+      window.turnstile = {
+        ready(callback) { callback(); },
+        render(container, options) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = 'Verify test challenge';
+          button.onclick = () => options.callback('test-token');
+          this.clear = options['expired-callback'];
+          container.append(button);
+          return 'test-widget';
+        },
+        reset() { this.clear(); },
+        remove() {},
+      };
+    `,
+  }));
   await context.route('**/api/report', async (route) => {
     assert.deepEqual(route.request().postDataJSON(), {
       action: 'send', email: 'reporter@example.com', text: 'The folder picker did not open.',
+      ...(widgetEnabled ? { turnstileToken: 'test-token' } : {}),
     });
     await route.fulfill({ status: 502, contentType: 'text/plain', body: 'Bad gateway' });
   });
@@ -474,10 +495,16 @@ test('report form requires a reply address and keeps the draft after a delivery 
   await message.fill('The folder picker did not open.');
   assert.ok(await send.isDisabled());
   await email.fill('reporter@example.com');
+  widgetEnabled = await page.locator('.report-turnstile').count() > 0;
+  if (widgetEnabled) {
+    assert.ok(await send.isDisabled());
+    await page.getByRole('button', { name: 'Verify test challenge' }).click();
+  }
   await send.click();
   await page.getByText(/Report delivery could not be confirmed/).waitFor();
   assert.equal(await email.inputValue(), 'reporter@example.com');
   assert.equal(await message.inputValue(), 'The folder picker did not open.');
+  if (widgetEnabled) assert.ok(await send.isDisabled());
 });
 
 test('production website shows the brand and navigates on mobile and desktop', {

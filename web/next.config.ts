@@ -35,19 +35,18 @@ function readExtensionVersion(): string {
 }
 
 const isProd = process.env.NODE_ENV === 'production';
+const challengeOrigin = 'https://challenges.cloudflare.com';
+const tagOrigin = 'https://www.googletagmanager.com';
+const analyticsOrigins = 'https://*.google-analytics.com https://*.analytics.google.com';
 
 const cspDirectives = [
   "default-src 'self'",
-  isProd
-    ? "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com"
-    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com",
+  `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"} ${challengeOrigin} ${tagOrigin}`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "img-src 'self' data: blob:",
+  `img-src 'self' data: blob: ${analyticsOrigins} ${tagOrigin}`,
   "font-src 'self' data: https://fonts.gstatic.com",
   "frame-src 'self' https://challenges.cloudflare.com",
-  isProd
-    ? "connect-src 'self' https://challenges.cloudflare.com"
-    : "connect-src 'self' ws: wss: https://challenges.cloudflare.com",
+  `connect-src 'self'${isProd ? '' : ' ws: wss:'} ${challengeOrigin} ${analyticsOrigins} ${tagOrigin}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -67,7 +66,7 @@ const securityHeaders = [
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   {
     key: 'Permissions-Policy',
-    value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
+    value: 'camera=(), microphone=(), geolocation=()',
   },
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
   { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },

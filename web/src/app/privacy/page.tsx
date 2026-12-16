@@ -69,7 +69,7 @@ export default function PrivacyPage() {
         <h2 id="glance-heading">1. At a glance</h2>
         <ul className="card-list">
           <li>
-            <strong>Public website:</strong> Reading <code>{SITE_URL}</code> requires no account, no sign-in, and no tracking cookies.
+            <strong>Public website:</strong> Reading <code>{SITE_URL}</code> requires no account. The website uses Google Analytics with analytics and advertising cookie storage denied.
           </li>
           <li>
             <strong>Browser-local media processing:</strong> Screenshots, annotations, screen recordings, and voice notes are processed and bundled into one file inside your browser.
@@ -206,12 +206,12 @@ export default function PrivacyPage() {
               </tr>
               <tr>
                 <td><strong>Website analytics</strong></td>
-                <td>None</td>
-                <td>Not collected (no tracking pixels or analytics scripts)</td>
-                <td>None</td>
-                <td>None</td>
-                <td>None</td>
-                <td>Not applicable</td>
+                <td>Cookieless measurement signals, including the public page viewed and browser information</td>
+                <td>Understand which website pages people use</td>
+                <td>Processed by Google Analytics</td>
+                <td>Google (website measurement)</td>
+                <td>Subject to Google Analytics retention settings</td>
+                <td>Use your browser’s tracking protection or block Google Analytics</td>
               </tr>
             </tbody>
           </table>
@@ -366,7 +366,7 @@ export default function PrivacyPage() {
           SnapDrop shares data only as necessary to provide the features you
           invoke (Google OAuth &amp; Google Drive APIs, Vercel hosting, Upstash
           Redis session/rate-limit storage, Cloudflare Workers AI when you opt
-          in, and Resend when you submit the bug report form), or when
+          in, Cloudflare Turnstile and Resend for the bug report form, and Google Analytics for website measurement), or when
           required to comply with applicable law or protect the security and
           safety of users and the service.
         </p>

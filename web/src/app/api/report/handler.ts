@@ -5,6 +5,7 @@ interface ReportEnv extends Record<string, string | undefined> {
   RESEND_API_KEY?: string;
   REPORT_EMAIL_TO?: string;
   REPORT_EMAIL_FROM?: string;
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
 }
 
@@ -155,6 +156,9 @@ export async function handleReport(request: Request, env: ReportEnv, fetcher = f
   }
 
   const turnstileSecret = env.TURNSTILE_SECRET_KEY?.trim();
+  if (env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() && !turnstileSecret) {
+    return fail('Verification service is unavailable. Your report is still here.', 503);
+  }
   const turnstileToken = typeof data?.turnstileToken === 'string' ? data.turnstileToken.trim() : '';
   if (turnstileSecret && (!turnstileToken || turnstileToken.length > 2048)) {
     return fail('Complete the verification check before sending.', 400);

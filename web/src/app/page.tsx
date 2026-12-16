@@ -195,7 +195,7 @@ export default function HomePage() {
       {/* FAQ */}
       <section id="faq" className="section-block section-divider" aria-label="Frequently asked questions">
         <Reveal>
-          <FaqSection items={FAQ_ITEMS.slice(0, 5)} />
+          <FaqSection items={FAQ_ITEMS.slice(0, 5)} includeSchema={false} />
           <div className="button-row">
             <Link href="/faq" className="button-secondary">
               View all questions &amp; troubleshooting <span aria-hidden="true">→</span>

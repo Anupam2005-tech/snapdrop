@@ -44,6 +44,19 @@ export function Footer() {
               <strong>{SITE_META.tagline}</strong>
               <p>{SITE_META.shortDescription}</p>
               <span className="meta-pill">v{SITE_META.version}</span>
+              <div style={{ marginTop: '0.85rem' }}>
+                <a
+                  href="https://sitepatent.com/?utm_source=sdrop.org&utm_medium=badge"
+                  target="_blank"
+                  rel="nofollow noopener noreferrer"
+                >
+                  <img
+                    src="https://sitepatent.com/api/badge?style=classic"
+                    alt="Check it out"
+                    height={54}
+                  />
+                </a>
+              </div>
             </div>
             {FOOTER_COLUMNS.map(column => (
               <nav key={column.title} className="tpf-column" aria-label={column.title}>

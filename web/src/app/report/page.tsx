@@ -23,7 +23,7 @@ export default function ReportPage() {
       <p>
         {SITE_META.supportEmail
           ? <>For privacy or support questions, email <a href={`mailto:${SITE_META.supportEmail}`}>{SITE_META.supportEmail}</a>.</>
-          : <>You can also use this form for privacy and data deletion requests. See the <Link href="/privacy#contact">Privacy Policy contact section</Link>.</>}
+          : <>For general questions and privacy requests, <Link href="/#contact">contact SnapDrop</Link>.</>}
       </p>
     </section>
   );

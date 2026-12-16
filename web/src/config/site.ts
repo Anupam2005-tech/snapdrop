@@ -475,7 +475,7 @@ export const FAQ_ITEMS = [
   {
     question: 'How do I report a bug or request data deletion?',
     answer:
-      'Use the form at sdrop.org/report for private reports and deletion requests. Use GitHub Issues only for information you are comfortable making public.',
+      'Use sdrop.org/report for private bug reports. For privacy or deletion requests, use the contact form in the website footer. Use GitHub Issues for public reports.',
   },
 ];
 

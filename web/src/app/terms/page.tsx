@@ -143,7 +143,7 @@ export default function TermsPage() {
         <h2 id="contact-heading">8. Contact</h2>
         <p>
           Questions about these Terms of Service can be submitted via the{' '}
-          <Link href="/report">SnapDrop contact form</Link>
+          <Link href="/#contact">SnapDrop contact form</Link>
           {SITE_META.supportEmail ? (
             <>
               {' '}

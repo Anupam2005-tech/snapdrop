@@ -489,7 +489,7 @@ test('report form requires a reply address and keeps the draft after a delivery 
     await route.fulfill({ status: 502, contentType: 'text/plain', body: 'Bad gateway' });
   });
   await page.goto(website + '/report');
-  const email = page.getByRole('textbox', { name: 'Your email' });
+  const email = page.locator('.report-card').getByRole('textbox', { name: 'Your email' });
   const message = page.getByRole('textbox', { name: 'Your report' });
   const send = page.getByRole('button', { name: 'Send report' });
   await message.fill('The folder picker did not open.');

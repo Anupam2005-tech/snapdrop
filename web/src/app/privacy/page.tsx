@@ -98,12 +98,12 @@ export default function PrivacyPage() {
             <>
               For privacy questions or deletion requests, email{' '}
               <a href={`mailto:${SITE_META.supportEmail}`}>{SITE_META.supportEmail}</a>{' '}
-              or use the <Link href="/report">SnapDrop contact form</Link>.
+              or use the <Link href="/#contact">SnapDrop contact form</Link>.
             </>
           ) : (
             <>
               For privacy questions or deletion requests, reach out through the{' '}
-              <Link href="/report">SnapDrop contact form</Link>.
+              <Link href="/#contact">SnapDrop contact form</Link>.
             </>
           )}
         </p>
@@ -188,7 +188,7 @@ export default function PrivacyPage() {
               </tr>
               <tr>
                 <td><strong>Bug report submissions</strong></td>
-                <td>Reporter email address and text entered in the <code>/report</code> form</td>
+                <td>Email address and message entered in the bug report or contact form, plus an optional name for contact messages</td>
                 <td>Investigate bugs and reply to the reporter</td>
                 <td>Rate-limit keyed IP hash in Upstash Redis; message delivered to maintainer inbox</td>
                 <td>Resend (email delivery), Upstash Redis (rate limit)</td>
@@ -346,7 +346,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Deletion requests:</strong> Use the{' '}
-            <Link href="/report">SnapDrop contact form</Link>
+            <Link href="/#contact">SnapDrop contact form</Link>
             {SITE_META.supportEmail ? (
               <>
                 {' '}
@@ -366,7 +366,7 @@ export default function PrivacyPage() {
           SnapDrop shares data only as necessary to provide the features you
           invoke (Google OAuth &amp; Google Drive APIs, Vercel hosting, Upstash
           Redis session/rate-limit storage, Cloudflare Workers AI when you opt
-          in, Cloudflare Turnstile and Resend for the bug report form, and Google Analytics for website measurement), or when
+          in, Cloudflare Turnstile and Resend for bug reports and contact messages, and Google Analytics for website measurement), or when
           required to comply with applicable law or protect the security and
           safety of users and the service.
         </p>
@@ -395,7 +395,7 @@ export default function PrivacyPage() {
         <h2 id="contact-heading">14. Contact</h2>
         <p>
           Questions about this Privacy Policy can be sent through the{' '}
-          <Link href="/report">SnapDrop contact form</Link>
+          <Link href="/#contact">SnapDrop contact form</Link>
           {SITE_META.supportEmail ? (
             <>
               {' '}

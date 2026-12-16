@@ -153,3 +153,30 @@ test('Turnstile enforces human verification when TURNSTILE_SECRET_KEY is configu
   assert.deepEqual(await accepted.json(), { accepted: true });
   assert.ok(verified && emailed);
 });
+
+test('contact requires Turnstile and sends a distinct contact email', async () => {
+  const payload = { ...send, name: 'SnapDrop User', text: 'A question about local exports' };
+  const protectedEnv = { ...env, NEXT_PUBLIC_TURNSTILE_SITE_KEY: 'site-fixture', TURNSTILE_SECRET_KEY: 'secret-fixture' };
+  const noProvider = async () => assert.fail('Unverified contact contacted a provider');
+  assert.equal((await handleReport(request(payload), env, noProvider, 'contact')).status, 503);
+  assert.equal((await handleReport(request(payload), protectedEnv, noProvider, 'contact')).status, 400);
+
+  const calls = [];
+  const result = await handleReport(request({ ...payload, turnstileToken: 'contact-token' }), protectedEnv, async (url, init) => {
+    calls.push(url);
+    if (url === redis) return Response.json({ result: 1 });
+    if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
+      assert.equal(JSON.parse(init.body).response, 'contact-token');
+      return Response.json({ success: true });
+    }
+    assert.equal(url, 'https://api.resend.com/emails');
+    const message = JSON.parse(init.body);
+    assert.equal(message.subject, 'SnapDrop contact message');
+    assert.equal(message.reply_to[0], send.email);
+    assert.equal(message.text, 'Name: SnapDrop User\n\nA question about local exports');
+    return Response.json({ id: 'contact-email' });
+  }, 'contact');
+  assert.equal(result.status, 200);
+  assert.equal(calls.length, 3);
+  assert.deepEqual(await result.json(), { accepted: true });
+});

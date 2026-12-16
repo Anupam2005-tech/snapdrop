@@ -1,0 +1,73 @@
+.pp-contact { min-width: 0; scroll-margin-top: 5rem; }
+.pp-contact h2 { margin: 0 0 .25rem; font-size: clamp(1.15rem, 2vw, 1.45rem); }
+.pp-contact > p { margin: 0 0 .85rem; color: var(--body); font-size: .875rem; }
+.pp-letter {
+  display: grid;
+  gap: .65rem;
+  background: #fffdf8;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-md);
+  border-radius: .5rem;
+  padding: clamp(.8rem, 2vw, 1.2rem);
+}
+.pp-letter[data-flying="true"] { visibility: hidden; }
+.pp-address {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font: 500 .72rem var(--mono);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.pp-stamp {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2.2rem;
+  transform: rotate(5deg);
+  border: 2px solid white;
+  outline: 1px dashed var(--purple);
+  background: var(--purple);
+  color: white;
+  font-size: 1.15rem;
+}
+.pp-letter label { display: grid; gap: .2rem; min-width: 0; font-size: .82rem; font-weight: 600; }
+.pp-letter label span { display: inline; font-weight: 400; color: var(--muted); }
+.pp-letter input, .pp-letter textarea {
+  width: 100%;
+  min-width: 0;
+  padding: .38rem .15rem;
+  border: 0;
+  border-bottom: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink);
+  font: 400 1rem/1.5 var(--ui);
+}
+.pp-letter textarea {
+  background: repeating-linear-gradient(transparent 0 calc(1.5em - 1px), #4b2dd01c calc(1.5em - 1px) 1.5em);
+  background-position: 0 .38rem;
+  resize: vertical;
+}
+.pp-letter input:focus-visible, .pp-letter textarea:focus-visible { outline-offset: 2px; }
+.pp-turnstile:not(:empty) { min-width: 0; min-height: 65px; }
+.pp-turnstile + p, .pp-error { margin: 0; font-size: .85rem; color: var(--muted); }
+.pp-error[role="alert"] { color: #a02d45; }
+.pp-send {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 44px;
+  padding: .45rem .95rem;
+  border: 0;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--ink);
+  font-weight: 600;
+}
+.pp-send:not(:disabled):hover { background: var(--purple); }
+.pp-send:disabled { cursor: not-allowed; opacity: .55; }
+.pp-sent { align-content: center; min-height: 14rem; }
+.pp-sent h3 { font-size: 1.35rem; }
+.pp-sent p { margin: 0; }

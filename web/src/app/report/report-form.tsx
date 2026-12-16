@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from 'react';
 const TURNSTILE_SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
 interface TurnstileApi {
-  ready: (callback: () => void) => void;
   render: (
     container: HTMLElement,
     options: {
@@ -40,37 +39,40 @@ export function ReportForm({ turnstileSiteKey: siteKey }: { turnstileSiteKey: st
   const widgetId = useRef<string | null>(null);
 
   useEffect(() => {
+    if (siteKey && window.turnstile) {
+      setScriptReady(true);
+    }
+  }, [siteKey]);
+
+  useEffect(() => {
     if (!siteKey || !scriptReady) return;
     const api = window.turnstile;
-    if (!api) return;
+    if (!api || !widgetContainer.current) return;
     let active = true;
 
-    api.ready(() => {
-      if (!active || !widgetContainer.current) return;
-      try {
-        widgetId.current = api.render(widgetContainer.current, {
-          sitekey: siteKey,
-          theme: 'light',
-          callback: (token) => {
-            if (!active) return;
-            setTurnstileToken(token);
-            setVerificationStatus('');
-          },
-          'expired-callback': () => {
-            if (!active) return;
-            setTurnstileToken('');
-            setVerificationStatus('Verification expired. Please complete the check again.');
-          },
-          'error-callback': () => {
-            if (!active) return;
-            setTurnstileToken('');
-            setVerificationStatus('Verification could not load. Refresh the page if it does not retry.');
-          },
-        });
-      } catch {
-        setVerificationStatus('Verification could not start. Please refresh the page.');
-      }
-    });
+    try {
+      widgetId.current = api.render(widgetContainer.current, {
+        sitekey: siteKey,
+        theme: 'light',
+        callback: (token) => {
+          if (!active) return;
+          setTurnstileToken(token);
+          setVerificationStatus('');
+        },
+        'expired-callback': () => {
+          if (!active) return;
+          setTurnstileToken('');
+          setVerificationStatus('Verification expired. Please complete the check again.');
+        },
+        'error-callback': () => {
+          if (!active) return;
+          setTurnstileToken('');
+          setVerificationStatus('Verification could not load. Refresh the page if it does not retry.');
+        },
+      });
+    } catch {
+      setVerificationStatus('Verification could not start. Please refresh the page.');
+    }
 
     return () => {
       active = false;

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import './navbar.css';
+import { BrowserInstallLink } from './BrowserInstall';
 
 const items = [
   { label: 'Features', id: 'features' },
@@ -26,12 +27,11 @@ function StarLink({ repo, compact = false, onClick }: { repo: string; compact?: 
 }
 
 function InstallLink({ onClick }: { onClick?: () => void }) {
-  return <Link href="/install" className="nav-cta sd-nav-install" onClick={onClick}>
-    Get SnapDrop
+  return <BrowserInstallLink keepLabel className="nav-cta sd-nav-install" onClick={onClick} icon={
     <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
       <path d="M3 8h10m-4-4 4 4-4 4" />
     </svg>
-  </Link>;
+  } />;
 }
 
 export function NavbarMenu({ repo, logo }: { repo: string; logo: string }) {

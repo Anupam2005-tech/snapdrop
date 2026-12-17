@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
-import { JsonLd } from '@/components/JsonLd';
-import { CHANGELOG_ENTRIES, SITE_META, SITE_URL } from '@/config/site';
+import { CHANGELOG_ENTRIES, SITE_META } from '@/config/site';
 import { buildPageMetadata } from '@/lib/seo';
 import { safeExternalLinkProps } from '@/lib/security';
 
@@ -10,13 +9,6 @@ export const metadata = buildPageMetadata('/changelog');
 export default function ChangelogPage() {
   return (
     <>
-      <JsonLd data={{
-        '@context': 'https://schema.org',
-        '@type': 'WebPage',
-        name: 'SnapDrop Changelog',
-        url: SITE_URL + '/changelog',
-        dateModified: SITE_META.lastUpdated.changelog,
-      }} />
       <section className="section-block">
         <Breadcrumbs items={[{ label: 'Changelog', href: '/changelog' }]} />
         <h1 className="page-title">SnapDrop <em className="accent">Changelog</em></h1>

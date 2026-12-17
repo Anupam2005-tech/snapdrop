@@ -54,5 +54,27 @@ export function WebsiteAnalytics() {
     previousPage.current = page;
   }, [pathname]);
 
+  useEffect(() => {
+    const onInstallClick = (event: MouseEvent) => {
+      if (event.type === 'auxclick' && event.button !== 1) return;
+      const link = event.target instanceof Element
+        ? event.target.closest<HTMLAnchorElement>('a[data-install-destination]')
+        : null;
+      if (!link || !track.current) return;
+      track.current('event', 'install_click', {
+        destination_type: link.dataset.installDestination,
+        browser_name: link.dataset.installBrowser,
+        page_path: location.pathname,
+      });
+    };
+
+    document.addEventListener('click', onInstallClick, true);
+    document.addEventListener('auxclick', onInstallClick, true);
+    return () => {
+      document.removeEventListener('click', onInstallClick, true);
+      document.removeEventListener('auxclick', onInstallClick, true);
+    };
+  }, []);
+
   return null;
 }

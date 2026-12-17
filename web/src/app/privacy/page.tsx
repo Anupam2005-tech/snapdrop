@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
-import { JsonLd } from '@/components/JsonLd';
 import { buildPageMetadata } from '@/lib/seo';
 import { safeExternalLinkProps } from '@/lib/security';
 import { OAUTH_SCOPES, SITE_META, SITE_URL } from '@/config/site';
@@ -14,19 +13,8 @@ export default function PrivacyPage() {
   );
   const authorLink = safeExternalLinkProps(SITE_META.author.githubUrl);
 
-  const legalSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'WebPage',
-    name: `${SITE_META.name} Privacy Policy`,
-    url: `${SITE_URL}/privacy`,
-    dateModified: SITE_META.lastUpdated.privacy,
-    isPartOf: { '@type': 'WebSite', name: SITE_META.name, url: SITE_URL },
-  };
-
   return (
     <div className="prose">
-      <JsonLd id="privacy-schema" data={legalSchema} />
-
       <section className="section-block">
         <Breadcrumbs items={[{ label: 'Privacy Policy', href: '/privacy' }]} />
         <time className="eyebrow" dateTime={SITE_META.lastUpdated.privacy}>

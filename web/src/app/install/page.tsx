@@ -3,8 +3,6 @@ import Link from 'next/link';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { BrowserMatrix } from '@/components/BrowserMatrix';
 import { CtaBanner } from '@/components/CtaBanner';
-import { JsonLd } from '@/components/JsonLd';
-import { applicationSchema, authorSchema } from '@/lib/application-schema';
 import { archiveName, releaseArchive, SITE_META } from '@/config/site';
 import { buildPageMetadata } from '@/lib/seo';
 import { safeExternalLinkProps } from '@/lib/security';
@@ -22,7 +20,6 @@ export default function InstallPage() {
   });
   return (
     <>
-      <JsonLd id="install-schema" data={[authorSchema, applicationSchema]} />
       <section className="section-block">
         <Breadcrumbs items={[{ label: 'Install', href: '/install' }]} />
         <h1 className="page-title">Get <em className="accent">SnapDrop.</em></h1>

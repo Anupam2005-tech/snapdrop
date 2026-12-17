@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { SITE_URL } from '@/config/site';
+import { SEARCH_ORIGIN } from '@/config/search';
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         // The site owner can change which crawlers can read the public documentation.
         userAgent: [
-          'Googlebot', 'Google-InspectionTool', 'OAI-SearchBot', 'ChatGPT-User',
+          'Googlebot', 'bingbot', 'Google-InspectionTool', 'OAI-SearchBot', 'ChatGPT-User',
           'GPTBot', 'ClaudeBot', 'Claude-SearchBot', 'PerplexityBot',
           'Google-Extended', 'Applebot-Extended',
         ],
@@ -16,7 +16,7 @@ export default function robots(): MetadataRoute.Robots {
         disallow: '/api/',
       },
     ],
-    sitemap: `${SITE_URL}/sitemap.xml`,
-    host: SITE_URL,
+    sitemap: `${SEARCH_ORIGIN}/sitemap.xml`,
+    host: SEARCH_ORIGIN,
   };
 }

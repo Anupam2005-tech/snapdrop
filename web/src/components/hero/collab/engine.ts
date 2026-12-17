@@ -1,9 +1,10 @@
-import { actors, chats, layers, type Layer, type Point } from './script';
+import { actors, layers, type Layer, type Point } from './script';
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const ease = (n: number) => 1 - Math.pow(1 - clamp(n), 3);
 const DRAG = new Set(['Frame', 'Rectangle', 'Ellipse']);
 const TICK = 1000 / 60;
+const DURATION = 12_000;
 
 function smoothPath(from: Point, to: Point, time: number, phase: number): Point {
   const p = ease(time);
@@ -52,18 +53,16 @@ export function playStage(root: HTMLElement) {
     const time = ms / 1000;
     let current: Layer | undefined;
     let currentBox: number[] = [];
-    const staticFrame = still || time >= 18;
+    const staticFrame = still || ms >= DURATION;
     for (const [i, layer] of layers.entries()) {
       const progress = clamp((time - layer.t) / (layer.duration ?? .55));
-      const shown = (still || time >= layer.t) && (layer.kind !== 'guides' || (time >= layer.t && time < 16.5));
+      const shown = still || time >= layer.t;
       const grow = !staticFrame && progress < 1 && DRAG.has(layer.tool);
       const box = [...layer.box];
       if (grow) { box[2] *= ease(progress); box[3] *= ease(progress); }
-      const fade = clamp((time - 20 - (layers.length - i) * .016) * 4);
-      const changed = shown === rows[i].hidden || animated[i] || fade > 0;
+      const changed = shown === rows[i].hidden || animated[i];
       if (changed || (shown && progress < 1)) {
-        items[i].style.opacity = shown ? String(1 - fade) : '0';
-        items[i].style.scale = String(1 - fade * .06);
+        items[i].style.opacity = shown ? '1' : '0';
         items[i].style.width = box[2] + '%';
         items[i].style.height = box[3] + '%';
         if (layer.tool === 'Pen') items[i].style.setProperty('--progress', String(still ? 1 : progress));
@@ -78,7 +77,7 @@ export function playStage(root: HTMLElement) {
         items[i].toggleAttribute('data-typing', shown && progress < 1 && layer.tool === 'Text');
       }
     }
-    selection.hidden = !current || staticFrame || time > 16.5;
+    selection.hidden = !current || staticFrame || time < 2.4 || time >= 6.1;
     if (current) {
       for (const [i, key] of ['left', 'top', 'width', 'height'].entries()) selection.style.setProperty(key, currentBox[i] + '%');
       const [x, y, w, h] = currentBox.map((value, i) => Math.round(value * (i % 2 === 0 ? 14.4 : 9)));
@@ -108,8 +107,6 @@ export function playStage(root: HTMLElement) {
         const end = handlePoint(step, p);
         target = smoothPath(actor.home, end, (time - step.t + .7) / .7, i + step.t);
         pressed = time >= step.t && p < .98;
-      } else if (!still && time > 16.4 && !mobile) {
-        target = smoothPath(actor.home, [50 + Math.cos(i * 2.4) * (20 + i % 4 * 6), 53 + Math.sin(i * 2.4) * (19 + i % 5 * 5)], (time - 16.4) / 1.3, i);
       }
       if (!still && pointer && Math.hypot(target[0] - pointer[0], target[1] - pointer[1]) < 20) {
         target = [target[0] + Math.sin(time * 12 + i) * 1.2, target[1] - .8];
@@ -121,28 +118,25 @@ export function playStage(root: HTMLElement) {
       }
       const x = Math.min(width - (mobile ? 45 : 48), motion.x * width / 100) + (still ? 0 : Math.sin(time * 2 + i) * .6);
       const y = motion.y * height / 100 + (still ? 0 : Math.cos(time * 2 + i) * .6);
-      const belowTag = motion.y + 100 * 34 / Math.max(1, height);
-      const safeTag = labelsLeft > 0 && (belowTag < 28 || motion.y > 68 || motion.x > 57);
+      const safeTag = labelsLeft > 0 && (motion.y < 6 || motion.y > 87 || motion.x >= 88);
       node.toggleAttribute('data-name-visible', safeTag);
       if (safeTag) labelsLeft--;
       node.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
       node.style.setProperty('--tilt', Math.max(-6, Math.min(6, motion.vx * .12)) + 'deg');
       node.style.opacity = still ? '1' : String(clamp((time - i * .06) * 3));
       node.toggleAttribute('data-pressed', pressed);
-      const message = still ? undefined : chats.find(chat => chat.actor === i && time >= chat.t && time - chat.t < 2.1);
       const response = !still && pointer && ms - reactionAt < 2000 && i === (mobile ? 6 : 18) ? '👀' : '';
-      const next = response || message?.text || '';
-      if (bubble[i].textContent !== next) bubble[i].textContent = next;
+      if (bubble[i].textContent !== response) bubble[i].textContent = response;
     }
   }
 
   function frame(now: number) {
     const delta = prior ? Math.min(32, now - prior) : TICK;
     prior = now;
-    elapsed += delta * (phone.matches ? 1.25 : 1);
-    if (elapsed >= 20900) elapsed = 0;
+    elapsed = Math.min(DURATION, elapsed + delta);
+    root.toggleAttribute('data-settled', elapsed >= DURATION);
     render(elapsed, false, Math.min(.025, delta / 1000));
-    raf = requestAnimationFrame(frame);
+    raf = elapsed < DURATION ? requestAnimationFrame(frame) : 0;
   }
 
   function update() {
@@ -150,8 +144,8 @@ export function playStage(root: HTMLElement) {
     raf = 0;
     prior = 0;
     root.toggleAttribute('data-inactive', !visible || document.hidden);
-    if (reduce.matches) render(18900, true, 0);
-    else if (visible && !document.hidden && !manuallyPaused) raf = requestAnimationFrame(frame);
+    if (reduce.matches) render(DURATION, true, 0);
+    else if (visible && !document.hidden && !manuallyPaused && elapsed < DURATION) raf = requestAnimationFrame(frame);
   }
 
   const intersection = new IntersectionObserver(([entry]) => {
@@ -162,7 +156,7 @@ export function playStage(root: HTMLElement) {
   const resize = new ResizeObserver(() => {
     width = area.clientWidth;
     height = area.clientHeight;
-    if (!raf) render(elapsed || 18900, !elapsed || reduce.matches, 0);
+    if (!raf) render(elapsed, reduce.matches, 0);
   });
   resize.observe(area);
   const options = { signal: handlers.signal };
@@ -190,10 +184,12 @@ export function playStage(root: HTMLElement) {
   function replay() {
     manuallyPaused = false;
     elapsed = 0;
+    root.removeAttribute('data-settled');
+    render(0, reduce.matches, 0);
     spring.forEach((item, i) => { item.x = actors[i].home[0]; item.y = actors[i].home[1]; item.vx = item.vy = 0; });
     update();
   }
-  render(18900, true, 0);
+  render(0, reduce.matches, 0);
   return {
     replay,
     pause(paused: boolean) { manuallyPaused = paused; update(); },

@@ -6,6 +6,7 @@ interface CtaBannerProps {
   description?: string;
   primaryLabel?: string;
   primaryHref?: string;
+  arrow?: string;
   secondaryLabel?: string;
   secondaryHref?: string;
 }
@@ -15,6 +16,7 @@ export function CtaBanner({
   description = 'Install SnapDrop in a supported browser. Sign in to capture and choose where to save.',
   primaryLabel = 'Install SnapDrop',
   primaryHref = '/install',
+  arrow,
   secondaryLabel = 'Set up Google Drive',
   secondaryHref = '/docs/oauth',
 }: CtaBannerProps) {
@@ -26,8 +28,8 @@ export function CtaBanner({
           <p className="section-lead">{description}</p>
         </div>
         <div className="button-row" style={{ marginTop: 0 }}>
-          {primaryHref === '/install' ? <BrowserInstallLink className="button" fallback={primaryLabel} /> : <Link href={primaryHref} className="button">
-            {primaryLabel} <span aria-hidden="true">↘</span>
+          {primaryHref === '/install' ? <BrowserInstallLink className="button" fallback={primaryLabel} arrow={arrow} /> : <Link href={primaryHref} className="button">
+            {primaryLabel} <span aria-hidden="true">{arrow ?? '↘'}</span>
           </Link>}
           <Link href={secondaryHref} className="button-secondary">
             {secondaryLabel}

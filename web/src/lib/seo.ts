@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
-import { PAGES, SITE_META, SITE_URL, type PagePath } from '@/config/site';
+import { SEARCH_ORIGIN } from '@/config/search';
+import { PAGES, SITE_META, type PagePath } from '@/config/site';
 
 export function buildPageMetadata(path: PagePath): Metadata {
   const { title, description, image } = PAGES[path];
-  const canonical = path === '/' ? SITE_URL : SITE_URL + path;
+  const canonical = path === '/' ? SEARCH_ORIGIN : SEARCH_ORIGIN + path;
   const fullTitle = path === '/' ? title : `${title} | ${SITE_META.name}`;
   const socialImage = {
     url: path === '/' ? '/opengraph-image' : '/og/' + image,
@@ -16,6 +17,7 @@ export function buildPageMetadata(path: PagePath): Metadata {
   return {
     title: path === '/' ? { absolute: title } : title,
     description,
+    robots: { index: true, follow: true, googleBot: { 'max-video-preview': -1, 'max-image-preview': 'large', 'max-snippet': -1 } },
     alternates: { canonical },
     openGraph: {
       ...(modifiedTime ? { type: 'article' as const, modifiedTime } : { type: 'website' as const }),

@@ -2,11 +2,14 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import PushpinTearFooter from '@/components/ui/pushpin-tear-footer';
+import { FooterContact } from '@/components/FooterContact';
 import { FOOTER_COLUMNS, SITE_META } from '@/config/site';
 import { safeExternalLinkProps } from '@/lib/security';
 
 export function Footer() {
+  const isHome = usePathname() === '/';
   const author = safeExternalLinkProps(SITE_META.author.githubUrl);
 
   return (
@@ -27,7 +30,7 @@ export function Footer() {
             <Link href="/" className="tpf-logo" aria-label="SnapDrop home">
               <Image src={SITE_META.logo.svgPath} width={34} height={34} alt={SITE_META.logo.alt} />
             </Link>
-            <a className="tpf-contact" href="#contact">Contact</a>
+            <Link className="tpf-contact" href={isHome ? "#contact" : "/#contact"}>Contact</Link>
           </div>
 
           <div className="tpf-content">
@@ -65,6 +68,7 @@ export function Footer() {
                 </nav>
               ))}
             </div>
+            {isHome && <FooterContact />}
           </div>
         </div>
       }

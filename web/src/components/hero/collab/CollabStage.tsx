@@ -19,18 +19,31 @@ function Scene({ layer }: { layer: Layer }) {
   const [left, top, width, height] = layer.box.map(n => n + '%');
   let visual;
   switch (layer.kind) {
-    case 'cards': visual = layer.text?.split('|').map(text => <span key={text}>{text}</span>); break;
     case 'capture': visual = <>
-      <div className="scene-capture-top"><i /><i /><i /></div>
-      <div className="scene-capture-image"><span>Checkout</span><b>Payment failed</b><span>Order reference</span></div>
-      </>; break;
+      <div className="scene-capture-top"><i /><i /><i /><span>orders / checkout</span></div>
+      <div className="scene-capture-image">
+        <div className="scene-billing">
+          <strong>Checkout</strong>
+          <span>Contact email</span>
+          <div className="scene-field">alex@example.com</div>
+          <span>Payment method</span>
+          <div className="scene-field">Card ending in 4242</div>
+        </div>
+        <div className="scene-order">
+          <strong>Order summary</strong>
+          <span>Subtotal <b>$48.00</b></span>
+          <span>Total <b>$48.00</b></span>
+          <div className="scene-pay">Place order</div>
+          <span className="scene-payment-error">Payment failed</span>
+        </div>
+      </div>
+    </>; break;
     case 'arrow': visual = (
       <svg viewBox="0 0 160 60" preserveAspectRatio="none" fill="none">
-        <path pathLength="1" d="M153 5Q102 3 68 35T8 50m18-14L8 50l20 5" stroke="#b63847" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        <path pathLength="1" d="M7 5Q67 0 154 52m-8-16 8 16-22-1" stroke="#b63847" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     ); break;
-    case 'voice': visual = <><span className="voice-dot" /><span className="scene-wave">{[5, 10, 7, 13, 8, 11, 5].map((height, i) => <i key={i} style={{ '--bar': height + 'px' } as CSSProperties} />)}</span><span>0:07</span></>; break;
-    case 'guides': visual = <span>24 px</span>; break;
+    case 'voice': visual = <><span className="voice-dot" /><span className="scene-wave">{[5, 10, 7, 13, 8, 11, 5].map((height, i) => <i key={i} style={{ '--bar': height + 'px' } as CSSProperties} />)}</span><span>Voice embedded · 0:07</span></>; break;
     default: visual = layer.text ? <span data-typed>{layer.text}</span> : null;
   }
 
@@ -59,12 +72,21 @@ export function CollabStage() {
       engine.current.pause(motionPaused.current);
     };
     const schedule = 'requestIdleCallback' in window;
-    const idle = schedule ? window.requestIdleCallback(() => void load(), { timeout: 1200 })
-      : globalThis.setTimeout(() => void load(), 100);
+    let idle: number | undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      idle = schedule ? window.requestIdleCallback(() => void load(), { timeout: 1200 })
+        : window.setTimeout(() => void load(), 100);
+    }, { threshold: .06 });
+    observer.observe(root);
     return () => {
       disposed = true;
-      if (schedule) window.cancelIdleCallback(idle as number);
-      else globalThis.clearTimeout(idle);
+      observer.disconnect();
+      if (idle !== undefined) {
+        if (schedule) window.cancelIdleCallback(idle);
+        else window.clearTimeout(idle);
+      }
       engine.current?.stop();
     };
   }, []);
@@ -82,12 +104,12 @@ export function CollabStage() {
   };
 
   return (
-    <figure className="collab-figure" id="watch-the-build" data-motion-paused={paused}>
-      <span className="sr-only">Illustrated preview of collaborators designing a SnapDrop landing page and annotating a screenshot.</span>
+    <figure className="collab-figure" data-motion-paused={paused}>
+      <span className="sr-only">Illustrated preview of SnapDrop capturing a checkout error, annotating it, adding a voice note, and copying a Google Drive link.</span>
       <div className="collab-stage" aria-hidden="true" ref={stage} data-paused={paused}>
         <div className="collab-titlebar">
           <span className="window-dots"><i /><i /><i /></span>
-          <span className="collab-filename">SnapDrop-landing.fig</span>
+          <span className="collab-filename">SnapDrop · Screenshot editor</span>
           <div className="collab-avatars">
             {actors.slice(0, 5).map(actor => <span key={actor.name} style={{ '--cursor-color': actor.color } as CSSProperties}>{actor.name[0]}</span>)}
             <span className="collab-avatar-more" style={{ '--cursor-color': '#40315f' } as CSSProperties}>+15</span>
@@ -102,7 +124,6 @@ export function CollabStage() {
             </div>
           </aside>
           <div className="collab-workspace" data-workspace>
-            <div className="collab-wireframe"><i /><i /><i /><i /></div>
             {layers.map(layer => <Scene key={layer.id} layer={layer} />)}
             <div className="collab-selection" data-selection hidden>{Array.from({ length: 8 }, (_, i) => <i key={i} />)}<span data-size /></div>
             {actors.map(actor => (
@@ -118,7 +139,7 @@ export function CollabStage() {
             <div className="collab-toolbar">{tools.map(([name, symbol]) => <span key={name} data-tool={name} title={name}>{symbol}</span>)}</div>
           </div>
           <aside className="collab-panel collab-design">
-            <b>Design</b>
+            <b>Annotation</b>
             <div className="design-values">{['X', 'Y', 'W', 'H', 'Radius', 'Fill'].map((name, i) => <span key={name}>{name}<output data-prop>{['965', '180', '230', '81', '16', '#FFFFFF'][i]}</output></span>)}</div>
           </aside>
         </div>

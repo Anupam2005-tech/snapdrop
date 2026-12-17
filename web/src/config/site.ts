@@ -399,83 +399,69 @@ export const CHANGELOG_ENTRIES = [
 
 export const SNAPDROP_IDENTITY_FAQ = {
   question: 'What is SnapDrop at sdrop.org?',
-  answer: 'SnapDrop at sdrop.org is a browser extension for capturing and annotating screenshots and screen recordings, with voice notes and private Google Drive saves. It is a separate product from the local file-sharing app at snapdrop.net.',
+  answer: "SnapDrop at sdrop.org is a browser extension for capturing and annotating screenshots and screen recordings. Use it to add voice notes, download your work, or save it privately to Google Drive. It is a separate product from the local file-sharing app at snapdrop.net.",
 };
 
 export const FAQ_ITEMS = [
   SNAPDROP_IDENTITY_FAQ,
   {
     question: 'How do I take and annotate a screenshot with SnapDrop?',
-    answer:
-      'Open SnapDrop from the browser toolbar and choose Capture Screenshot. In the editor, crop the image, draw arrows, add text, or cover private details. Download the result as a WebP, PNG, or JPEG, or save it to Google Drive.',
+    answer: "Open SnapDrop from the browser toolbar and choose Capture to take a screenshot of the visible tab. In the editor, crop the image, draw arrows, add text, or cover private details. Download the result as WebP, PNG, or JPEG, or choose Save to Drive.",
     link: { href: '/features', label: 'See capture and annotation tools' },
   },
   {
     question: 'How do I add a voice note to a screenshot, and what file goes to Drive?',
-    answer:
-      'Click Voice in the screenshot editor and record using your computer’s microphone. During export, SnapDrop combines the screenshot and audio into one WebM video. Whether you download it or save it to Drive, you get one playable file with the screenshot on screen and the voice note as its audio track.',
+    answer: "Select Voice note in the screenshot editor and record using your microphone. SnapDrop combines the annotated screenshot and the voice note into one playable WebM video. Whether you download it or save it to Google Drive, the screenshot is the image on screen and your voice is the audio track.",
   },
   {
     question: 'Can I use SnapDrop without giving it access to Google Drive?',
-    answer:
-      'Yes. Google sign-in is required to use the extension, and Drive access is optional. Leave Drive disconnected to download edited screenshots and WebM recordings directly to your device.',
+    answer: "Yes. Google sign-in is required to use the extension, and Drive access is optional. Leave Drive disconnected to download edited screenshots and WebM recordings directly to your device. If you later want to save a capture to Google Drive, connect Drive before choosing Save to Drive.",
     link: { href: '/docs/oauth', label: 'See Google sign-in and Drive permissions' },
   },
   {
     question: 'How do I install SnapDrop on Chrome, Edge, or Firefox?',
-    answer:
-      'Open the SnapDrop Install page, choose your browser, and follow the store or manual installation instructions. SnapDrop supports Chrome, Edge, Brave, Opera, Ulaa, and Firefox 140 or later.',
+    answer: "Open the SnapDrop Install page, choose your browser, and follow its store or manual installation instructions. SnapDrop supports Chrome, Edge, Brave, Opera, Ulaa, and Firefox 140 or later. If a browser does not have a store link on the Install page, use the manual instructions there.",
     link: { href: '/install', label: 'Install the SnapDrop browser extension' },
   },
   {
     question: 'How do I record my screen with audio in SnapDrop?',
-    answer:
-      'Open SnapDrop, select Record Screen, and choose what to share in the browser’s capture picker. Turn on the microphone to record commentary. Stop the recording to review it, then download the WebM or save it to Drive.',
+    answer: "Open SnapDrop, choose Record screen, and select what to share in your browser’s capture picker. Turn on the microphone to record commentary. When you stop recording, SnapDrop opens a review so you can check the clip and download the WebM file or save it to Google Drive.",
   },
   {
     question: 'Why does the SnapDrop extension ask me to sign in with Google?',
-    answer:
-      'The extension asks you to sign in with Google (using the openid scope) to identify your account session, remember AI opt-in locally, and enforce daily rate limits. This website itself is public and does not require sign-in.',
+    answer: "The extension asks you to sign in with Google (using the openid scope) to identify your account session, remember AI opt-in locally, and enforce daily rate limits. This website itself is public and does not require sign-in. Connecting Google Drive is a separate, optional step.",
   },
   {
     question: 'What does Google Drive access mean?',
-    answer:
-      'SnapDrop requests drive.file when you opt in during sign-in or connect Drive later. SnapDrop can only access files and folders it creates or that you explicitly select with Google Picker—it cannot read unrelated files in your Drive.',
+    answer: "SnapDrop requests drive.file when you opt in during sign-in or connect Drive later. SnapDrop can only access files and folders it creates or that you explicitly select with Google Picker—it cannot read unrelated files in your Drive. You can keep Drive disconnected and download your captures locally.",
   },
   {
     question: 'Are SnapDrop captures public?',
-    answer:
-      'No. Captures saved to Google Drive are private by default. You can optionally check "Let anyone with the link view this capture" for a specific upload.',
+    answer: "No. Captures saved to Google Drive are private by default. You can optionally check \"Let anyone with the link view this capture\" for a specific upload. Leave the option unchecked when you want to save the capture to your own Drive without enabling link sharing.",
   },
   {
     question: 'Can I annotate screen recordings?',
-    answer:
-      'Yes. After stopping a recording, you can crop, draw, add arrows and text, cover sensitive details, adjust brush and text sizes, add a voice note, grab a PNG still frame, or export one single annotated WebM.',
+    answer: "Yes. After stopping a recording, you can crop, draw, add arrows and text, cover sensitive details, adjust brush and text sizes, add a voice note, grab a PNG still frame, or export one single annotated WebM. Review the clip in the editor before you download or save it.",
   },
   {
     question: 'What does the optional AI feature send?',
-    answer:
-      'Optional AI annotations are off by default. If you turn them on, SnapDrop sends a scaled JPEG screenshot or sampled frame to Cloudflare Workers AI to suggest a short text annotation and bounding box for a visible UI error. No audio, full videos, or Drive files are sent.',
+    answer: "Optional AI annotations are off by default. If you turn them on, SnapDrop sends a scaled JPEG screenshot or sampled frame to Cloudflare Workers AI to suggest a short text annotation and bounding box for a visible UI error. No audio, full videos, or Drive files are sent.",
   },
   {
     question: 'Does SnapDrop generate images or video with AI?',
-    answer:
-      'No. SnapDrop never generates, edits, or synthesizes images or video using AI. The optional AI helper only returns short text annotation suggestions and coordinates.',
+    answer: "No. SnapDrop never generates, edits, or synthesizes images or video using AI. The optional AI helper only returns short text annotation suggestions and coordinates. You can use the regular editor to crop, draw arrows, add text, or cover parts of a screenshot or recording.",
   },
   {
     question: 'How do I install SnapDrop manually?',
-    answer:
-      'Visit the Install page to download a release archive (when available) or build locally, then load the unpacked folder in your Chromium browser or as a temporary add-on in Firefox about:debugging.',
+    answer: "Use the manual instructions on the Install page to build or download a package. In a Chromium browser, extract the ZIP and load the folder in developer mode. In Firefox, open about:debugging and select the extracted manifest.json as a temporary add-on. Firefox removes it when you restart.",
   },
   {
     question: 'How do I change the keyboard shortcut?',
-    answer:
-      'Open your browser’s extension shortcuts page (such as chrome://extensions/shortcuts or Firefox Manage Extension Shortcuts) to rebind the default Ctrl+Shift+S / Cmd+Shift+S shortcut. On Firefox, rebinding avoids a conflict with built-in Firefox Screenshots.',
+    answer: "Open your browser’s extension shortcuts page and find SnapDrop’s capture action to change its shortcut. The default is Ctrl+Shift+S on Windows and Linux and Cmd+Shift+S on macOS. In Firefox, change it if the shortcut conflicts with the browser’s built-in screenshot tool; the extension shortcut manager lets you choose a different combination.",
   },
   {
     question: 'How do I report a bug or request data deletion?',
-    answer:
-      'Use sdrop.org/report for private bug reports. For privacy or deletion requests, use the contact form in the website footer. Use GitHub Issues for public reports.',
+    answer: "Use sdrop.org/report to send a private bug report with your browser, what you tried, and what happened. For a privacy question or a data deletion request, use the contact form on the website. If you want to report an issue publicly, use the project’s GitHub Issues page.",
   },
 ];
 

@@ -34,8 +34,8 @@ export function BrowserMatrix() {
               <td><code>{browser.where}</code></td>
               <td>Google account</td>
               <td>{browser.storeUrl
-                ? <a {...safeExternalLinkProps(browser.storeUrl)}>Add to {browser.installName}</a>
-                : <a href="/install#manual-install">Manual installation</a>}</td>
+                ? <a {...safeExternalLinkProps(browser.storeUrl)} data-install-destination="store" data-install-browser={browser.installName}>Add to {browser.installName}</a>
+                : <a href="/install#manual-install" data-install-destination="instructions" data-install-browser={browser.installName}>Manual installation</a>}</td>
             </tr>
           ))}
         </tbody>

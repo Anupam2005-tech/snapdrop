@@ -1,29 +1,21 @@
 import Link from 'next/link';
-import { SITE_URL } from '@/config/site';
+import type { PagePath } from '@/config/site';
+import { buildPageGraph } from '@/lib/application-schema';
 import { JsonLd } from './JsonLd';
 
 export interface BreadcrumbItem {
   label: string;
-  href: string;
+  href: PagePath;
 }
 
 export function Breadcrumbs({ items }: { items: BreadcrumbItem[] }) {
   const fullItems: BreadcrumbItem[] = [{ label: 'Home', href: '/' }, ...items];
 
-  const schema = {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: fullItems.map((item, idx) => ({
-      '@type': 'ListItem',
-      position: idx + 1,
-      name: item.label,
-      item: `${SITE_URL}${item.href === '/' ? '' : item.href}`,
-    })),
-  };
+  const current = items.at(-1);
 
   return (
     <>
-      <JsonLd data={schema} />
+      {current && <JsonLd id="page-schema" data={buildPageGraph(current.href, fullItems)} />}
       <nav className="breadcrumbs" aria-label="Breadcrumb">
         {fullItems.map((item, index) => {
           const isLast = index === fullItems.length - 1;

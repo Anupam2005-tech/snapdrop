@@ -5,12 +5,17 @@ export function BrowserMarquee({ browsers }: { browsers: readonly string[] }) {
     <div className="home-browser-marquee">
       <div className="browser-marquee">
         <div className="marquee-track">
-          {[false, true].map(copy => (
-            <ul key={String(copy)} className="marquee-group" aria-label="Supported browsers" aria-hidden={copy || undefined}>
-              {browsers.map(name => (
-                <li className="marquee-card" key={name}><BrowserIcon name={name} />{name}</li>
+          {[0, 1].map(set => (
+            <div key={set} className="marquee-set" aria-hidden={set > 0 || undefined}>
+              {[0, 1].map(copy => (
+                <ul key={copy} className="marquee-group" aria-label={set === 0 && copy === 0 ? 'Supported browsers' : undefined}
+                  aria-hidden={copy > 0 || undefined}>
+                  {browsers.map(name => (
+                    <li className="marquee-card" key={name}><BrowserIcon name={name} />{name}</li>
+                  ))}
+                </ul>
               ))}
-            </ul>
+            </div>
           ))}
         </div>
       </div>

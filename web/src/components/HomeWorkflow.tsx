@@ -33,8 +33,8 @@ export function HomeWorkflow() {
   return (
     <div ref={root} className="home-workflow" onFocus={() => setSelected(true)}>
       <div className="home-workflow-preview" id="home-workflow-preview" data-step={steps[active].image}>
-        {steps.map((step, index) => <Image key={step.image} src={`/previews/${step.image}.webp`}
-          alt={step.alt} fill sizes="(max-width: 767px) 80vw, 480px" hidden={active !== index} />)}
+        <Image key={steps[active].image} src={`/previews/${steps[active].image}.webp`}
+          alt={steps[active].alt} fill loading="lazy" sizes="(max-width: 767px) 80vw, 480px" />
       </div>
       <ol className="home-workflow-steps" aria-label="SnapDrop workflow">
         {steps.map((step, index) => <li key={step.label}>

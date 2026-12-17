@@ -36,12 +36,26 @@ export function BrowserInstallProvider({ listings, children }: { listings: Listi
   </InstallContext.Provider>;
 }
 
-export function BrowserInstallLink({ className, fallback = 'Get SnapDrop', fallbackHref = '/install', onClick, arrow }: {
-  className?: string; fallback?: string; fallbackHref?: string; onClick?: () => void; arrow?: string;
+export function BrowserInstallLink({
+  className, fallback = 'Get SnapDrop', fallbackHref = '/install', onClick, arrow, icon, keepLabel,
+}: {
+  className?: string; fallback?: string; fallbackHref?: string; onClick?: () => void;
+  arrow?: string; icon?: ReactNode; keepLabel?: boolean;
 }) {
   const { browser, storeUrl } = useContext(InstallContext);
-  if (storeUrl) return <a href={storeUrl} className={className} onClick={onClick}>
-    Add to {browser} <span aria-hidden="true">{arrow ?? '↗'}</span>
-  </a>;
-  return <Link href={fallbackHref} className={className} onClick={onClick}>{fallback} <span aria-hidden="true">{arrow ?? '↘'}</span></Link>;
+  const indicator = icon ?? <span aria-hidden="true">{arrow ?? (storeUrl ? '↗' : '↘')}</span>;
+  const tracking = {
+    'data-install-destination': storeUrl ? 'store' : 'instructions',
+    'data-install-browser': browser ?? 'unknown',
+  };
+  if (storeUrl) return (
+    <a href={storeUrl} className={className} onClick={onClick} {...tracking}>
+      {keepLabel ? fallback : `Add to ${browser}`} {indicator}
+    </a>
+  );
+  return (
+    <Link href={fallbackHref} className={className} onClick={onClick} {...tracking}>
+      {fallback} {indicator}
+    </Link>
+  );
 }

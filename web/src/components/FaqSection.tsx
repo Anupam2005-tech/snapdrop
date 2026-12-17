@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { FAQ_ITEMS } from '@/config/site';
-import { JsonLd } from './JsonLd';
 import { KaraFaqSection, type FaqItem as KaraFaqItem } from './ui/karaui-faq-section';
 
 interface FaqItem {
@@ -19,7 +18,6 @@ interface FaqSectionProps {
   deepLink?: boolean;
   cta?: ReactNode;
   footer?: ReactNode;
-  includeSchema?: boolean;
   initialVisibleCount?: number;
 }
 
@@ -41,22 +39,8 @@ export function FaqSection({
   deepLink = true,
   cta,
   footer,
-  includeSchema = true,
   initialVisibleCount,
 }: FaqSectionProps) {
-  const faqSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: items.map((item) => ({
-      '@type': 'Question',
-      name: item.question,
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: item.answer,
-      },
-    })),
-  };
-
   const mappedItems: KaraFaqItem[] = items.map((item, index) => ({
     id: toFaqId(item.question, index),
     question: item.question,
@@ -71,8 +55,6 @@ export function FaqSection({
   }));
 
   return (
-    <>
-      {includeSchema && <JsonLd data={faqSchema} />}
       <KaraFaqSection
         items={mappedItems}
         initialVisibleCount={initialVisibleCount}
@@ -85,6 +67,5 @@ export function FaqSection({
         cta={cta}
         footer={footer}
       />
-    </>
   );
 }

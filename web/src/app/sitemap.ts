@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
-import { PAGES, SITE_META, SITE_URL } from '@/config/site';
+import { SEARCH_ORIGIN } from '@/config/search';
+import { PAGES, SITE_META } from '@/config/site';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const updated: Record<string, string> = {
@@ -9,7 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/changelog': SITE_META.lastUpdated.changelog,
   };
   return Object.keys(PAGES).map((path) => ({
-    url: path === '/' ? SITE_URL : SITE_URL + path,
+    url: path === '/' ? SEARCH_ORIGIN : SEARCH_ORIGIN + path,
     ...(updated[path] ? { lastModified: updated[path] } : {}),
   }));
 }

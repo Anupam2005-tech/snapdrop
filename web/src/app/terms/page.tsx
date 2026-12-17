@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
-import { JsonLd } from '@/components/JsonLd';
 import { buildPageMetadata } from '@/lib/seo';
 import { safeExternalLinkProps } from '@/lib/security';
 import { SITE_META, SITE_URL } from '@/config/site';
@@ -11,19 +10,8 @@ export default function TermsPage() {
   const googlePermissions = safeExternalLinkProps('https://myaccount.google.com/permissions');
   const repoLink = safeExternalLinkProps(SITE_META.repo);
 
-  const termsSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'WebPage',
-    name: `${SITE_META.name} Terms of Service`,
-    url: `${SITE_URL}/terms`,
-    dateModified: SITE_META.lastUpdated.terms,
-    isPartOf: { '@type': 'WebSite', name: SITE_META.name, url: SITE_URL },
-  };
-
   return (
     <div className="prose">
-      <JsonLd id="terms-schema" data={termsSchema} />
-
       <section className="section-block">
         <Breadcrumbs items={[{ label: 'Terms of Service', href: '/terms' }]} />
         <time className="eyebrow" dateTime={SITE_META.lastUpdated.terms}>

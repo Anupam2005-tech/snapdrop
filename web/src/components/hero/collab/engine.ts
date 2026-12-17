@@ -94,10 +94,11 @@ export function playStage(root: HTMLElement) {
     }
 
     const mobile = phone.matches;
+    let labelsLeft = 6;
     for (const [i, actor] of actors.entries()) {
       const node = actorNodes[i];
       const isMobileActor = [0, 1, 4, 6, 10, 11, 15, 18].includes(i);
-      node.hidden = !still && mobile && !isMobileActor;
+      node.hidden = mobile && !isMobileActor;
       if (node.hidden) continue;
       let target = actor.home;
       let pressed = false;
@@ -108,7 +109,7 @@ export function playStage(root: HTMLElement) {
         target = smoothPath(actor.home, end, (time - step.t + .7) / .7, i + step.t);
         pressed = time >= step.t && p < .98;
       } else if (!still && time > 16.4 && !mobile) {
-        target = smoothPath(actor.home, [27 + (i % 7) * 8, 67 + (i % 3) * 7], (time - 16.4) / 1.3, i);
+        target = smoothPath(actor.home, [50 + Math.cos(i * 2.4) * (20 + i % 4 * 6), 53 + Math.sin(i * 2.4) * (19 + i % 5 * 5)], (time - 16.4) / 1.3, i);
       }
       if (!still && pointer && Math.hypot(target[0] - pointer[0], target[1] - pointer[1]) < 20) {
         target = [target[0] + Math.sin(time * 12 + i) * 1.2, target[1] - .8];
@@ -120,6 +121,10 @@ export function playStage(root: HTMLElement) {
       }
       const x = Math.min(width - (mobile ? 45 : 48), motion.x * width / 100) + (still ? 0 : Math.sin(time * 2 + i) * .6);
       const y = motion.y * height / 100 + (still ? 0 : Math.cos(time * 2 + i) * .6);
+      const belowTag = motion.y + 100 * 34 / Math.max(1, height);
+      const safeTag = labelsLeft > 0 && (belowTag < 28 || motion.y > 68 || motion.x > 57);
+      node.toggleAttribute('data-name-visible', safeTag);
+      if (safeTag) labelsLeft--;
       node.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
       node.style.setProperty('--tilt', Math.max(-6, Math.min(6, motion.vx * .12)) + 'deg');
       node.style.opacity = still ? '1' : String(clamp((time - i * .06) * 3));

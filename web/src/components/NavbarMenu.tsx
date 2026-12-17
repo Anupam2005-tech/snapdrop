@@ -15,7 +15,8 @@ const items = [
 
 function StarLink({ repo, compact = false, onClick }: { repo: string; compact?: boolean; onClick?: () => void }) {
   return (
-    <a className={compact ? "sd-star sd-star-compact" : "sd-star"} href={repo} onClick={onClick} target="_blank" rel="noopener noreferrer" aria-label="Star SnapDrop on GitHub">
+    <a className={compact ? "sd-star sd-star-compact" : "sd-star"} href={repo} onClick={onClick} target="_blank" rel="noopener noreferrer"
+      aria-label={compact ? "Star SnapDrop on GitHub" : "Star us on GitHub"}>
       <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
         <path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38l-.01-1.49c-2.23.49-2.7-.95-2.7-.95-.36-.92-.89-1.16-.89-1.16-.73-.5.06-.49.06-.49.8.06 1.22.82 1.22.82.72 1.22 1.88.87 2.34.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.58.82-2.14-.08-.2-.35-1.01.08-2.11 0 0 .67-.21 2.2.82a7.66 7.66 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.43 1.1.16 1.91.08 2.11.51.56.82 1.27.82 2.14 0 3.07-1.87 3.75-3.65 3.95.29.25.54.74.54 1.49l-.01 2.19c0 .21.15.46.55.38A8 8 0 0 0 8 0Z" />
       </svg>
@@ -28,7 +29,7 @@ function InstallLink({ onClick }: { onClick?: () => void }) {
   return <Link href="/install" className="nav-cta sd-nav-install" onClick={onClick}>
     Get SnapDrop
     <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-      <path d="m4 4 8 8M6 12h6V6" />
+      <path d="M3 8h10m-4-4 4 4-4 4" />
     </svg>
   </Link>;
 }

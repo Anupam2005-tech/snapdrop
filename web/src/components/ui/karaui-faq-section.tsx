@@ -45,6 +45,7 @@ export interface KaraFaqSectionProps {
   footer?: ReactNode;
   deepLink?: boolean;
   className?: string;
+  initialVisibleCount?: number;
 }
 
 const PANEL_TRANSITION: Transition = { duration: 0.32, ease: EASE_OUT };
@@ -96,12 +97,15 @@ export function KaraFaqSection({
   footer,
   deepLink = false,
   className,
+  initialVisibleCount,
 }: KaraFaqSectionProps) {
   const reduce = useReducedMotion();
   const baseId = useId();
   const [internal, setInternal] = useState<string[]>(defaultValue);
   const open = value ?? internal;
   const [query, setQuery] = useState("");
+  const [showAll, setShowAll] = useState(false);
+  const [hashTarget, setHashTarget] = useState<string | null>(null);
 
   const setOpen = useCallback(
     (next: string[]) => {
@@ -133,22 +137,33 @@ export function KaraFaqSection({
   useEffect(() => {
     if (!deepLink) return;
     const openFromHash = () => {
-      const id = decodeURIComponent(window.location.hash.slice(1));
-      if (!id || !items.some((item) => item.id === id)) return;
-      const { open: current, type: mode, setOpen: set, reduce: still } = latest.current;
-      if (!current.includes(id)) {
-        set(mode === "single" ? [id] : [...current, id]);
-      }
-      document.getElementById(id)?.scrollIntoView({
-        block: "nearest",
-        behavior: still ? "auto" : "smooth",
-      });
+      let id: string;
+      try { id = decodeURIComponent(window.location.hash.slice(1)); }
+      catch { return; }
+      const index = items.findIndex(item => item.id === id);
+      if (index < 0) return;
+      if (initialVisibleCount !== undefined && index >= initialVisibleCount) setShowAll(true);
+      setQuery("");
+      const { open: current, type: mode, setOpen: set } = latest.current;
+      if (!current.includes(id)) set(mode === "single" ? [id] : [...current, id]);
+      setHashTarget(id);
     };
     openFromHash();
     window.addEventListener("hashchange", openFromHash);
     return () => window.removeEventListener("hashchange", openFromHash);
-  }, [deepLink, items]);
+  }, [deepLink, items, initialVisibleCount]);
 
+  useEffect(() => {
+    if (!hashTarget) return;
+    document.getElementById(hashTarget)?.scrollIntoView({
+      block: "start",
+      behavior: reduce ? "instant" : "smooth",
+    });
+    setHashTarget(null);
+  }, [hashTarget, reduce]);
+
+  const visibleCount = initialVisibleCount ?? items.length;
+  const limited = !showAll && !query.trim() && visibleCount < items.length;
   const filtered = useMemo(() => items.filter((item) => matches(item, query)), [items, query]);
   const layoutTransition = reduce ? { duration: 0 } : SPRING_LAYOUT;
 
@@ -202,11 +217,12 @@ export function KaraFaqSection({
         </div>
 
         <div className="karaui-faq-main">
-          <motion.div layoutRoot className="karaui-faq-list">
+          <motion.div layoutRoot className="karaui-faq-list" id={`${baseId}-faq-list`}>
             <AnimatePresence initial={false} mode="popLayout">
-              {filtered.map((item) => (
+              {filtered.map((item, index) => (
                 <FaqRow
                   key={item.id}
+                  hidden={limited && index >= visibleCount}
                   item={item}
                   baseId={baseId}
                   open={open.includes(item.id)}
@@ -245,6 +261,12 @@ export function KaraFaqSection({
               ) : null}
             </AnimatePresence>
           </motion.div>
+          {limited ? <button className="button-secondary karaui-faq-more" type="button"
+            aria-expanded={false} aria-controls={`${baseId}-faq-list`}
+            onClick={() => {
+              setShowAll(true);
+              requestAnimationFrame(() => document.getElementById(`${baseId}-${items[visibleCount].id}-trigger`)?.focus());
+            }}>Show more <span aria-hidden="true">→</span></button> : null}
           {footer ? <div className="karaui-faq-footer">{footer}</div> : null}
         </div>
 
@@ -263,6 +285,7 @@ function FaqRow({
   reduce,
   layoutTransition,
   onToggle,
+  hidden,
 }: {
   item: FaqItem;
   baseId: string;
@@ -272,6 +295,7 @@ function FaqRow({
   reduce: boolean | null;
   layoutTransition: Transition;
   onToggle: () => void;
+  hidden: boolean;
 }) {
   const triggerId = `${baseId}-${item.id}-trigger`;
   const panelId = `${baseId}-${item.id}-panel`;
@@ -279,6 +303,7 @@ function FaqRow({
   return (
     <motion.div
       layout="position"
+      hidden={hidden}
       id={deepLink ? item.id : undefined}
       initial={{ opacity: 0, scale: reduce ? 1 : 0.97 }}
       animate={{ opacity: 1, scale: 1 }}

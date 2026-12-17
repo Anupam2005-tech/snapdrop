@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Pause, Play } from 'lucide-react';
 import { actors, layers, tools, type Layer } from './script';
 import type { playStage } from './engine';
 import './stage.css';
@@ -43,6 +44,8 @@ export function CollabStage() {
   const stage = useRef<HTMLDivElement>(null);
   const engine = useRef<ReturnType<typeof playStage>>(null);
   const pendingReplay = useRef(false);
+  const motionPaused = useRef(false);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     const root = stage.current;
@@ -53,6 +56,7 @@ export function CollabStage() {
       if (disposed) return;
       engine.current = playStage(root);
       if (pendingReplay.current) engine.current.replay();
+      engine.current.pause(motionPaused.current);
     };
     const schedule = 'requestIdleCallback' in window;
     const idle = schedule ? window.requestIdleCallback(() => void load(), { timeout: 1200 })
@@ -68,19 +72,26 @@ export function CollabStage() {
   const replay = () => {
     pendingReplay.current = true;
     engine.current?.replay();
+    engine.current?.pause(motionPaused.current);
+  };
+
+  const toggleMotion = () => {
+    motionPaused.current = !motionPaused.current;
+    setPaused(motionPaused.current);
+    engine.current?.pause(motionPaused.current);
   };
 
   return (
-    <figure className="collab-figure" id="watch-the-build">
+    <figure className="collab-figure" id="watch-the-build" data-motion-paused={paused}>
       <span className="sr-only">Illustrated preview of collaborators designing a SnapDrop landing page and annotating a screenshot.</span>
-      <div className="collab-stage" aria-hidden="true" ref={stage}>
+      <div className="collab-stage" aria-hidden="true" ref={stage} data-paused={paused}>
         <div className="collab-titlebar">
           <span className="window-dots"><i /><i /><i /></span>
           <span className="collab-filename">SnapDrop-landing.fig</span>
           <div className="collab-avatars">
-            {actors.map(actor => <span key={actor.name} style={{ '--cursor-color': actor.color } as CSSProperties}>{actor.name[0]}</span>)}
+            {actors.slice(0, 5).map(actor => <span key={actor.name} style={{ '--cursor-color': actor.color } as CSSProperties}>{actor.name[0]}</span>)}
+            <span className="collab-avatar-more" style={{ '--cursor-color': '#40315f' } as CSSProperties}>+15</span>
           </div>
-          <span className="collab-online">20 online</span>
           <span className="collab-share">Share</span>
         </div>
         <div className="collab-body">
@@ -91,6 +102,7 @@ export function CollabStage() {
             </div>
           </aside>
           <div className="collab-workspace" data-workspace>
+            <div className="collab-wireframe"><i /><i /><i /><i /></div>
             {layers.map(layer => <Scene key={layer.id} layer={layer} />)}
             <div className="collab-selection" data-selection hidden>{Array.from({ length: 8 }, (_, i) => <i key={i} />)}<span data-size /></div>
             {actors.map(actor => (
@@ -114,6 +126,11 @@ export function CollabStage() {
       <figcaption className="collab-caption">
         <div>
           <button type="button" onClick={replay}>Replay <span aria-hidden="true">↻</span></button>
+          <button type="button" className="hero-motion-toggle" onClick={toggleMotion}
+            aria-label={paused ? 'Resume hero animation' : 'Pause hero animation'}
+            title={paused ? 'Resume hero animation' : 'Pause hero animation'}>
+            {paused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
+          </button>
         </div>
       </figcaption>
     </figure>

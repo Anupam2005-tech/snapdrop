@@ -351,8 +351,8 @@ export const ROADMAP_ITEMS: Array<{
   },
   {
     id: 'write',
-    status: 'beta',
-    badgeLabel: 'Beta',
+    status: 'shipped',
+    badgeLabel: 'Shipped',
     title: 'Write it up',
     summary:
       'Send bug reports privately from the site, and try optional text-based AI suggestions inside the editor.',

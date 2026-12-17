@@ -1,13 +1,10 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ROADMAP_ITEMS } from '@/config/site';
 import { ProductIcon, type ProductIconName } from './ProductIcon';
-import { Stack } from '@/components/ui/isometric/stack';
-import { Laptop } from '@/components/ui/isometric/laptop';
-import { Nodes } from '@/components/ui/isometric/nodes';
-import { Bars } from '@/components/ui/isometric/bars';
 
 const icons: Record<string, ProductIconName> = {
   markup: 'annotate',
@@ -18,40 +15,28 @@ const icons: Record<string, ProductIconName> = {
 
 const statusIcons = { shipped: '✓', beta: '●', planned: '○' };
 
-function IsometricScene({ id }: { id: string }): ReactNode {
-  switch (id) {
-    case 'markup':
-      return <Stack className="artwork-figure roadmap-iso" intensity={0.75} label="Mark it up annotation layers" />;
-    case 'record':
-      return <Laptop className="artwork-figure roadmap-iso" intensity={0.75} label="Screen recording preview" />;
-    case 'write':
-      return <Nodes className="artwork-figure roadmap-iso" intensity={0.75} label="Bug report and AI annotation nodes" />;
-    case 'clip-trim':
-    default:
-      return (
-        <Bars
-          className="artwork-figure roadmap-iso"
-          intensity={0.75}
-          data={[26, 54, 42, 74, 62, 48, 34, 22]}
-          labels={['0:01', '0:02', '0:03', '0:04', '0:05', '0:06', '0:07', '0:08']}
-          label="Recording timeline trim bars"
-        />
-      );
-  }
+function RoadmapPreview({ id }: { id: string }) {
+  if (id === 'markup' || id === 'record') return (
+    <Image src={id === 'markup' ? '/previews/annotate.webp' : '/previews/record.webp'}
+      alt={id === 'markup' ? 'SnapDrop editor with a screenshot annotation' : 'SnapDrop reviewing a screen recording'}
+      width={1152} height={720} sizes="(max-width: 767px) 85vw, 540px" />
+  );
+
+  if (id === 'write') return <div className="home-roadmap-example" aria-hidden="true">
+    <div><strong>Bug report</strong><span>Profile settings</span></div>
+    <p>Saving changes returns an error.</p>
+    <div className="home-roadmap-example-note"><strong>AI suggestion</strong><span>Unable to save changes</span></div>
+  </div>;
+
+  return <div className="home-roadmap-example home-roadmap-trim" aria-hidden="true">
+    <div><strong>Trim recording</strong><span>00:04 – 00:12</span></div>
+    <div className="home-trim-track">{Array.from({ length: 14 }, (_, index) => <i key={index} />)}<span /></div>
+    <div><span>00:00</span><span>00:16</span></div>
+  </div>;
 }
 
 export function RoadmapCards({ detailed = false }: { detailed?: boolean }) {
-  const [activeIndex, setActiveIndex] = useState(2);
-  const [hovered, setHovered] = useState(false);
-
-  useEffect(() => {
-    if (detailed || hovered) return;
-    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const timer = window.setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % ROADMAP_ITEMS.length);
-    }, 3200);
-    return () => window.clearInterval(timer);
-  }, [detailed, hovered]);
+  const [activeIndex, setActiveIndex] = useState(0);
 
   if (detailed) {
     return (
@@ -84,84 +69,28 @@ export function RoadmapCards({ detailed = false }: { detailed?: boolean }) {
 
   return (
     <>
-      <div className="roadmap-showcase">
-        <div className="roadmap-stage-col">
-          <div className="roadmap-stage" data-status={activeItem.status}>
-            <div className="roadmap-stage-bar">
-              <span className="roadmap-stage-step">
-                0{activeIndex + 1} · {activeItem.title}
-              </span>
-              <span className="roadmap-status">
-                <span className="roadmap-status-mark" aria-hidden="true">{statusIcons[activeItem.status]}</span>
-                {activeItem.badgeLabel}
-              </span>
-            </div>
-            <div className="roadmap-stage-viewport">
-              {ROADMAP_ITEMS.map((item, idx) => (
-                <div
-                  key={item.id}
-                  className="roadmap-stage-slide"
-                  data-active={idx === activeIndex}
-                  aria-hidden={idx !== activeIndex}
-                >
-                  <IsometricScene id={item.id} />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div
-          className="roadmap-rows"
-          role="list"
-          onMouseEnter={() => setHovered(true)}
-          onMouseLeave={() => setHovered(false)}
-        >
-          {ROADMAP_ITEMS.map((item, idx) => {
-            const isActive = idx === activeIndex;
-            const num = `0${idx + 1}`;
-            return (
-              <div
-                key={item.id}
-                id={item.id}
-                role="listitem"
-                className="roadmap-row"
-                data-active={isActive}
-                data-status={item.status}
-              >
-                <button
-                  type="button"
-                  className="roadmap-row-trigger"
-                  aria-expanded={isActive}
-                  onMouseEnter={() => setActiveIndex(idx)}
-                  onFocus={() => setActiveIndex(idx)}
-                  onClick={() => setActiveIndex(idx)}
-                >
-                  <span className="roadmap-row-num" aria-hidden="true">{num}</span>
-                  <span className="roadmap-row-title">{item.title}</span>
-                  {isActive ? (
-                    <span className="roadmap-row-active-tag">
-                      <span aria-hidden="true">◀</span> active
-                    </span>
-                  ) : (
-                    <span className="roadmap-status">
-                      <span className="roadmap-status-mark" aria-hidden="true">{statusIcons[item.status]}</span>
-                      {item.badgeLabel}
-                    </span>
-                  )}
-                </button>
-                {isActive && (
-                  <div className="roadmap-row-body">
-                    <p>{item.summary}</p>
-                    <div className="roadmap-row-mobile-stage" data-status={item.status}>
-                      <IsometricScene id={item.id} />
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+      <div className="home-roadmap-layout">
+        <ul className="home-roadmap-rows" aria-label="Roadmap features">
+          {ROADMAP_ITEMS.map((item, index) => (
+            <li key={item.id} id={item.id} data-status={item.status} data-active={index === activeIndex}>
+              <button type="button" aria-pressed={index === activeIndex} aria-controls="home-roadmap-preview"
+                onClick={() => setActiveIndex(index)} onPointerEnter={event => {
+                  if (event.pointerType === 'mouse') setActiveIndex(index);
+                }}>
+                <span className="product-icon"><ProductIcon name={icons[item.id]} /></span>
+                <span>{item.title}</span>
+                <span className="roadmap-status">
+                  <span className="roadmap-status-mark" aria-hidden="true">{statusIcons[item.status]}</span>
+                  {item.badgeLabel}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <figure className="home-roadmap-preview" id="home-roadmap-preview">
+          <div className="home-roadmap-visual"><RoadmapPreview id={activeItem.id} /></div>
+          <figcaption><strong>{activeItem.title}</strong><p>{activeItem.summary}</p></figcaption>
+        </figure>
       </div>
 
       <Link href="/report" className="roadmap-feedback">

@@ -83,15 +83,13 @@
 .tpf-lower { padding: .35rem 0 1rem; }
 .tpf-word {
   display: block;
-  width: fit-content;
-  margin: 0 auto .8rem;
-  font-size: clamp(3.8rem,13vw,10rem);
-  font-weight: 650;
-  line-height: 1;
-  letter-spacing: -.065em;
+  width: 100%;
+  margin: 0 auto 32px;
   color: var(--tpf-ink);
   text-decoration: none;
 }
+.tpf-word svg { display: block; width: 100%; height: auto; overflow: visible; }
+.tpf-word text { fill: currentColor; font: 650 244px var(--display); letter-spacing: -.055em; }
 .tpf-word:hover { color: var(--tpf-accent); }
 .tpf-print {
   display: flex;
@@ -121,3 +119,6 @@
   .tpf-print { display: block; }
   .tpf-pin { width: 45px; height: 84px; }
 }
+
+body:has(.snapdrop-hero) .tpf-content { padding-bottom: 112px; }
+body:has(.snapdrop-hero) :is(.tpf-tools button,.tpf-contact) { border-radius: 10px; }

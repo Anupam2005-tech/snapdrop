@@ -20,6 +20,7 @@ interface FaqSectionProps {
   cta?: ReactNode;
   footer?: ReactNode;
   includeSchema?: boolean;
+  initialVisibleCount?: number;
 }
 
 function toFaqId(question: string, index: number): string {
@@ -41,6 +42,7 @@ export function FaqSection({
   cta,
   footer,
   includeSchema = true,
+  initialVisibleCount,
 }: FaqSectionProps) {
   const faqSchema = {
     '@context': 'https://schema.org',
@@ -73,6 +75,7 @@ export function FaqSection({
       {includeSchema && <JsonLd data={faqSchema} />}
       <KaraFaqSection
         items={mappedItems}
+        initialVisibleCount={initialVisibleCount}
         eyebrow={eyebrow}
         heading={heading}
         description={description}

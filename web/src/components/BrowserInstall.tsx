@@ -36,12 +36,12 @@ export function BrowserInstallProvider({ listings, children }: { listings: Listi
   </InstallContext.Provider>;
 }
 
-export function BrowserInstallLink({ className, fallback = 'Get SnapDrop', fallbackHref = '/install', onClick }: {
-  className?: string; fallback?: string; fallbackHref?: string; onClick?: () => void;
+export function BrowserInstallLink({ className, fallback = 'Get SnapDrop', fallbackHref = '/install', onClick, arrow }: {
+  className?: string; fallback?: string; fallbackHref?: string; onClick?: () => void; arrow?: string;
 }) {
   const { browser, storeUrl } = useContext(InstallContext);
   if (storeUrl) return <a href={storeUrl} className={className} onClick={onClick}>
-    Add to {browser} <span aria-hidden="true">↗</span>
+    Add to {browser} <span aria-hidden="true">{arrow ?? '↗'}</span>
   </a>;
-  return <Link href={fallbackHref} className={className} onClick={onClick}>{fallback} <span aria-hidden="true">↘</span></Link>;
+  return <Link href={fallbackHref} className={className} onClick={onClick}>{fallback} <span aria-hidden="true">{arrow ?? '↘'}</span></Link>;
 }

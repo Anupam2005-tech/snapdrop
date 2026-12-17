@@ -201,7 +201,7 @@ export default function HomePage() {
             includeSchema={false}
             cta={
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                <p style={{ margin: 0, fontSize: '0.88rem', fontWeight: 600, color: 'var(--ink)' }}>
+                <p style={{ margin: 0, fontSize: '1.125rem', fontWeight: 650, letterSpacing: '-0.02em', color: 'var(--ink)' }}>
                   Still have questions? Send us a note
                 </p>
                 <PaperPlane

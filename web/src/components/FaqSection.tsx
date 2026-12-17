@@ -36,7 +36,7 @@ export function FaqSection({
   eyebrow = 'FAQ',
   heading = 'Frequently asked questions.',
   description = 'Everything you need to know about capturing, annotating, voice notes, and saving to Google Drive.',
-  searchable = true,
+  searchable = false,
   deepLink = true,
   cta,
   footer,

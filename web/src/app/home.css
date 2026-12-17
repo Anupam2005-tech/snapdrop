@@ -328,6 +328,18 @@
   .roadmap-row-body { padding-left: .65rem; }
 }
 
+.home-contact-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(19rem, 27.5rem);
+  gap: clamp(1.75rem, 5vw, 4.25rem);
+  align-items: center;
+}
+.home-contact-copy { max-width: 32rem; }
+@media (max-width: 900px) {
+  .home-contact-grid { grid-template-columns: minmax(0, 1fr); }
+  .home-contact-copy { max-width: none; }
+}
+
 .snapdrop-hero ~ .section-block em.accent::after { content: none; }
 @media (max-width: 760px) {
   .intro-card { grid-template-columns: 1fr; }

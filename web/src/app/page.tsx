@@ -11,6 +11,7 @@ import './home.css';
 import { HowItWorks } from '@/components/ui/how-it-works';
 import { RoadmapCards } from '@/components/RoadmapCards';
 import { FaqSection } from '@/components/FaqSection';
+import { PaperPlane } from '@/components/ui/paper-plane';
 import { CtaBanner } from '@/components/CtaBanner';
 import { Reveal } from '@/components/Reveal';
 import { buildPageMetadata } from '@/lib/seo';
@@ -192,15 +193,31 @@ export default function HomePage() {
         <RoadmapCards />
       </section>
 
-      {/* FAQ */}
+      {/* FAQ + PaperPlane CTA */}
       <section id="faq" className="section-block section-divider" aria-label="Frequently asked questions">
         <Reveal>
-          <FaqSection items={FAQ_ITEMS.slice(0, 5)} includeSchema={false} />
-          <div className="button-row">
-            <Link href="/faq" className="button-secondary">
-              View all questions &amp; troubleshooting <span aria-hidden="true">→</span>
-            </Link>
-          </div>
+          <FaqSection
+            items={FAQ_ITEMS.slice(0, 10)}
+            includeSchema={false}
+            cta={
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                <p style={{ margin: 0, fontSize: '0.88rem', fontWeight: 600, color: 'var(--ink)' }}>
+                  Still have questions? Send us a note
+                </p>
+                <PaperPlane
+                  to="SnapDrop"
+                  watermark={false}
+                  sentTitle="Your letter is in the air"
+                  placeholder="Write anything — a hello, a bug, an idea…"
+                />
+              </div>
+            }
+            footer={
+              <Link href="/faq" className="button-secondary">
+                View all questions &amp; troubleshooting <span aria-hidden="true">→</span>
+              </Link>
+            }
+          />
         </Reveal>
       </section>
 

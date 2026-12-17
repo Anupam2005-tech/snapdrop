@@ -1,6 +1,8 @@
-import { FAQ_ITEMS } from '@/config/site';
+import type { ReactNode } from 'react';
 import Link from 'next/link';
+import { FAQ_ITEMS } from '@/config/site';
 import { JsonLd } from './JsonLd';
+import { KaraFaqSection, type FaqItem as KaraFaqItem } from './ui/karaui-faq-section';
 
 interface FaqItem {
   question: string;
@@ -10,13 +12,34 @@ interface FaqItem {
 
 interface FaqSectionProps {
   items?: FaqItem[];
-  heading?: string;
+  eyebrow?: ReactNode;
+  heading?: ReactNode;
+  description?: ReactNode;
+  searchable?: boolean;
+  deepLink?: boolean;
+  cta?: ReactNode;
+  footer?: ReactNode;
   includeSchema?: boolean;
+}
+
+function toFaqId(question: string, index: number): string {
+  const slug = question
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+  return slug || `faq-${index + 1}`;
 }
 
 export function FaqSection({
   items = FAQ_ITEMS,
+  eyebrow = 'FAQ',
   heading = 'Frequently asked questions.',
+  description = 'Everything you need to know about capturing, annotating, voice notes, and saving to Google Drive.',
+  searchable = true,
+  deepLink = true,
+  cta,
+  footer,
   includeSchema = true,
 }: FaqSectionProps) {
   const faqSchema = {
@@ -32,32 +55,33 @@ export function FaqSection({
     })),
   };
 
+  const mappedItems: KaraFaqItem[] = items.map((item, index) => ({
+    id: toFaqId(item.question, index),
+    question: item.question,
+    searchText: item.answer,
+    answer: item.link ? (
+      <>
+        {item.answer} <Link href={item.link.href}>{item.link.label}</Link>.
+      </>
+    ) : (
+      item.answer
+    ),
+  }));
+
   return (
     <>
       {includeSchema && <JsonLd data={faqSchema} />}
-      <div className="section-header">
-        <div>
-          <h2>{heading}</h2>
-        </div>
-      </div>
-      <div className="faq-list">
-        {items.map((item, index) => (
-          <details
-            key={item.question}
-            className="faq-item"
-            open={index === 0}
-          >
-            <summary>
-              <span>{item.question}</span>
-              <span aria-hidden="true">+</span>
-            </summary>
-            <p className="faq-answer">
-              {item.answer}{item.link && <> <Link href={item.link.href}>{item.link.label}</Link>.</>}
-            </p>
-          </details>
-        ))}
-      </div>
+      <KaraFaqSection
+        items={mappedItems}
+        eyebrow={eyebrow}
+        heading={heading}
+        description={description}
+        defaultValue={mappedItems[0] ? [mappedItems[0].id] : []}
+        searchable={searchable}
+        deepLink={deepLink}
+        cta={cta}
+        footer={footer}
+      />
     </>
   );
 }
-

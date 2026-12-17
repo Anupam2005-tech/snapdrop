@@ -3,7 +3,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import PushpinTearFooter from '@/components/ui/pushpin-tear-footer';
-import { PaperPlane } from '@/components/ui/paper-plane';
 import { FOOTER_COLUMNS, SITE_META } from '@/config/site';
 import { safeExternalLinkProps } from '@/lib/security';
 
@@ -72,7 +71,6 @@ export function Footer() {
                 </nav>
               ))}
             </div>
-            <PaperPlane />
           </div>
         </div>
       }

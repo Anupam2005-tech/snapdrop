@@ -1,6 +1,8 @@
 import { BrowserInstallLink } from '@/components/BrowserInstall';
 import Link from 'next/link';
+import Image from 'next/image';
 import { CollabStage } from '@/components/hero/collab/CollabStage';
+import { HeroMotion } from '@/components/hero/HeroMotion';
 import { BrowserMarquee } from '@/components/BrowserMarquee';
 import { ProductIcon } from '@/components/ProductIcon';
 import { FeatureGrid } from '@/components/FeatureGrid';
@@ -39,13 +41,24 @@ export default function HomePage() {
     <>
       <JsonLd id="home-schema" data={[websiteSchema, authorSchema, applicationSchema]} />
       <section className="hero snapdrop-hero" aria-labelledby="hero-heading">
-        <div className="hero-dot-zone">
+        <HeroMotion>
           <DotGrid className="landing-dot-grid" baseColor="#a9a5c3" activeColor="#8066db"
             dotSize={1.65} gap={22.35} proximity={132} strength={0.32} bounce={0.28}
             tension={0.35} shockRadius={190} shockStrength={2.6} returnDuration={1.05}
             opacity={0.43} swell={0.4} stretch={0.16} glow={0.13} dpr={1.5} intro={false} />
           <div className="hero-copy">
-            <h1 id="hero-heading">Screenshots that <em className="hero-highlight">explain</em> themselves.</h1>
+            <h1 id="hero-heading" aria-label="Screenshots that explain themselves.">
+              Screenshots that{' '}
+              <span className="hero-inline">
+                <span className="hero-inline-icon" aria-hidden="true">
+                  <Image className="hero-icon-capture" src="/cam.svg" alt="" width={120} height={140} loading="eager" />
+                  <Image className="hero-icon-annotate" src="/cursor.svg" alt="" width={120} height={140} loading="eager" />
+                  <Image className="hero-icon-explain" src="/mic.svg" alt="" width={120} height={140} loading="eager" />
+                </span>
+                <em className="hero-highlight">explain</em>
+              </span>{' '}
+              themselves.
+            </h1>
             <p className="hero-summary">Capture, annotate, add a voice note, and drop it privately into Google Drive.</p>
             <div className="button-row">
               <BrowserInstallLink className="button" />
@@ -53,7 +66,7 @@ export default function HomePage() {
             </div>
           </div>
           <CollabStage />
-        </div>
+        </HeroMotion>
         <BrowserMarquee browsers={SUPPORTED_BROWSERS.map(({ name }) => name)} />
       </section>
 

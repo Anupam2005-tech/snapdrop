@@ -110,7 +110,8 @@
   font-weight: 580;
   font-size: .9rem;
 }
-.sd-star:hover { color: var(--ink); background: var(--brand-tint); }
+.sd-star:hover { color: var(--ink); background: #ffffffb8; text-decoration: none; }
+.sd-star-compact:hover { background: transparent; }
 .sd-star svg { flex: none; }
 .sd-star-count { padding-inline-start: .48rem; border-inline-start: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .sd-nav-install { white-space: nowrap; }

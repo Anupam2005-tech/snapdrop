@@ -1,5 +1,3 @@
-import { BrowserIcon } from './BrowserIcon';
-
 export function BrowserMarquee({ browsers }: { browsers: readonly string[] }) {
   return (
     <div className="home-browser-marquee">
@@ -11,7 +9,7 @@ export function BrowserMarquee({ browsers }: { browsers: readonly string[] }) {
                 <ul key={copy} className="marquee-group" aria-label={set === 0 && copy === 0 ? 'Supported browsers' : undefined}
                   aria-hidden={copy > 0 || undefined}>
                   {browsers.map(name => (
-                    <li className="marquee-card" key={name}><BrowserIcon name={name} />{name}</li>
+                    <li className="marquee-card" key={name}>{name}</li>
                   ))}
                 </ul>
               ))}

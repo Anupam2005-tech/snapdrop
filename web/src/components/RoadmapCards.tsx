@@ -92,11 +92,6 @@ export function RoadmapCards({ detailed = false }: { detailed?: boolean }) {
           <figcaption><strong>{activeItem.title}</strong><p>{activeItem.summary}</p></figcaption>
         </figure>
       </div>
-
-      <Link href="/report" className="roadmap-feedback">
-        <span>Missing something?</span>
-        <strong>Tell us <span aria-hidden="true">→</span></strong>
-      </Link>
     </>
   );
 }

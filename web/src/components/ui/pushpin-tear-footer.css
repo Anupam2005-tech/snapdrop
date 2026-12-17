@@ -120,9 +120,6 @@
   .tpf-pin { width: 45px; height: 84px; }
 }
 
-body:has(.snapdrop-hero) .tpf-content { padding-bottom: 112px; }
-body:has(.snapdrop-hero) :is(.tpf-tools button,.tpf-contact) { border-radius: 10px; }
-
 .tpf-form {
   width: min(100%, 480px);
   margin: 32px 0 0 auto;

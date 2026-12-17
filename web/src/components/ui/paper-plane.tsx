@@ -24,6 +24,8 @@ export type PaperPlaneProps = {
   placeholder?: string;
   /** colour of the send button and stamp */
   accent?: string;
+  /** Cloudflare Turnstile site key override */
+  turnstileSiteKey?: string;
   watermark?: boolean;
   watermarkHref?: string;
   className?: string;
@@ -659,20 +661,21 @@ export function PaperPlane({
   sentTitle = "Your letter is in the air",
   placeholder = "Write anything — a hello, a bug, an idea…",
   accent = "#e0523f",
+  turnstileSiteKey,
   watermark = false,
   watermarkHref = "https://mouseui.21st.dev",
   className,
   style,
 }: PaperPlaneProps) {
   const sc2 = "pp" + React.useId().replace(/[^a-zA-Z0-9]/g, "");
+  const siteKey = (turnstileSiteKey ?? TURNSTILE_SITE_KEY).trim();
   const [phase, setPhase] = React.useState("write" as Phase);
   const [data, setData] = React.useState({ name: "", email: "", message: "" } as PaperPlaneData);
   const [err, setErr] = React.useState("");
   const [shake, setShake] = React.useState(0);
-  const [engaged, setEngaged] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const { token, resetWidget, widget } = useTurnstile(
-    engaged ? TURNSTILE_SITE_KEY : "",
+    siteKey,
     "pp-turnstile",
   );
   const cardRef = React.useRef(null as HTMLFormElement | null);
@@ -693,8 +696,7 @@ export function PaperPlane({
       setShake((s) => s + 1);
       return;
     }
-    if (TURNSTILE_SITE_KEY && !token) {
-      setEngaged(true);
+    if (siteKey && !token) {
       setErr("Complete the verification check before sending.");
       setShake((s) => s + 1);
       return;
@@ -750,7 +752,6 @@ export function PaperPlane({
 
   const reset = () => {
     setData({ name: data.name, email: data.email, message: "" });
-    setEngaged(false);
     setErr("");
     setPhase("write");
   };
@@ -758,17 +759,17 @@ export function PaperPlane({
   const css = `
 @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap');
 .${sc2}{--ac:${accent};font-family:"Google Sans",ui-sans-serif,system-ui,sans-serif;container-type:inline-size}
-.${sc2} .pp-slot{position:relative;width:100%;max-width:440px;margin:0 auto;aspect-ratio:440/560}
-.${sc2} .pp-paper{position:absolute;inset:0;display:flex;flex-direction:column;padding:9% 9% 7%;background:#fbf9f4;color:#1d2433;border-radius:4px;box-shadow:0 1px 0 rgba(0,0,0,.04),0 24px 50px -28px rgba(40,30,10,.45),0 2px 6px rgba(40,30,10,.08);
-  background-image:repeating-linear-gradient(transparent 0 29px,rgba(60,90,160,.13) 29px 30px);background-position:0 calc(30% - 9px);background-size:100% 100%}
+.${sc2} .pp-slot{position:relative;width:100%;max-width:440px;margin:0;aspect-ratio:440/450;min-height:430px}
+.${sc2} .pp-paper{position:absolute;inset:0;display:flex;flex-direction:column;padding:24px 28px 20px;background:#fbf9f4;color:#1d2433;border-radius:4px;box-shadow:0 1px 0 rgba(0,0,0,.04),0 24px 50px -28px rgba(40,30,10,.45),0 2px 6px rgba(40,30,10,.08);
+  background-image:repeating-linear-gradient(transparent 0 27px,rgba(60,90,160,.13) 27px 28px);background-position:0 100px;background-size:100% 100%}
 .${sc2} .pp-paper[data-hide]{visibility:hidden}
 .${sc2} .pp-paper[data-shake]{animation:${sc2}sh .45s cubic-bezier(.3,1.6,.5,1)}
 @keyframes ${sc2}sh{20%{transform:translateX(-8px) rotate(-.6deg)}50%{transform:translateX(7px) rotate(.5deg)}80%{transform:translateX(-3px)}}
-.${sc2} .pp-meta{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:clamp(9px,2.6cqw,11.5px);letter-spacing:.06em;color:rgba(30,30,40,.45);line-height:1.6}
-.${sc2} .pp-stamp{position:absolute;right:9%;top:6.5%;width:16%;aspect-ratio:1/1.2;background:var(--ac);outline:3px solid #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6%;color:#fff;font-size:clamp(7px,2cqw,9px);font-weight:600;letter-spacing:.06em;box-shadow:0 2px 6px rgba(0,0,0,.12);transform:rotate(3deg)}
-.${sc2} .pp-stamp svg{width:46%}
-.${sc2} .pp-dear{margin-top:auto;margin-bottom:0;font-family:Caveat,"Segoe Print",cursive;font-weight:600;font-size:clamp(24px,7cqw,31px);line-height:30px}
-.${sc2} .pp-msg{all:unset;display:block;width:100%;flex:1;min-height:0;margin-top:0;font-family:Caveat,"Segoe Print",cursive;font-weight:500;font-size:clamp(20px,5.8cqw,25.5px);line-height:30px;color:#1d2433;resize:none;white-space:pre-wrap;overflow:auto}
+.${sc2} .pp-meta{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:clamp(9px,2.5cqw,11px);letter-spacing:.06em;color:rgba(30,30,40,.45);line-height:1.5}
+.${sc2} .pp-stamp{position:absolute;right:24px;top:20px;width:58px;aspect-ratio:1/1.18;background:var(--ac);outline:3px solid #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5%;color:#fff;font-size:8px;font-weight:600;letter-spacing:.06em;box-shadow:0 2px 6px rgba(0,0,0,.12);transform:rotate(3deg)}
+.${sc2} .pp-stamp svg{width:44%}
+.${sc2} .pp-dear{margin-top:16px;margin-bottom:0;font-family:Caveat,"Segoe Print",cursive;font-weight:600;font-size:clamp(22px,6.4cqw,28px);line-height:28px}
+.${sc2} .pp-msg{all:unset;display:block;width:100%;flex:1;min-height:76px;margin-top:0;font-family:Caveat,"Segoe Print",cursive;font-weight:500;font-size:clamp(19px,5.4cqw,24px);line-height:28px;color:#1d2433;resize:none;white-space:pre-wrap;overflow:auto}
 .${sc2} .pp-msg::placeholder{color:rgba(29,36,51,.32)}
 .${sc2} .pp-row{display:flex;gap:10px;margin-top:10px}
 .${sc2} .pp-in{all:unset;box-sizing:border-box;flex:1;min-width:0;height:36px;border-bottom:1.5px dashed rgba(29,36,51,.22);font-size:14px;color:#1d2433;padding:0 2px;transition:border-color .2s}
@@ -811,7 +812,6 @@ export function PaperPlane({
             className="pp-paper"
             data-hide={phase === "folding" ? "" : undefined}
             data-shake={shake ? "" : undefined}
-            onFocusCapture={() => setEngaged(true)}
             onSubmit={send}
             aria-label={"Letter to " + to}
             noValidate
@@ -827,7 +827,7 @@ export function PaperPlane({
               </svg>
               AIR MAIL
             </div>
-            <p className="pp-dear" style={{ marginTop: "calc(30% - 70px)" }}>
+            <p className="pp-dear">
               Dear {to},
             </p>
             <textarea className="pp-msg" aria-label="Your message" placeholder={placeholder} value={data.message} onChange={(e) => setData({ ...data, message: e.target.value })} readOnly={busy} />
@@ -835,7 +835,7 @@ export function PaperPlane({
               <input className="pp-in" aria-label="Your name" placeholder="Your name" value={data.name} onChange={(e) => setData({ ...data, name: e.target.value })} autoComplete="name" readOnly={busy} />
               <input className="pp-in" type="email" aria-label="Your email" placeholder="you@email.com" value={data.email} onChange={(e) => setData({ ...data, email: e.target.value })} autoComplete="email" readOnly={busy} />
             </div>
-            {TURNSTILE_SITE_KEY && engaged && (
+            {siteKey && (
               <div className="pp-turnstile-wrap">{widget}</div>
             )}
             <div className="pp-foot">

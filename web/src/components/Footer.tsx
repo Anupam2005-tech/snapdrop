@@ -4,13 +4,13 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import PushpinTearFooter from '@/components/ui/pushpin-tear-footer';
-import { FooterContact } from '@/components/FooterContact';
 import { FOOTER_COLUMNS, SITE_META } from '@/config/site';
 import { safeExternalLinkProps } from '@/lib/security';
 
 export function Footer() {
   const isHome = usePathname() === '/';
   const author = safeExternalLinkProps(SITE_META.author.githubUrl);
+  const repository = safeExternalLinkProps(SITE_META.repo);
 
   return (
     <PushpinTearFooter
@@ -26,6 +26,11 @@ export function Footer() {
                   <path d="M10 15V5m-4 4 4-4 4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </button>
+              <a {...repository} aria-label="SnapDrop on GitHub" title="SnapDrop on GitHub">
+                <svg width="17" height="17" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.49c-2.23.48-2.7-.95-2.7-.95-.36-.92-.89-1.16-.89-1.16-.72-.49.06-.48.06-.48.8.05 1.22.82 1.22.82.71 1.22 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.96 0-.88.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.66 7.66 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.08-1.87 3.75-3.65 3.95.29.25.54.74.54 1.48v2.19c0 .21.14.46.55.38A8 8 0 0 0 8 0Z" />
+                </svg>
+              </a>
             </div>
             <Link href="/" className="tpf-logo" aria-label="SnapDrop home">
               <Image src={SITE_META.logo.svgPath} width={34} height={34} alt={SITE_META.logo.alt} />
@@ -44,11 +49,14 @@ export function Footer() {
                     href="https://sitepatent.com/?utm_source=sdrop.org&utm_medium=badge"
                     target="_blank"
                     rel="nofollow noopener noreferrer"
+                    style={{ display: 'inline-block' }}
                   >
                     <img
-                      src="https://sitepatent.com/api/badge?style=classic"
-                      alt="Check it out"
+                      src="/sitepatent-badge.svg"
+                      alt="Featured on SitePatent"
+                      width={212}
                       height={54}
+                      style={{ display: 'block', width: 'auto', height: '54px' }}
                     />
                   </a>
                 </div>
@@ -68,7 +76,6 @@ export function Footer() {
                 </nav>
               ))}
             </div>
-            {isHome && <FooterContact />}
           </div>
         </div>
       }

@@ -5,6 +5,8 @@ const ease = (n: number) => 1 - Math.pow(1 - clamp(n), 3);
 const DRAG = new Set(['Frame', 'Rectangle', 'Ellipse']);
 const TICK = 1000 / 60;
 const DURATION = 12_000;
+const HOLD = 2_400;
+const CYCLE = DURATION + HOLD;
 
 function smoothPath(from: Point, to: Point, time: number, phase: number): Point {
   const p = ease(time);
@@ -133,10 +135,17 @@ export function playStage(root: HTMLElement) {
   function frame(now: number) {
     const delta = prior ? Math.min(32, now - prior) : TICK;
     prior = now;
-    elapsed = Math.min(DURATION, elapsed + delta);
-    root.toggleAttribute('data-settled', elapsed >= DURATION);
-    render(elapsed, false, Math.min(.025, delta / 1000));
-    raf = elapsed < DURATION ? requestAnimationFrame(frame) : 0;
+    elapsed += delta;
+    if (elapsed >= CYCLE) {
+      elapsed %= CYCLE;
+      spring.forEach((item, i) => {
+        item.x = actors[i].home[0];
+        item.y = actors[i].home[1];
+        item.vx = item.vy = 0;
+      });
+    }
+    render(Math.min(elapsed, DURATION), false, Math.min(.025, delta / 1000));
+    raf = requestAnimationFrame(frame);
   }
 
   function update() {
@@ -145,7 +154,7 @@ export function playStage(root: HTMLElement) {
     prior = 0;
     root.toggleAttribute('data-inactive', !visible || document.hidden);
     if (reduce.matches) render(DURATION, true, 0);
-    else if (visible && !document.hidden && !manuallyPaused && elapsed < DURATION) raf = requestAnimationFrame(frame);
+    else if (visible && !document.hidden && !manuallyPaused) raf = requestAnimationFrame(frame);
   }
 
   const intersection = new IntersectionObserver(([entry]) => {

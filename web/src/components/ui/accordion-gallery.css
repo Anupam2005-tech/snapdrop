@@ -1,0 +1,209 @@
+.ag-wrap {
+  --dm-bg: #0a0a0a;
+  --dm-border: 1px solid rgba(255, 255, 255, 0.08);
+  --dm-lit: #c6ff4a;
+  --dm-unlit: rgba(255, 255, 255, 0.08);
+  --dm-rec: #ff4d4d;
+  --dm-title: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+}
+
+.ag-top-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ag-nav-btn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--landing-line, #e8e8ef);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--ink, #0e0e14);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.ag-nav-btn:hover {
+  background: #f4f4f6;
+  color: var(--ink, #0e0e14);
+  border-color: var(--line-strong, rgba(14, 14, 18, 0.14));
+}
+
+.ag-nav-btn:focus-visible {
+  outline: 2px solid var(--purple, #4f2bd4);
+  outline-offset: 2px;
+}
+
+.ag-track {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  max-width: 100%;
+  perspective: 1400px;
+}
+
+.ag-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 0;
+  cursor: pointer;
+  overflow: hidden;
+  border: var(--dm-border);
+  background: var(--dm-bg);
+  color: var(--dm-title);
+  text-decoration: none;
+  outline: none;
+  transform-style: preserve-3d;
+  transform-origin: center;
+  transition: border-color 0.2s ease;
+  will-change: flex-grow, transform;
+}
+
+.ag-panel[aria-current="true"] {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.ag-panel:focus-visible {
+  outline: 2px solid var(--dm-lit);
+  outline-offset: 2px;
+}
+
+.ag-matrix-slot {
+  position: absolute;
+  inset: 0 0 68px;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.ag-panel:not([aria-current="true"]) .ag-matrix-slot {
+  inset: 0;
+}
+
+.ag-collapsed-title {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%) rotate(180deg);
+  writing-mode: vertical-rl;
+  font-family: var(--display, inherit);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: rgba(255, 255, 255, 0.62);
+  white-space: nowrap;
+  pointer-events: none;
+  transition: color 0.2s ease;
+}
+
+.ag-panel:hover .ag-collapsed-title {
+  color: #ffffff;
+}
+
+.ag-panel[aria-current="true"] .ag-collapsed-title {
+  opacity: 0;
+}
+
+.ag-caption {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  padding: 0 24px 24px;
+  pointer-events: none;
+}
+
+.ag-title {
+  display: block;
+  font-family: var(--display, inherit);
+  font-size: clamp(1.5rem, 1.8vw, 1.75rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--dm-title);
+}
+
+.ag-bottom-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding-top: 6px;
+}
+
+.ag-bottom-copy {
+  margin: 0;
+  max-width: 62ch;
+  font-size: 1.02rem;
+  line-height: 1.55;
+  color: var(--body, #3f3f4a);
+}
+
+.ag-bottom-copy strong {
+  color: var(--ink, #0e0e14);
+  font-weight: 650;
+}
+
+.ag-bottom-action {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--landing-line, #e8e8ef);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--purple, #4f2bd4);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.ag-bottom-action:hover {
+  background: var(--brand-tint, #f1edff);
+  border-color: color-mix(in srgb, var(--purple, #4f2bd4) 35%, transparent);
+}
+
+@media (max-width: 767px) {
+  .ag-track {
+    flex-direction: column;
+    perspective: none;
+    height: auto !important;
+  }
+
+  .ag-panel {
+    flex: none !important;
+    min-height: 68px;
+    transform: none !important;
+  }
+
+  .ag-panel[aria-current="true"] {
+    min-height: 300px;
+  }
+
+  .ag-collapsed-title {
+    left: 20px;
+    bottom: 50%;
+    transform: translateY(50%);
+    writing-mode: horizontal-tb;
+  }
+
+  .ag-bottom-bar {
+    flex-direction: column;
+    gap: 14px;
+  }
+}

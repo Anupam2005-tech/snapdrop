@@ -1,7 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Pause, Play } from 'lucide-react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { actors, layers, tools, type Layer } from './script';
 import type { playStage } from './engine';
 import './stage.css';
@@ -56,9 +55,6 @@ function Scene({ layer }: { layer: Layer }) {
 export function CollabStage() {
   const stage = useRef<HTMLDivElement>(null);
   const engine = useRef<ReturnType<typeof playStage>>(null);
-  const pendingReplay = useRef(false);
-  const motionPaused = useRef(false);
-  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     const root = stage.current;
@@ -68,8 +64,6 @@ export function CollabStage() {
       const { playStage } = await import('./engine');
       if (disposed) return;
       engine.current = playStage(root);
-      if (pendingReplay.current) engine.current.replay();
-      engine.current.pause(motionPaused.current);
     };
     const schedule = 'requestIdleCallback' in window;
     let idle: number | undefined;
@@ -91,22 +85,10 @@ export function CollabStage() {
     };
   }, []);
 
-  const replay = () => {
-    pendingReplay.current = true;
-    engine.current?.replay();
-    engine.current?.pause(motionPaused.current);
-  };
-
-  const toggleMotion = () => {
-    motionPaused.current = !motionPaused.current;
-    setPaused(motionPaused.current);
-    engine.current?.pause(motionPaused.current);
-  };
-
   return (
-    <figure className="collab-figure" data-motion-paused={paused}>
+    <figure className="collab-figure">
       <span className="sr-only">Illustrated preview of SnapDrop capturing a checkout error, annotating it, adding a voice note, and copying a Google Drive link.</span>
-      <div className="collab-stage" aria-hidden="true" ref={stage} data-paused={paused}>
+      <div className="collab-stage" aria-hidden="true" ref={stage}>
         <div className="collab-titlebar">
           <span className="window-dots"><i /><i /><i /></span>
           <span className="collab-filename">SnapDrop · Screenshot editor</span>
@@ -144,16 +126,6 @@ export function CollabStage() {
           </aside>
         </div>
       </div>
-      <figcaption className="collab-caption">
-        <div>
-          <button type="button" onClick={replay}>Replay <span aria-hidden="true">↻</span></button>
-          <button type="button" className="hero-motion-toggle" onClick={toggleMotion}
-            aria-label={paused ? 'Resume hero animation' : 'Pause hero animation'}
-            title={paused ? 'Resume hero animation' : 'Pause hero animation'}>
-            {paused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
-          </button>
-        </div>
-      </figcaption>
     </figure>
   );
 }

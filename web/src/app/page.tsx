@@ -1,23 +1,24 @@
 import { BrowserInstallLink } from '@/components/BrowserInstall';
+import Image from 'next/image';
 import Link from 'next/link';
 import { Camera, Mic, MousePointer2 } from 'lucide-react';
 import { CollabStage } from '@/components/hero/collab/CollabStage';
 import { HeroMotion } from '@/components/hero/HeroMotion';
 import { BrowserMarquee } from '@/components/BrowserMarquee';
-import { ProductIcon } from '@/components/ProductIcon';
 import { HomeCapabilities } from '@/components/HomeCapabilities';
-import { HomeArtwork } from '@/components/HomeArtwork';
 import { HeroDots } from '@/components/hero/HeroDots';
 import './home.css';
 import { HomeScrollSteps } from '@/components/HomeScrollSteps';
-import { HomeDemo } from '@/components/HomeDemo';
+import { HomeScrollEffects } from '@/components/HomeScrollEffects';
+import { WatchDemoButton } from '@/components/HomeDemo';
 import { getSnapDropDemo } from '@/lib/demo';
-import { RoadmapCards } from '@/components/RoadmapCards';
+import RoadmapMorph from '@/components/RoadmapMorph';
 import { FaqSection } from '@/components/FaqSection';
+import { PaperPlane } from '@/components/ui/paper-plane';
 import { CtaBanner } from '@/components/CtaBanner';
 import { Reveal } from '@/components/Reveal';
 import { buildPageMetadata } from '@/lib/seo';
-import { FAQ_ITEMS, ROADMAP_ITEMS, SITE_META, SUPPORTED_BROWSERS } from '@/config/site';
+import { FAQ_ITEMS, SITE_META, SUPPORTED_BROWSERS } from '@/config/site';
 import { JsonLd } from '@/components/JsonLd';
 import { buildPageGraph } from '@/lib/application-schema';
 import { safeExternalLinkProps } from '@/lib/security';
@@ -28,11 +29,10 @@ export default function HomePage() {
   const demo = getSnapDropDemo();
   const googlePermissions = safeExternalLinkProps('https://myaccount.google.com/permissions');
   const googlePolicy = safeExternalLinkProps('https://developers.google.com/terms/api-services-user-data-policy');
-  const shippedCount = ROADMAP_ITEMS.filter((item) => item.status === 'shipped').length;
-  const upcomingCount = ROADMAP_ITEMS.length - shippedCount;
 
   return (
     <>
+      <HomeScrollEffects />
       <JsonLd id="page-schema" data={buildPageGraph('/', [], demo)} />
       <section className="hero snapdrop-hero" aria-labelledby="hero-heading">
         <HeroMotion>
@@ -56,7 +56,7 @@ export default function HomePage() {
             <p className="hero-summary">SnapDrop is a screenshot and screen recording extension for people who report bugs or share visual feedback in Chrome, Edge, Brave, Opera, Ulaa, and Firefox 140+.</p>
             <div className="button-row">
               <BrowserInstallLink className="button" arrow="→" />
-              <a className="button-secondary" href="#watch-the-build">Watch demo <span aria-hidden="true">→</span></a>
+              <WatchDemoButton path={demo.path} poster={demo.poster} available={demo.available} />
             </div>
           </div>
           <CollabStage />
@@ -65,11 +65,6 @@ export default function HomePage() {
 
       <section className="home-browsers" aria-label="Supported browsers">
         <BrowserMarquee browsers={SUPPORTED_BROWSERS.map(({ name }) => name)} />
-      </section>
-
-      <section id="watch-the-build" className="section-block home-section home-demo" aria-labelledby="demo-heading">
-        <h2 id="demo-heading">See it in action</h2>
-        <HomeDemo path={demo.path} poster={demo.poster} available={demo.available} />
       </section>
 
       {/* How It Works */}
@@ -85,11 +80,10 @@ export default function HomePage() {
           </div>
         </Reveal>
         <HomeScrollSteps />
+        <p className="home-workflow-note home-workflow-ai">
+          Optional AI suggests text annotations for visible software issues. SnapDrop does not generate or distribute AI-generated images or video, including non-consensual intimate imagery.
+        </p>
         <p className="home-workflow-note">Screenshot and recording edits happen in your browser. Drive saves are private unless you choose link sharing.</p>
-        <div className="home-workflow-note intro-ai">
-          <span className="product-icon"><ProductIcon name="ai-annotations" /></span>
-          <p><strong>Optional AI</strong> suggests text annotations for visible software issues. SnapDrop does not generate or distribute AI-generated images or video, including non-consensual intimate imagery.</p>
-        </div>
       </section>
 
       {/* Key Features */}
@@ -103,88 +97,95 @@ export default function HomePage() {
                 recording, and private-by-default Google Drive sync.
               </p>
             </div>
-            <Link className="button-secondary" href="/features">
-              All features <span aria-hidden="true">→</span>
-            </Link>
           </div>
         </Reveal>
         <HomeCapabilities />
       </section>
 
       <section className="section-block home-section home-google" aria-labelledby="google-access-heading">
-        <div className="section-header">
-          <h2 id="google-access-heading">Why SnapDrop asks for Google access</h2>
-        </div>
-        <div className="google-scope-grid">
-          <article className="site-card google-scope">
-            <HomeArtwork icon="key" />
-            <div className="google-scope-title">
-              <h3>Google sign-in</h3>
-              <code>openid</code>
+        <div className="home-google-layout">
+          <div className="home-google-intro">
+            <h2 id="google-access-heading">Why SnapDrop asks for Google access</h2>
+            <p className="section-lead">
+              SnapDrop requests only the minimum scopes needed to sign you in and save to folders you choose.
+            </p>
+            <p className="google-limited-use">
+              SnapDrop&apos;s use and transfer to any other app of information received from Google APIs will adhere to the{' '}
+              <a {...googlePolicy}>Google API Services User Data Policy</a>, including the Limited Use requirements.
+            </p>
+            <div className="home-google-links">
+              <a {...googlePermissions}>Revoke anytime <span aria-hidden="true">→</span></a>
+              <Link href="/docs/oauth">OAuth guide <span aria-hidden="true">→</span></Link>
+              <Link href="/privacy">Privacy Policy</Link>
+              <Link href="/terms">Terms of Service</Link>
             </div>
-            <p>SnapDrop asks you to sign in before you capture or record.</p>
-            <ul>
-              <li><span aria-hidden="true" className="scope-can">✓</span><span><strong>Can:</strong> Use your Google account ID to start a session.</span></li>
-              <li><span aria-hidden="true" className="scope-cannot">✕</span><span><strong>Can’t:</strong> Access Drive files through this scope.</span></li>
-            </ul>
-          </article>
-          <article className="site-card google-scope">
-            <HomeArtwork icon="drive" />
-            <div className="google-scope-title">
-              <h3>Google Drive</h3>
-              <code>drive.file</code>
-            </div>
-            <p>SnapDrop requests this scope when you connect Drive. Link sharing is optional.</p>
-            <ul>
-              <li><span aria-hidden="true" className="scope-can">✓</span><span><strong>Can:</strong> Work with files and folders it creates or you select.</span></li>
-              <li><span aria-hidden="true" className="scope-cannot">✕</span><span><strong>Can’t:</strong> Access every file in your Drive.</span></li>
-            </ul>
-          </article>
-        </div>
-        <div className="home-google-footer">
-          <p className="google-limited-use">
-            SnapDrop&apos;s use and transfer to any other app of information received from Google APIs will adhere to the{' '}
-            <a {...googlePolicy}>Google API Services User Data Policy</a>, including the Limited Use requirements.
-          </p>
-          <div className="home-google-links">
-            <a {...googlePermissions}>Revoke anytime <span aria-hidden="true">→</span></a>
-            <Link href="/privacy">Privacy Policy</Link>
-            <Link href="/terms">Terms of Service</Link>
+          </div>
+
+          <div className="google-scope-panel">
+            <article className="google-scope-row">
+              <div className="google-scope-visual">
+                <Image src="/google-signin.svg" alt="Google sign-in card" width={240} height={180} />
+              </div>
+              <div className="google-scope-body">
+                <div className="google-scope-title">
+                  <h3>Google sign-in</h3>
+                  <code>openid</code>
+                </div>
+                <p>SnapDrop asks you to sign in before you capture or record.</p>
+                <ul>
+                  <li><span aria-hidden="true" className="scope-can">✓</span><span><strong>Can:</strong> Use your Google account ID to start a session.</span></li>
+                  <li><span aria-hidden="true" className="scope-cannot">✕</span><span><strong>Can’t:</strong> Access Drive files through this scope.</span></li>
+                </ul>
+              </div>
+            </article>
+            <article className="google-scope-row">
+              <div className="google-scope-visual">
+                <Image src="/google-drive.svg" alt="Google Drive folder card" width={240} height={180} />
+              </div>
+              <div className="google-scope-body">
+                <div className="google-scope-title">
+                  <h3>Google Drive</h3>
+                  <code>drive.file</code>
+                </div>
+                <p>SnapDrop requests this scope when you connect Drive. Link sharing is optional.</p>
+                <ul>
+                  <li><span aria-hidden="true" className="scope-can">✓</span><span><strong>Can:</strong> Work with files and folders it creates or you select.</span></li>
+                  <li><span aria-hidden="true" className="scope-cannot">✕</span><span><strong>Can’t:</strong> Access every file in your Drive.</span></li>
+                </ul>
+              </div>
+            </article>
           </div>
         </div>
       </section>
 
       {/* Roadmap */}
-      <section
-        id="next"
-        className="section-block section-divider home-section home-roadmap"
-        aria-labelledby="roadmap-heading"
-      >
-        <Reveal>
-          <div className="section-header">
-            <div>
-              <h2 id="roadmap-heading">What shipped &amp; what’s next.</h2>
-              <p className="roadmap-count">{shippedCount} shipped · {upcomingCount} planned</p>
-            </div>
-            <Link className="button-secondary" href="/roadmap">
-              Detailed roadmap <span aria-hidden="true">→</span>
-            </Link>
-          </div>
-        </Reveal>
-        <RoadmapCards />
-        <p id="journey" className="home-origin-line">
-          From a screenshot shortcut to capture tools for six browsers.{' '}
-          <Link href="/journey">Read Our Journey <span aria-hidden="true">→</span></Link>
-        </p>
-      </section>
+      <RoadmapMorph />
+      <p id="journey" className="home-origin-line">
+        From a screenshot shortcut to capture tools for six browsers.{' '}
+        <Link href="/journey">Read Our Journey <span aria-hidden="true">→</span></Link>
+      </p>
 
-      {/* FAQ */}
+      {/* FAQ + PaperPlane CTA */}
       <section id="faq" className="section-block section-divider home-section home-faq" aria-label="Frequently asked questions">
         <Reveal>
           <FaqSection
-            items={FAQ_ITEMS}
-            initialVisibleCount={6}
-            eyebrow={null}
+            items={FAQ_ITEMS.slice(0, 6)}
+            eyebrow="FAQ"
+            cta={
+              <div className="home-faq-contact">
+                <p className="home-faq-contact-lead">
+                  Still have questions? Send us a note
+                </p>
+                <PaperPlane
+                  to="SnapDrop"
+                  accent="#4f2bd4"
+                  watermark={false}
+                  sentTitle="Your letter is in the air"
+                  placeholder="Write anything — a hello, a bug, an idea…"
+                  turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || ''}
+                />
+              </div>
+            }
             footer={
               <Link href="/faq" className="button-secondary">
                 View all questions &amp; troubleshooting <span aria-hidden="true">→</span>
@@ -194,7 +195,7 @@ export default function HomePage() {
         </Reveal>
       </section>
 
-      <div className="home-final-cta"><CtaBanner arrow="→" /></div>
+      <CtaBanner />
     </>
   );
 }

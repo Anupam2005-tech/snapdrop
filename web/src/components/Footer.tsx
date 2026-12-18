@@ -46,7 +46,7 @@ export function Footer() {
                 <strong>{SITE_META.tagline}</strong>
                 <p>{SITE_META.shortDescription}</p>
                 <span className="meta-pill">v{SITE_META.version}</span>
-                <div style={{ marginTop: '0.85rem' }}>
+                <div style={{ marginTop: '0.85rem', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.5rem' }}>
                   <a
                     href="https://sitepatent.com/?utm_source=sdrop.org&utm_medium=badge"
                     target="_blank"
@@ -59,6 +59,20 @@ export function Footer() {
                       width={212}
                       height={54}
                       style={{ display: 'block', width: 'auto', height: '54px' }}
+                    />
+                  </a>
+                  <a
+                    href="https://shipx.live/products/snapdrop?ref=badge"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <img
+                      src="https://shipx.live/api/badge/snapdrop"
+                      alt="Featured on ShipX"
+                      width={176}
+                      height={54}
+                      loading="lazy"
+                      style={{ display: 'block' }}
                     />
                   </a>
                 </div>

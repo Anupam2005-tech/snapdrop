@@ -314,3 +314,4 @@ body:has(.hero) .tpf-summary .meta-pill { display: none; }
 @media (max-width: 650px) {
   .intro-card,.google-scope-grid,.roadmap-grid { grid-template-columns: 1fr; }
 }
+

@@ -106,15 +106,10 @@ export default function DotMatrix({
       target.fill(0);
       colors.fill(null);
 
-      if (isActive) {
-        const elapsed = reduced ? reducedTimeRef.current : (now - startTime) / 1000;
-        sceneRef.current(elapsed, gridState);
-      } else {
-        // Static dim crop / preview when collapsed
-        sceneRef.current(reducedTimeRef.current, gridState);
-      }
+      const elapsed = reduced ? reducedTimeRef.current : (now - startTime) / 1000;
+      sceneRef.current(elapsed, gridState);
 
-      const easeFactor = reduced || !isActive ? 1 : 1 - Math.exp(-dt / EASE_TAU);
+      const easeFactor = reduced ? 1 : 1 - Math.exp(-dt / EASE_TAU);
       const scale = isActive ? 1 : isHovered ? 0.34 : 0.18;
 
       const padX = Math.min(28, width * 0.08);
@@ -167,14 +162,14 @@ export default function DotMatrix({
       const dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
       lastFrame = now;
       drawFrame(dt, now);
-      if (activeRef.current && !reduced && visible && !document.hidden) {
+      if (!reduced && visible && !document.hidden) {
         raf = requestAnimationFrame(tick);
       }
     };
 
     const wake = () => {
       if (!alive) return;
-      if (!activeRef.current || reduced || !visible || document.hidden) {
+      if (reduced || !visible || document.hidden) {
         if (raf) {
           cancelAnimationFrame(raf);
           raf = 0;

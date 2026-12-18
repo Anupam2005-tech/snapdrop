@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { ASSET_ORIGIN } from './src/config/assets';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -43,8 +44,9 @@ const cspDirectives = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"} ${challengeOrigin} ${tagOrigin}`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  `img-src 'self' data: blob: ${analyticsOrigins} ${tagOrigin} https://sitepatent.com https://shipx.live`,
-  "font-src 'self' data: https://fonts.gstatic.com",
+  `img-src 'self' data: blob: ${analyticsOrigins} ${tagOrigin} https://sitepatent.com https://shipx.live ${ASSET_ORIGIN}`,
+  `font-src 'self' data: https://fonts.gstatic.com ${ASSET_ORIGIN}`,
+  `media-src 'self' ${ASSET_ORIGIN}`,
   "frame-src 'self' https://challenges.cloudflare.com",
   `connect-src 'self'${isProd ? '' : ' ws: wss:'} ${challengeOrigin} ${analyticsOrigins} ${tagOrigin}`,
   "object-src 'none'",
@@ -85,6 +87,7 @@ const nextConfig: NextConfig = {
   },
   images: {
     formats: ['image/avif', 'image/webp'],
+    remotePatterns: ['/icons/**', '/images/**'].map(path => new URL(ASSET_ORIGIN + path)),
   },
   async redirects() {
     return [{

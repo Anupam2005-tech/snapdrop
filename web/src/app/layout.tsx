@@ -1,3 +1,4 @@
+import { ASSET_ORIGIN } from '@/config/assets';
 import { SEARCH_ORIGIN } from '@/config/search';
 import { BrowserInstallProvider } from '@/components/BrowserInstall';
 import type { Metadata, Viewport } from 'next';
@@ -9,9 +10,9 @@ import { WebsiteAnalytics } from '@/components/WebsiteAnalytics';
 import { SitePreferences } from '@/components/SitePreferences';
 import { SITE_META, SUPPORTED_BROWSERS } from '@/config/site';
 
-const geist = localFont({ src: '../../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2', weight: '100 900', variable: '--font-geist', display: 'swap' });
+const geist = localFont({ src: '../../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2', weight: '100 900', variable: '--font-geist', display: 'swap', preload: false });
 const mono = localFont({ src: '../../node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2', weight: '100 900', variable: '--font-geist-mono', display: 'swap', preload: false });
-const instrument = localFont({ src: '../../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2', weight: '400', style: 'italic', variable: '--font-instrument', display: 'swap' });
+const instrument = localFont({ src: '../../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2', weight: '400', style: 'italic', variable: '--font-instrument', display: 'swap', preload: false });
 
 export const viewport: Viewport = {
   themeColor: '#ffffff',
@@ -69,6 +70,7 @@ export default function RootLayout({
       data-scroll-behavior="smooth"
     >
       <head>
+        <link rel="preconnect" href={ASSET_ORIGIN} crossOrigin="anonymous" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

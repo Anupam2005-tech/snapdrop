@@ -162,7 +162,7 @@ export function NavbarMenu({ repo, logo }: { repo: string; logo: string }) {
         aria-modal={open ? true : undefined} aria-label={open ? 'SnapDrop menu' : undefined}>
         <nav className="sd-nav-frame" aria-label="SnapDrop" inert={compact}>
           <Link ref={wordmark} className="sd-nav-logo" href="/" aria-label="SnapDrop home" onClick={navigateHome}>
-            <Image src={logo} alt="" width={32} height={32} /><span>SnapDrop</span>
+            <Image unoptimized src={logo} alt="" width={32} height={32} /><span>SnapDrop</span>
           </Link>
           <ul className="sd-nav-center">
             {items.map(({ label, id }) => (

@@ -1,7 +1,7 @@
 import { BrowserInstallLink } from '@/components/BrowserInstall';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Camera, Mic, MousePointer2 } from 'lucide-react';
+import { ASSET_ORIGIN } from '@/config/assets';
 import { CollabStage } from '@/components/hero/collab/CollabStage';
 import { HeroMotion } from '@/components/hero/HeroMotion';
 import { BrowserMarquee } from '@/components/BrowserMarquee';
@@ -43,9 +43,9 @@ export default function HomePage() {
               <span className="hero-line hero-inline">
                 that{' '}
                 <span className="hero-inline-icon" aria-hidden="true">
-                  <Camera className="hero-icon-capture" />
-                  <MousePointer2 className="hero-icon-annotate" />
-                  <Mic className="hero-icon-explain" />
+                  <Image unoptimized src={`${ASSET_ORIGIN}/images/cam.svg`} alt="" width={72} height={72} className="hero-icon-capture" />
+                  <Image unoptimized src={`${ASSET_ORIGIN}/images/cursor.svg`} alt="" width={72} height={72} className="hero-icon-annotate" />
+                  <Image unoptimized src={`${ASSET_ORIGIN}/images/mic.svg`} alt="" width={72} height={72} className="hero-icon-explain" />
                 </span>{' '}
                 <em className="hero-highlight">
                   explain<span className="hero-handles" aria-hidden="true"><i /><i /><i /><i /></span>
@@ -56,7 +56,7 @@ export default function HomePage() {
             <p className="hero-summary">SnapDrop is a screenshot and screen recording extension for people who report bugs or share visual feedback in Chrome, Edge, Brave, Ulaa, and Firefox 140+.</p>
             <div className="button-row">
               <BrowserInstallLink className="button" arrow="→" />
-              <WatchDemoButton path={demo.path} poster={demo.poster} available={demo.available} />
+              <WatchDemoButton path={demo.path} fallbackPath={demo.fallbackPath} poster={demo.poster} available={demo.available} />
             </div>
           </div>
           <CollabStage />
@@ -124,7 +124,7 @@ export default function HomePage() {
           <div className="google-scope-panel">
             <article className="google-scope-row">
               <div className="google-scope-visual">
-                <Image src="/google-signin.svg" alt="Google sign-in card" width={240} height={180} />
+                <Image unoptimized src={`${ASSET_ORIGIN}/images/google-signin.svg`} alt="Google sign-in card" width={240} height={180} />
               </div>
               <div className="google-scope-body">
                 <div className="google-scope-title">
@@ -140,7 +140,7 @@ export default function HomePage() {
             </article>
             <article className="google-scope-row">
               <div className="google-scope-visual">
-                <Image src="/google-drive.svg" alt="Google Drive folder card" width={240} height={180} />
+                <Image unoptimized src={`${ASSET_ORIGIN}/images/google-drive.svg`} alt="Google Drive folder card" width={240} height={180} />
               </div>
               <div className="google-scope-body">
                 <div className="google-scope-title">

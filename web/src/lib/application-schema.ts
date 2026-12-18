@@ -118,7 +118,7 @@ export function buildPageGraph(path: PagePath, breadcrumbs: Breadcrumb[] = [], d
   if (includeVideo && demo?.uploadDate) nodes.push({
     '@type': 'VideoObject', '@id': videoId,
     name: demo.title, description: demo.description, uploadDate: demo.uploadDate,
-    thumbnailUrl: SEARCH_ORIGIN + demo.poster, contentUrl: SEARCH_ORIGIN + demo.path,
+    thumbnailUrl: SEARCH_ORIGIN + demo.poster, contentUrl: new URL(demo.path, SEARCH_ORIGIN).href,
   });
 
   if (path === '/journey') nodes.push({

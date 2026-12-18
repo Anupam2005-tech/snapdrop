@@ -123,11 +123,11 @@ body:has(.snapdrop-hero) main :is(.button, .button-secondary):hover > span[aria-
   box-shadow: inset 0 1px 0 #fff8, 0 .12em .35em color-mix(in srgb, var(--hero-text) 34%, transparent);
   transform: rotate(-6deg);
 }
-.hero-inline-icon svg {
+.hero-inline-icon img {
   position: absolute;
-  width: 56%;
-  height: 56%;
-  stroke-width: 2;
+  width: 95%;
+  height: 95%;
+  object-fit: contain;
   opacity: 0;
   animation: hero-glyph var(--hero-cycle) var(--hero-ease) infinite;
   animation-play-state: var(--hero-playback);
@@ -205,7 +205,7 @@ body:has(.snapdrop-hero) main :is(.button, .button-secondary):hover > span[aria-
     --hero-text: #2347C5;
     --hero-glow: #CFE0FF;
   }
-  .hero-inline-icon svg, .hero-handles { animation: none; }
+  .hero-inline-icon img, .hero-handles { animation: none; }
   .hero-inline-icon .hero-icon-annotate { opacity: 1; }
   .hero-motion-toggle { display: none; }
   .landing-dot-grid:has(canvas[data-webgl])::before { opacity: 1; }

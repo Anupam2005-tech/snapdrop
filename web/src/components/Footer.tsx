@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import PushpinTearFooter from '@/components/ui/pushpin-tear-footer';
 import { FOOTER_COLUMNS, SITE_META } from '@/config/site';
+import { WEBSITE_LOGO } from '@/config/assets';
 import { safeExternalLinkProps } from '@/lib/security';
 import { BrowserInstallLink } from './BrowserInstall';
 import { CookieSettingsButton } from './SitePreferences';
@@ -35,7 +36,7 @@ export function Footer() {
               </a>
             </div>
             <Link href="/" className="tpf-logo" aria-label="SnapDrop home">
-              <Image src={SITE_META.logo.svgPath} width={34} height={34} alt={SITE_META.logo.alt} />
+              <Image unoptimized src={WEBSITE_LOGO} width={34} height={34} alt={SITE_META.logo.alt} />
             </Link>
             <Link className="tpf-contact" href={isHome ? "#contact" : "/#contact"}>Contact</Link>
           </div>

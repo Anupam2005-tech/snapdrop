@@ -4,7 +4,7 @@ import { Volume2, VolumeX, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-export function WatchDemoButton({ path, poster, available }: { path: string; poster: string; available: boolean }) {
+export function WatchDemoButton({ path, fallbackPath, poster, available }: { path: string; fallbackPath?: string; poster: string; available: boolean }) {
   const [open, setOpen] = useState(false);
   const [muted, setMuted] = useState(true);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -75,7 +75,6 @@ export function WatchDemoButton({ path, poster, available }: { path: string; pos
             <video
               ref={videoRef}
               className="demo-modal-video"
-              src={path}
               poster={poster}
               muted={muted}
               autoPlay
@@ -84,7 +83,10 @@ export function WatchDemoButton({ path, poster, available }: { path: string; pos
               disablePictureInPicture
               disableRemotePlayback
               aria-label="SnapDrop product demo"
-            />
+            >
+              <source src={path} type="video/mp4" />
+              {fallbackPath && <source src={fallbackPath} type="video/mp4" />}
+            </video>
             <button
               type="button"
               className="demo-modal-volume"

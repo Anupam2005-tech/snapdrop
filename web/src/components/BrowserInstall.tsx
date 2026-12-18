@@ -6,29 +6,33 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 type Listing = { name: string; storeUrl: string | null };
 const InstallContext = createContext<{ browser?: string; storeUrl?: string | null }>({});
 
+type BrowserNavigator = Navigator & {
+  brave?: { isBrave: () => Promise<boolean> };
+  userAgentData?: { mobile?: boolean; brands: { brand: string }[] };
+};
+
+async function detectBrowser(agent: BrowserNavigator) {
+  const ua = agent.userAgent;
+  if (agent.userAgentData?.mobile || /Android|iPhone|iPad|iPod/i.test(ua)
+    || (/Macintosh/.test(ua) && agent.maxTouchPoints > 1)) return undefined;
+
+  const brands = agent.userAgentData?.brands.map(({ brand }) => brand.toLowerCase()) ?? [];
+  if (/Edg\//i.test(ua) || brands.includes('microsoft edge')) return 'Edge';
+  if (/Firefox\//i.test(ua)) return 'Firefox';
+  if (/Ulaa\//i.test(ua) || brands.includes('ulaa')) return 'Ulaa';
+  if (/\b(?:OPR|Opera|Vivaldi|SamsungBrowser|YaBrowser)\//i.test(ua) || brands.includes('opera')) return undefined;
+  if (brands.includes('brave') || await agent.brave?.isBrave().catch(() => false)) return 'Brave';
+  if (/Chrome\//i.test(ua) || brands.includes('google chrome')) return 'Chrome';
+  return undefined;
+}
+
 export function BrowserInstallProvider({ listings, children }: { listings: Listing[]; children: ReactNode }) {
   const [browser, setBrowser] = useState<string>();
   useEffect(() => {
     let cancelled = false;
-    async function detect() {
-      const ua = navigator.userAgent;
-      if (/Android|iPhone|iPad|iPod/.test(ua)) return;
-      const agent = navigator as Navigator & {
-        brave?: { isBrave: () => Promise<boolean> };
-        userAgentData?: { brands: { brand: string }[] };
-      };
-      const brands = agent.userAgentData?.brands.map(({ brand }) => brand) ?? [];
-      const detected =
-        /Ulaa\//i.test(ua) || brands.includes('Ulaa') ? 'Ulaa'
-        : /OPR\/|Opera\//i.test(ua) || brands.includes('Opera') ? 'Opera'
-        : /Edg\//.test(ua) || brands.includes('Microsoft Edge') ? 'Edge'
-        : /Firefox\//.test(ua) ? 'Firefox'
-        : brands.includes('Brave') || await agent.brave?.isBrave().catch(() => false) ? 'Brave'
-        : /Chrome\//.test(ua) && !/Vivaldi\/|SamsungBrowser\//.test(ua) ? 'Chrome'
-        : undefined;
+    void detectBrowser(navigator).then(detected => {
       if (!cancelled) setBrowser(detected);
-    }
-    void detect();
+    });
     return () => { cancelled = true; };
   }, []);
   return <InstallContext.Provider value={{ browser, storeUrl: listings.find(item => item.name === browser)?.storeUrl }}>

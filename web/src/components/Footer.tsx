@@ -6,6 +6,8 @@ import { usePathname } from 'next/navigation';
 import PushpinTearFooter from '@/components/ui/pushpin-tear-footer';
 import { FOOTER_COLUMNS, SITE_META } from '@/config/site';
 import { safeExternalLinkProps } from '@/lib/security';
+import { BrowserInstallLink } from './BrowserInstall';
+import { CookieSettingsButton } from './SitePreferences';
 
 export function Footer() {
   const isHome = usePathname() === '/';
@@ -67,7 +69,9 @@ export function Footer() {
                   <ul>
                     {column.links.map(link => (
                       <li key={link.label}>
-                        {'external' in link && link.external
+                        {link.href === '/install' && link.label === 'Install'
+                          ? <BrowserInstallLink fallback="Install" keepLabel icon={false} />
+                          : 'external' in link && link.external
                           ? <a {...safeExternalLinkProps(link.href)}>{link.label}</a>
                           : <Link href={link.href}>{link.label}</Link>}
                       </li>
@@ -91,6 +95,7 @@ export function Footer() {
             <nav aria-label="Legal">
               <Link href="/privacy">Privacy Policy</Link>
               <Link href="/terms">Terms of Service</Link>
+              <CookieSettingsButton />
             </nav>
             <span>Made with love and passion by <a {...author}>{SITE_META.author.name}</a></span>
           </div>

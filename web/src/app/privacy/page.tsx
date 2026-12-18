@@ -57,7 +57,7 @@ export default function PrivacyPage() {
         <h2 id="glance-heading">1. At a glance</h2>
         <ul className="card-list">
           <li>
-            <strong>Public website:</strong> Reading <code>{SITE_URL}</code> requires no account. The website uses Google Analytics with analytics and advertising cookie storage denied.
+            <strong>Public website:</strong> Reading <code>{SITE_URL}</code> requires no account. The website loads optional Google Analytics only after you accept analytics cookies. Advertising storage stays disabled. You can change your choice under Cookie settings in the footer.
           </li>
           <li>
             <strong>Browser-local media processing:</strong> Screenshots, annotations, screen recordings, and voice notes are processed and bundled into one file inside your browser.
@@ -101,7 +101,7 @@ export default function PrivacyPage() {
         <h2 id="purpose-heading">3. What SnapDrop is and does</h2>
         <p>
           SnapDrop is a browser extension for Chrome, Microsoft Edge, Brave,
-          Opera, Ulaa, and Firefox 140+ that helps you capture browser tabs or
+          Ulaa, and Firefox 140+ that helps you capture browser tabs or
           screen recordings, annotate them with crop, freehand drawing, arrows,
           text, and opaque redaction boxes, attach an optional microphone voice
           note into the same single file, and download the output locally or
@@ -194,12 +194,12 @@ export default function PrivacyPage() {
               </tr>
               <tr>
                 <td><strong>Website analytics</strong></td>
-                <td>Cookieless measurement signals, including the public page viewed and browser information</td>
+                <td>Analytics cookies and measurement data such as the public page viewed and browser information, when you opt in</td>
                 <td>Understand which website pages people use</td>
                 <td>Processed by Google Analytics</td>
                 <td>Google (website measurement)</td>
                 <td>Subject to Google Analytics retention settings</td>
-                <td>Use your browser’s tracking protection or block Google Analytics</td>
+                <td>Reject optional cookies or change your choice in <a href="#cookie-settings">Cookie settings</a></td>
               </tr>
             </tbody>
           </table>

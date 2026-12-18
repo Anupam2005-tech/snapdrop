@@ -101,12 +101,15 @@ function storeListing(url: string | undefined, host: string) {
   }
 }
 
+const chromeStoreUrl = storeListing(process.env.CHROME_STORE_URL, 'chromewebstore.google.com')
+  ?? 'https://chromewebstore.google.com/detail/snapdrop/fkedghbhemhmiejepkmgmokocaniolbf';
+
 export const SUPPORTED_BROWSERS: BrowserEntry[] = [
   {
     name: 'Google Chrome',
     installName: 'Chrome',
     where: 'chrome://extensions',
-    storeUrl: storeListing(process.env.CHROME_STORE_URL, 'chromewebstore.google.com'),
+    storeUrl: chromeStoreUrl,
     packageType: 'chromium',
     tone: 'white',
   },
@@ -122,23 +125,15 @@ export const SUPPORTED_BROWSERS: BrowserEntry[] = [
     name: 'Brave',
     installName: 'Brave',
     where: 'brave://extensions',
-    storeUrl: storeListing(process.env.BRAVE_STORE_URL, 'chromewebstore.google.com') ?? storeListing(process.env.CHROME_STORE_URL, 'chromewebstore.google.com'),
+    storeUrl: storeListing(process.env.BRAVE_STORE_URL, 'chromewebstore.google.com') ?? chromeStoreUrl,
     packageType: 'chromium',
     tone: 'lime',
-  },
-  {
-    name: 'Opera',
-    installName: 'Opera',
-    where: 'opera://extensions',
-    storeUrl: storeListing(process.env.OPERA_STORE_URL, 'addons.opera.com'),
-    packageType: 'chromium',
-    tone: 'white',
   },
   {
     name: 'Ulaa',
     installName: 'Ulaa',
     where: 'ulaa://extensions',
-    storeUrl: storeListing(process.env.ULAA_STORE_URL, 'chromewebstore.google.com') ?? storeListing(process.env.CHROME_STORE_URL, 'chromewebstore.google.com'),
+    storeUrl: storeListing(process.env.ULAA_STORE_URL, 'chromewebstore.google.com') ?? chromeStoreUrl,
     packageType: 'chromium',
     tone: 'lilac',
   },
@@ -146,7 +141,8 @@ export const SUPPORTED_BROWSERS: BrowserEntry[] = [
     name: 'Firefox 140+',
     installName: 'Firefox',
     where: 'about:debugging',
-    storeUrl: storeListing(process.env.FIREFOX_STORE_URL, 'addons.mozilla.org'),
+    storeUrl: storeListing(process.env.FIREFOX_STORE_URL, 'addons.mozilla.org')
+      ?? 'https://addons.mozilla.org/en-US/firefox/addon/snapdrop/',
     packageType: 'firefox',
     tone: 'lime',
   },
@@ -254,7 +250,7 @@ export const FEATURES = [
     id: 'browsers',
     badge: '05 / BROWSERS',
     title: 'Works where you work',
-    description: 'Chrome, Edge, Brave, Opera, Ulaa and Firefox 140+.',
+    description: 'Chrome, Edge, Brave, Ulaa and Firefox 140+.',
     tone: 'lilac' as const,
   },
   {
@@ -306,10 +302,10 @@ export const JOURNEY_MILESTONES = [
     tone: 'lilac' as const,
   },
   {
-    era: 'Chapter 03 · Voice notes and six browsers',
+    era: 'Chapter 03 · Voice notes and five browsers',
     title: 'Explain what happened and ship across browsers.',
     story:
-      'Screenshots alone often miss context, so I added screen recording, overlay annotations on video, and microphone voice notes embedded into a single file. Then I added multi-browser packaging for Chrome, Edge, Brave, Opera, Ulaa, and Firefox 140+.',
+      'Screenshots alone often miss context, so I added screen recording, overlay annotations on video, and microphone voice notes embedded into a single file. Then I added multi-browser packaging for Chrome, Edge, Brave, Ulaa, and Firefox 140+.',
     tone: 'lime' as const,
   },
 ];
@@ -420,7 +416,7 @@ export const FAQ_ITEMS = [
   },
   {
     question: 'How do I install SnapDrop on Chrome, Edge, or Firefox?',
-    answer: "Open the SnapDrop Install page, choose your browser, and follow its store or manual installation instructions. SnapDrop supports Chrome, Edge, Brave, Opera, Ulaa, and Firefox 140 or later. If a browser does not have a store link on the Install page, use the manual instructions there.",
+    answer: "Open the SnapDrop Install page, choose your browser, and follow its store or manual installation instructions. SnapDrop supports Chrome, Edge, Brave, Ulaa, and Firefox 140 or later. If a browser does not have a store link on the Install page, use the manual instructions there.",
     link: { href: '/install', label: 'Install the SnapDrop browser extension' },
   },
   {
@@ -468,7 +464,7 @@ export const FAQ_ITEMS = [
 export const PAGES = {
   '/': { title: SITE_META.homeTitle, description: SITE_META.homeDescription, label: 'Home', image: 'home' },
   '/features': { title: 'Features and keyboard shortcuts', description: 'Explore SnapDrop screenshot annotations, screen recording, voice notes, Google Drive saves, keyboard shortcuts, and export formats.', label: 'Features', image: 'features' },
-  '/install': { title: 'Install the browser extension', description: 'Install SnapDrop for Chrome, Edge, Brave, Opera, Ulaa, or Firefox. Open your browser’s store listing or view all installation options.', label: 'Install', image: 'install' },
+  '/install': { title: 'Install the browser extension', description: 'Install SnapDrop for Chrome, Edge, Brave, Ulaa, or Firefox. Open your browser’s store listing or view all installation options.', label: 'Install', image: 'install' },
   '/journey': { title: 'How SnapDrop started', description: 'Anupam describes why he built SnapDrop and how it grew from a screenshot shortcut into a browser extension for editing and recording.', label: 'Our Journey', image: 'journey' },
   '/roadmap': { title: 'Product Roadmap', description: 'SnapDrop screenshot editing, WebM recording and upcoming clip editing features.', label: 'Roadmap', image: 'roadmap' },
   '/faq': { title: 'Screenshot & Screen Recorder FAQ', description: 'Learn how to install SnapDrop, annotate screenshots, record your screen with audio, export a voice note as one WebM file, and save to Google Drive.', label: 'FAQ', image: 'faq' },

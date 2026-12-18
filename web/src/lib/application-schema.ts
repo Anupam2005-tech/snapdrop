@@ -123,7 +123,7 @@ export function buildPageGraph(path: PagePath, breadcrumbs: Breadcrumb[] = [], d
 
   if (path === '/journey') nodes.push({
     '@type': 'Article', '@id': url + '#article',
-    headline: 'From one shortcut to six browsers.', description: PAGES[path].description,
+    headline: 'From one shortcut to five browsers.', description: PAGES[path].description,
     inLanguage: 'en-US', author: reference(authorId), publisher: reference(organizationId),
     mainEntityOfPage: reference(pageId),
   });

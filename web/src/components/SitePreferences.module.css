@@ -1,0 +1,25 @@
+.panel {
+  position: fixed;
+  z-index: 50;
+  inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) auto;
+  width: min(100% - 24px, 470px);
+  max-height: 60dvh;
+  overflow: auto;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+}
+.panel h2 { margin: 0 0 8px; font-size: 1.25rem; line-height: 1.2; }
+.panel p { margin: 0 0 8px; font-size: .875rem; line-height: 1.5; }
+.panel a, .settings { color: var(--purple); text-decoration: underline; }
+.terms { display: flex; flex-wrap: wrap; align-items: center; min-height: 44px; gap: 6px; font-size: .875rem; }
+.terms input { margin: 0 4px 0 0; width: 20px; height: 20px; accent-color: var(--brand); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.actions button { min-height: 44px; font-size: .85rem; }
+.settings { min-height: 44px; padding: 0; background: none; border: 0; font: inherit; cursor: pointer; }
+@media (max-width: 480px) {
+  .actions button { flex: 1 1 auto; }
+}

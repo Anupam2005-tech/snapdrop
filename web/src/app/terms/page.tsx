@@ -31,7 +31,7 @@ export default function TermsPage() {
         <p>
           SnapDrop is provided for capturing, annotating, narrating, and saving
           screenshots and screen recordings in supported browsers (Chrome,
-          Microsoft Edge, Brave, Opera, Ulaa, and Firefox 140+). Source code is
+          Microsoft Edge, Brave, Ulaa, and Firefox 140+). Source code is
           available in the <a {...repoLink}>SnapDrop GitHub repository</a>. You
           may use the SnapDrop website and hosted APIs only in compliance with
           these terms and applicable law.

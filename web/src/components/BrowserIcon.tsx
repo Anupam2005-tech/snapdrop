@@ -4,7 +4,6 @@ const logos = {
   'Google Chrome': 'googlechrome',
   'Microsoft Edge': 'microsoftedge',
   'Brave': 'brave',
-  'Opera': 'opera',
   'Firefox 140+': 'firefoxbrowser',
 };
 

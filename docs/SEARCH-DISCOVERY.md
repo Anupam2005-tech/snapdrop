@@ -16,5 +16,5 @@ The Search Console report identifies `http://sdrop.org/` as the excluded URL und
 
 ## Verify Google Analytics
 
-- The production site sends page-view events to `G-92NERBPSC5` with analytics and advertising storage denied. Search Console remains the source for Google Search queries, impressions, clicks, and CTR.
+- The production site sends page-view events to `G-92NERBPSC5` after visitors opt in to analytics cookies. Advertising storage remains denied. Search Console remains the source for Google Search queries, impressions, clicks, and CTR.
 - In the GA4 web stream, disable page views based on browser history events and form interaction measurement under Enhanced Measurement. SnapDrop sends the page views itself, and the report form contains private feedback.

@@ -24,7 +24,7 @@ export default function InstallPage() {
         <Breadcrumbs items={[{ label: 'Install', href: '/install' }]} />
         <h1 className="page-title">Get <em className="accent">SnapDrop.</em></h1>
         <p className="section-lead">
-          SnapDrop has extension builds for Chrome, Edge, Brave, Opera, Ulaa,
+          SnapDrop has extension builds for Chrome, Edge, Brave, Ulaa,
           and Firefox 140+. Open the extension and sign in with Google to
           start capturing or recording.
         </p>
@@ -48,7 +48,7 @@ export default function InstallPage() {
             : <p>You can build the packages using the instructions below.</p>}
           <div className="cards-2">
             <article className="site-card">
-              <h3>Chrome, Edge, Brave, Opera, and Ulaa</h3>
+              <h3>Chrome, Edge, Brave, and Ulaa</h3>
               <ol className="install-list">
                 <li>Extract <code>{archiveName('chromium')}</code>.</li>
                 <li>Open your browser’s extensions page from the table above.</li>

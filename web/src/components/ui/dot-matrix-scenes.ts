@@ -309,7 +309,7 @@ export const driveScene: DotScene = (elapsedSeconds, grid) => {
   }
 };
 
-const BROWSER_WORDS = ['CHROME', 'EDGE', 'BRAVE', 'OPERA', 'ULAA', 'FIREFOX'] as const;
+const BROWSER_WORDS = ['CHROME', 'EDGE', 'BRAVE', 'ULAA', 'FIREFOX'] as const;
 
 function renderWordToMask(word: string, cols: number, rows: number): Uint8Array {
   const mask = new Uint8Array(cols * rows);
@@ -334,7 +334,7 @@ function renderWordToMask(word: string, cols: number, rows: number): Uint8Array 
 
 /**
  * Scene 5: "Works where you work"
- * Browser names cycle CHROME, EDGE, BRAVE, OPERA, ULAA, FIREFOX with dots dissolving every 1.8s.
+ * Browser names cycle CHROME, EDGE, BRAVE, ULAA, FIREFOX with dots dissolving every 1.8s.
  */
 export const browsersScene: DotScene = (elapsedSeconds, grid) => {
   const period = 1.8;

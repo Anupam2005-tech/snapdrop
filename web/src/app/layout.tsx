@@ -6,6 +6,7 @@ import './globals.css';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { WebsiteAnalytics } from '@/components/WebsiteAnalytics';
+import { SitePreferences } from '@/components/SitePreferences';
 import { SITE_META, SUPPORTED_BROWSERS } from '@/config/site';
 
 const geist = localFont({ src: '../../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2', weight: '100 900', variable: '--font-geist', display: 'swap' });
@@ -76,15 +77,17 @@ export default function RootLayout({
         />
       </head>
       <body suppressHydrationWarning>
-        <WebsiteAnalytics />
-        <a href="#main-content" className="skip-link">
-          Skip to main content
-        </a>
-        <BrowserInstallProvider listings={SUPPORTED_BROWSERS.map(({ installName, storeUrl }) => ({ name: installName, storeUrl }))}>
-          <Navbar />
-          <main id="main-content">{children}</main>
-          <Footer />
-        </BrowserInstallProvider>
+        <SitePreferences>
+          <WebsiteAnalytics />
+          <a href="#main-content" className="skip-link">
+            Skip to main content
+          </a>
+          <BrowserInstallProvider listings={SUPPORTED_BROWSERS.map(({ installName, storeUrl }) => ({ name: installName, storeUrl }))}>
+            <Navbar />
+            <main id="main-content">{children}</main>
+            <Footer />
+          </BrowserInstallProvider>
+        </SitePreferences>
       </body>
     </html>
   );

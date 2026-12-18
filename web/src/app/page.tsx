@@ -53,7 +53,7 @@ export default function HomePage() {
               </span>{' '}
               <span className="hero-line">themselves.</span>
             </h1>
-            <p className="hero-summary">SnapDrop is a screenshot and screen recording extension for people who report bugs or share visual feedback in Chrome, Edge, Brave, Opera, Ulaa, and Firefox 140+.</p>
+            <p className="hero-summary">SnapDrop is a screenshot and screen recording extension for people who report bugs or share visual feedback in Chrome, Edge, Brave, Ulaa, and Firefox 140+.</p>
             <div className="button-row">
               <BrowserInstallLink className="button" arrow="→" />
               <WatchDemoButton path={demo.path} poster={demo.poster} available={demo.available} />
@@ -161,7 +161,7 @@ export default function HomePage() {
       {/* Roadmap */}
       <RoadmapMorph />
       <p id="journey" className="home-origin-line">
-        From a screenshot shortcut to capture tools for six browsers.{' '}
+        From a screenshot shortcut to capture tools for five browsers.{' '}
         <Link href="/journey">Read Our Journey <span aria-hidden="true">→</span></Link>
       </p>
 

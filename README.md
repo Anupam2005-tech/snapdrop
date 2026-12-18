@@ -4,6 +4,16 @@ SnapDrop opens a visible-tab screenshot in a local editor. Crop it, add annotati
 
 Screenshot processing runs in the browser and uploads go directly to your Drive via OAuth 2.0. Cloudflare Workers AI can annotate captures with consent. Resend handles bug reports. See [the privacy policy](screenshare-ext/store/PRIVACY.md).
 
+## Install SnapDrop 1.4.6
+
+| Browser | Install |
+| --- | --- |
+| Chrome, Brave, and Ulaa | [Chrome Web Store](https://chromewebstore.google.com/detail/snapdrop/fkedghbhemhmiejepkmgmokocaniolbf) |
+| Microsoft Edge | [SnapDrop installation page](https://sdrop.org/install#browsers) |
+| Firefox 140+ | [Mozilla Add-ons](https://addons.mozilla.org/en-US/firefox/addon/snapdrop/) |
+
+Open the extension after installing and sign in with Google. For local builds, see [Build the 1.4.6 packages](#build-the-146-packages).
+
 ---
 
 ## Features
@@ -46,15 +56,15 @@ chrome_Extension/
 
 ## Prerequisites
 
-1. **Google Chrome** (recommended over unbranded Chromium/Brave/Edge, because this extension uses `chrome.identity.getAuthToken()`, which relies on Chrome's built-in Google account sign-in).
-2. **A Google Account** signed into your Chrome profile (with Chrome Sync / account sign-in enabled for `chrome.identity`).
+1. **Google Chrome** for the unpacked development steps below. See the install table for other browsers.
+2. **A Google Account** to sign in from the extension.
 3. **Git** (or download the repository as a ZIP).
 4. A configured publisher backend for Google sign-in.
 5. **Node.js (Optional)**: Only needed if you plan to modify `screenshare-ext/icons/master_icon.png` and regenerate icons. Pre-built icons are already included.
 
 ---
 
-## Quick Start (All Platforms)
+## Development quick start
 
 ### Step 1: Clone the Repository
 
@@ -76,7 +86,7 @@ cd snapdrop
 
 ### Step 2: Configure publisher sign-in
 
-Follow [Studio deployment](docs/STUDIO-RELEASE.md) for OAuth, Google Picker, Cloudflare Workers AI and the two signed store packages. Store users only sign in with Google.
+Follow [Studio deployment](docs/STUDIO-RELEASE.md) for OAuth, Google Picker, Cloudflare Workers AI and store distribution. Store users only sign in with Google.
 
 ### Step 3: Load the Unpacked Extension in Chrome
 
@@ -108,7 +118,7 @@ Follow the instructions for your operating system below. **Always select the `sc
 
 #### Linux
 
-1. Open **Google Chrome** (note: `chrome.identity.getAuthToken()` requires official Google Chrome; open-source Chromium builds without Google API keys or browsers like Brave/Vivaldi generally cannot complete `getAuthToken()` OAuth flows).
+1. Open **Google Chrome**.
 2. Ensure you are signed into a Chrome profile with your Google account.
 3. Navigate to `chrome://extensions` in the address bar.
 4. Toggle **Developer mode** ON in the top-right corner.
@@ -204,13 +214,24 @@ npm run icons
 
 | Issue | Cause & Fix |
 | :--- | :--- |
-| **"OAuth2 not granted or revoked" / `bad client id` / Access blocked** | You are likely not listed as a Test User on the bundled OAuth Client ID, or you changed the Extension ID. Follow [Step 2](#step-2-configure-google-drive-oauth) to create your own Chrome Extension OAuth Client ID and update `screenshare-ext/manifest.json`. |
-| **`getAuthToken` fails on Linux or non-Chrome browsers** | `chrome.identity.getAuthToken` requires official **Google Chrome** signed into a Chrome profile. It will not work in unbranded Chromium or most Chrome forks. |
+| **"OAuth2 not granted or revoked" / `bad client id` / Access blocked** | You are likely not listed as a Test User on the bundled OAuth Client ID, or you changed the Extension ID. Check the publisher backend settings and the extension callback URL using [Step 2](#step-2-configure-publisher-sign-in). |
 | **Manifest error when loading unpacked** | Make sure you select the `screenshare-ext/` directory (which contains `manifest.json`), not the outer `snapdrop/` repository root. |
 | **Keyboard shortcut (`Ctrl+Shift+S` / `Cmd+Shift+S`) does nothing** | Check `chrome://extensions/shortcuts` to confirm no OS or extension shortcut conflict exists, and ensure the active tab is a normal webpage (Chrome blocks extensions from capturing restricted pages like `chrome://*` or the Chrome Web Store). |
 | **Capture fails on `chrome://` or blank pages** | Chrome's security model prevents `captureVisibleTab` on internal `chrome://` pages, `chrome-extension://` pages, and the Chrome Web Store. Test on any regular `https://` webpage. |
 
 
-### SnapDrop 1.4 release
+## Build the 1.4.6 packages
 
-See [Studio deployment and store distribution](docs/STUDIO-RELEASE.md).
+From the repository root, run:
+
+```bash
+python3 scripts/package-extension.py --out ./dist
+```
+
+| ZIP | Use |
+| --- | --- |
+| `SnapDrop-1.4.6-chromium.zip` | Unpacked development on Chromium browsers |
+| `SnapDrop-1.4.6-edge.zip` | Microsoft Edge Add-ons submission |
+| `SnapDrop-1.4.6-firefox.zip` | Mozilla Add-ons submission or temporary local testing |
+
+See [Studio deployment and store distribution](docs/STUDIO-RELEASE.md) for publisher setup and signing.

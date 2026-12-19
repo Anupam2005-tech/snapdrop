@@ -19,7 +19,7 @@ export default function ChangelogPage() {
           <time className="eyebrow" dateTime={date}>{date}</time>
           <h2 id={`release-${version}`}>{version} · {title}</h2>
           <ul className="card-list">{highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}</ul>
-          <a {...safeExternalLinkProps(SITE_META.repo + '/commit/' + commit)}>View the source change</a>
+          {commit && <a {...safeExternalLinkProps(SITE_META.repo + '/commit/' + commit)}>View the source change</a>}
         </section>
       ))}
       <p className="section-block"><Link href="/install">See installation options</Link></p>

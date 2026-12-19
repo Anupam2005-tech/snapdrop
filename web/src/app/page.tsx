@@ -1,3 +1,4 @@
+import { TURNSTILE_SITE_KEY } from '@/config/turnstile';
 import { BrowserInstallLink } from '@/components/BrowserInstall';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -182,7 +183,7 @@ export default function HomePage() {
                   watermark={false}
                   sentTitle="Your letter is in the air"
                   placeholder="Write anything — a hello, a bug, an idea…"
-                  turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || ''}
+                  turnstileSiteKey={TURNSTILE_SITE_KEY}
                 />
               </div>
             }

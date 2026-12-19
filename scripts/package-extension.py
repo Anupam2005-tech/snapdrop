@@ -1,4 +1,4 @@
-"""Build manual-install Chromium and Firefox ZIPs and an Edge Add-ons submission ZIP."""
+"""Build a manual Chromium ZIP and submission ZIPs for Chrome, Edge, and Firefox."""
 import argparse
 import json
 from urllib.parse import urlparse
@@ -7,6 +7,11 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--out', type=Path, required=True)
+targets = ('chromium', 'chrome-store', 'firefox', 'edge')
+parser.add_argument(
+    '--target', choices=targets, action='append',
+    help='Build this target only. Repeat to select multiple targets. Defaults to all targets.',
+)
 
 parser.add_argument('--report-site', default='https://sdrop.org')
 args = parser.parse_args()
@@ -20,11 +25,11 @@ for folder in ('popup', 'studio'):
     assets.extend((root / folder).glob('*.*'))
 assets.extend((root / 'icons').glob('icon*.png'))
 assets.extend(path for path in (root / 'fonts').glob('*') if path.is_file())
-for browser in ('chromium', 'firefox', 'edge'):
+for browser in dict.fromkeys(args.target or targets):
     manifest = json.loads((root / 'manifest.json').read_text())
     manifest['host_permissions'] = [args.report_site.rstrip('/') + '/*' if host == 'https://sdrop.org/*' else host for host in manifest['host_permissions']]
-    if browser in ('firefox', 'edge'):
-        # Edge Add-ons assigns the extension ID and rejects a manifest key.
+    if browser != 'chromium':
+        # Keep the stable unpacked ID only in the manual Chromium package.
         manifest.pop('key', None)
     if browser == 'firefox':
         manifest['background'] = {'scripts': ['background.js'], 'type': 'module'}

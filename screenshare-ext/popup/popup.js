@@ -231,12 +231,12 @@ function renderHistory() {
 
 
 
-async function startCapture() {
+async function startCapture(event) {
   const buttons = $$('[data-capture]');
   if (buttons[0].disabled) return;
   buttons.forEach(button => { button.disabled = true; });
   try {
-    const result = await chrome.runtime.sendMessage({ type: 'OPEN_EDITOR' });
+    const result = await chrome.runtime.sendMessage({ type: event.currentTarget.dataset.capture === 'area' ? 'OPEN_AREA' : 'OPEN_EDITOR' });
     if (!result.success) throw new Error(result.error || 'Capture failed. Try a regular browser tab.');
     window.close();
   } catch (error) {

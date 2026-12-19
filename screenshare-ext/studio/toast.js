@@ -10,6 +10,23 @@ function ensureToastHost() {
   return toastHost;
 }
 
+function createIcon(size, strokeWidth, shapes) {
+  const namespace = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(namespace, 'svg');
+  for (const [name, value] of Object.entries({
+    width: size, height: size, viewBox: '0 0 24 24', fill: 'none',
+    stroke: 'currentColor', 'stroke-width': strokeWidth,
+    'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+  })) svg.setAttribute(name, value);
+
+  for (const [tag, attributes] of shapes) {
+    const shape = document.createElementNS(namespace, tag);
+    for (const [name, value] of Object.entries(attributes)) shape.setAttribute(name, value);
+    svg.append(shape);
+  }
+  return svg;
+}
+
 /**
  * Show a top-right cream-white toast notification with auto-dismiss (paused on hover/focus).
  * @param {{ kind?: 'success' | 'error', message: string, duration?: number }} options
@@ -26,9 +43,13 @@ export function showToast({ kind = 'success', message, duration = 5000 } = {}) {
   const iconWrap = document.createElement('span');
   iconWrap.className = 'snap-toast__icon';
   iconWrap.setAttribute('aria-hidden', 'true');
-  iconWrap.innerHTML = kind === 'error'
-    ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><circle cx="12" cy="16" r=".8" fill="currentColor"/></svg>'
-    : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.4 2.4 4.8-4.8"/></svg>';
+  const error = kind === 'error';
+  iconWrap.append(createIcon(16, error ? '2' : '2.2', [
+    ['circle', { cx: '12', cy: '12', r: '9' }],
+    ...(error
+      ? [['path', { d: 'M12 8v4' }], ['circle', { cx: '12', cy: '16', r: '.8', fill: 'currentColor' }]]
+      : [['path', { d: 'M8.5 12.2l2.4 2.4 4.8-4.8' }]]),
+  ]));
 
   const text = document.createElement('span');
   text.className = 'snap-toast__message';
@@ -39,7 +60,7 @@ export function showToast({ kind = 'success', message, duration = 5000 } = {}) {
   closeBtn.className = 'snap-toast__close';
   closeBtn.setAttribute('aria-label', 'Dismiss notification');
   closeBtn.title = 'Dismiss';
-  closeBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>';
+  closeBtn.append(createIcon(13, '2.2', [['path', { d: 'M6 6l12 12m0-12L6 18' }]]));
 
   toast.append(iconWrap, text, closeBtn);
   host.appendChild(toast);

@@ -70,6 +70,7 @@ const hints = {
   pen: 'Drag to draw annotations across the recording.',
   arrow: 'Drag from tail to tip to add an arrow across the recording.',
   text: 'Enter annotation text below, then click on the recording.',
+  shape: 'Drag to draw the selected outline shape.',
   cover: 'Drag to cover sensitive areas across the whole recording.',
 };
 
@@ -256,6 +257,9 @@ function selectTool(name) {
   overlay.dataset.tool = tool;
   overlay.classList.toggle('passthrough', tool === 'cursor');
   $('hint').textContent = hints[tool] || hints.cursor;
+  $('shape-options').hidden = tool !== 'shape' && tool !== 'cover';
+  $('cover-shape').hidden = tool !== 'cover';
+  $('markup-shape').hidden = tool !== 'shape';
   const isText = tool === 'text';
   $('text-bar').hidden = !isText;
   $('text-label').hidden = !isText;
@@ -267,7 +271,10 @@ for (const button of document.querySelectorAll('[data-tool]')) {
   button.onclick = () => selectTool(button.dataset.tool);
 }
 
-const keyboardTools = { v: 'cursor', c: 'crop', d: 'pen', a: 'arrow', t: 'text', x: 'cover' };
+$('cover-shape').onchange = () => document.querySelector('[data-tool="cover"]').click();
+$('markup-shape').onchange = () => document.querySelector('[data-tool="shape"]').click();
+
+const keyboardTools = { v: 'cursor', c: 'crop', d: 'pen', a: 'arrow', t: 'text', x: 'cover', s: 'shape' };
 document.addEventListener('keydown', event => {
   if (mainEl.dataset.stage !== 'review' || event.defaultPrevented) return;
   const input = event.target.closest?.('input, textarea, select, [contenteditable="true"]');
@@ -360,7 +367,8 @@ overlay.onpointerdown = event => {
   pointer = event.pointerId;
   overlay.setPointerCapture(pointer);
   const size = tool === 'text' ? Number($('text-size').value) : Number($('stroke-size').value);
-  gesture = { tool, text, color: $('ink').value, size, points: [position(event)] };
+  const shape = tool === 'cover' ? $('cover-shape').value : tool === 'shape' ? $('markup-shape').value : undefined;
+  gesture = { tool, text, shape, color: $('ink').value, size, points: [position(event)] };
   if (tool === 'crop') changeCrop(null);
   renderOverlay();
 };
@@ -393,7 +401,7 @@ overlay.onpointerup = event => {
     renderOverlay();
     return;
   }
-  if (tool === 'cover' && (!w || !h)) { renderOverlay(); return; }
+  if ((tool === 'cover' || tool === 'shape') && (!w || !h)) { renderOverlay(); return; }
   actions.push(action);
   future.length = 0;
   bakedBlob = null;
@@ -673,4 +681,6 @@ window.addEventListener('pagehide', () => {
 if (!navigator.mediaDevices?.getDisplayMedia || typeof MediaRecorder === 'undefined') {
   $('start').disabled = true;
   $('status').textContent = 'Screen recording is unavailable in this browser.';
+} else {
+  $('start').focus({ preventScroll: true });
 }

@@ -20,12 +20,12 @@ export const SITE_META = {
   repo: 'https://github.com/Anupam2005-tech/snapdrop',
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || '',
   lastUpdated: {
-    privacy: '2026-12-16',
-    privacyDisplay: 'December 16, 2026',
+    privacy: '2026-12-19',
+    privacyDisplay: 'December 19, 2026',
     faq: '2026-12-16',
-    terms: '2026-12-11',
-    termsDisplay: 'December 11, 2026',
-    changelog: '2026-12-11',
+    terms: '2026-12-19',
+    termsDisplay: 'December 19, 2026',
+    changelog: '2026-12-19',
   },
   version: process.env.NEXT_PUBLIC_APP_VERSION!,
   defaultFolder: 'snapdrop/photos',
@@ -370,6 +370,17 @@ export const ROADMAP_ITEMS: Array<{
 
 // Dates reflect repository changes. Store release dates require publisher confirmation.
 export const CHANGELOG_ENTRIES = [
+  {
+    version: '1.4.8',
+    date: '2026-12-19',
+    title: 'Area capture, shapes, and shortcuts',
+    commit: undefined,
+    highlights: [
+      'Select a region before opening the screenshot for editing.',
+      'Draw outline shapes and add opaque covers in the editor and recording review.',
+      'Open area capture or the recorder from the keyboard.',
+    ],
+  },
   {
     version: '1.4.2',
     date: '2026-12-10',

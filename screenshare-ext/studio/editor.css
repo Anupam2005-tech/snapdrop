@@ -510,3 +510,15 @@ body, html[data-embedded] body:has(.editor-shell) {
   .editor-shell .history-group { margin-inline-start: 0; }
   .editor-shell .export-bar { flex-wrap: wrap; }
 }
+
+.editor-shell .toolbar { flex-wrap: wrap; justify-content: center; }
+.editor-shell .shape-options { margin: 4px auto; text-align: center; }
+.editor-shell .shape-options select {
+  min-height: 28px;
+  padding-inline: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+}
+#image[data-tool="shape"], #overlay[data-tool="shape"] { cursor: crosshair; }

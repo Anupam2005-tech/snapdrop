@@ -11,6 +11,36 @@ export function getActionBounds(points) {
   };
 }
 
+function drawShape(context, action) {
+  const { x, y, w, h } = getActionBounds(action.points);
+  if (!w || !h) return;
+  const shape = action.shape ?? 'rectangle';
+  const equalSides = shape === 'square' || shape === 'circle';
+  const width = equalSides ? Math.min(w, h) : w;
+  const height = equalSides ? width : h;
+  const [start] = action.points;
+  const left = start.x === x ? x : start.x - width;
+  const top = start.y === y ? y : start.y - height;
+
+  context.beginPath();
+  if (shape === 'circle' || shape === 'ellipse') {
+    context.ellipse(left + width / 2, top + height / 2, width / 2, height / 2, 0, 0, 2 * Math.PI);
+  } else if (shape === 'triangle') {
+    context.moveTo(left + width / 2, top);
+    context.lineTo(left + width, top + height);
+    context.lineTo(left, top + height);
+    context.closePath();
+  } else {
+    context.rect(left, top, width, height);
+  }
+  if (action.tool === 'cover') {
+    context.fillStyle = '#000';
+    context.fill();
+  } else {
+    context.stroke();
+  }
+}
+
 export function drawAnnotation(context, action, time, sourceWidth = context.canvas.width) {
   if(action.start!==undefined && (time<action.start||time>=action.end))return;
   const { points, color, size, tool } = action;
@@ -22,17 +52,14 @@ export function drawAnnotation(context, action, time, sourceWidth = context.canv
   context.strokeStyle = context.fillStyle = color;
 
   if(action.ai && action.box){const [top,left,bottom,right]=action.box;context.lineWidth=3;context.strokeRect(left,top,right-left,bottom-top);}
-  if (tool === 'cover' || tool === 'crop') {
+  if (tool === 'cover' || tool === 'shape') {
+    drawShape(context, action);
+  } else if (tool === 'crop') {
     const { x, y, w, h } = getActionBounds(points);
-    if (tool === 'cover') {
-      context.fillStyle = '#000';
-      context.fillRect(x, y, w, h);
-    } else {
-      const dashUnit = Math.max(2, Math.min(size, 6));
-      context.lineWidth = dashUnit;
-      context.setLineDash([dashUnit * 2, dashUnit]);
-      context.strokeRect(x, y, w, h);
-    }
+    const dashUnit = Math.max(2, Math.min(size, 6));
+    context.lineWidth = dashUnit;
+    context.setLineDash([dashUnit * 2, dashUnit]);
+    context.strokeRect(x, y, w, h);
   } else if (tool === 'text') {
     context.font = `700 ${size}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
     context.textBaseline = 'top';

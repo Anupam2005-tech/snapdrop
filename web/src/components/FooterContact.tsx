@@ -1,15 +1,16 @@
 'use client';
 
+import { TURNSTILE_SITE_KEY } from '@/config/turnstile';
 import { useState, type FormEvent } from 'react';
 import { useTurnstile } from './useTurnstile';
 
-const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? '';
+const siteKey = TURNSTILE_SITE_KEY;
 
 export function FooterContact() {
   const [engaged, setEngaged] = useState(false);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState('');
-  const { token, resetWidget, widget } = useTurnstile(engaged ? siteKey : '');
+  const { token, resetWidget, widget } = useTurnstile(engaged ? siteKey : '', 'contact');
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

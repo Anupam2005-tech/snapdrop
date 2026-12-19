@@ -4,7 +4,7 @@ SnapDrop opens a visible-tab screenshot in a local editor. Crop it, add annotati
 
 Screenshot processing runs in the browser and uploads go directly to your Drive via OAuth 2.0. Cloudflare Workers AI can annotate captures with consent. Resend handles bug reports. See [the privacy policy](screenshare-ext/store/PRIVACY.md).
 
-## Install SnapDrop 1.4.6
+## Install SnapDrop 1.4.8
 
 | Browser | Install |
 | --- | --- |
@@ -12,11 +12,15 @@ Screenshot processing runs in the browser and uploads go directly to your Drive 
 | Microsoft Edge | [SnapDrop installation page](https://sdrop.org/install#browsers) |
 | Firefox 140+ | [Mozilla Add-ons](https://addons.mozilla.org/en-US/firefox/addon/snapdrop/) |
 
-Open the extension after installing and sign in with Google. For local builds, see [Build the 1.4.6 packages](#build-the-146-packages).
+Open the extension after installing and sign in with Google. For local builds, see [Build the 1.4.8 packages](#build-the-148-packages).
 
 ---
 
 ## Features
+
+- **Capture area.** Select part of the visible tab before annotating.
+- **Shapes and covers.** Add colored outlines or opaque covers with a rectangle, square, circle, ellipse, or triangle.
+- **Shortcuts.** Use Alt/Option + Shift + A to select an area and Alt/Option + Shift + R to open the recorder. The browser prompts you to choose what to share. Press T for Text, X for Cover, or S for Shape in the editor.
 
 - **Instant Tab Capture**: Capture the visible viewport of the active tab from the popup or via keyboard shortcut.
 - **Google Drive Auto-Upload & Folder Creation**: Defaults to `snapdrop/photos`, supports nested paths (e.g. `Work/Screenshots/2026`), and auto-creates missing folders.
@@ -163,6 +167,8 @@ The browser suite drives the real popup, screenshot editor, recorder and report 
 
 ### Website
 
+See [Cloudflare migration](docs/CLOUDFLARE-MIGRATION.md) for Workers hosting, the D1 import, and account counts.
+
 The Next.js site is in `web/`. Run `npm ci` and `npm run dev` from that directory. Set `NEXT_PUBLIC_SITE_URL` to the verified production domain before building so canonical URLs, social links and the sitemap match the deployment. For production checks, run `npm run build`, `npm start`, then `node scripts/verify-live.mjs`. Set `SNAPDROP_WEB_URL=http://127.0.0.1:3000` when running the browser suite from the repo root to include production site navigation and logo checks.
 
 The sitemap stays discoverable in `robots.txt` and the optional `llms.txt` is available by direct URL. Search engines and answer engines decide which pages to crawl and cite. The site describes current capabilities directly and labels roadmap items separately.
@@ -220,7 +226,7 @@ npm run icons
 | **Capture fails on `chrome://` or blank pages** | Chrome's security model prevents `captureVisibleTab` on internal `chrome://` pages, `chrome-extension://` pages, and the Chrome Web Store. Test on any regular `https://` webpage. |
 
 
-## Build the 1.4.6 packages
+## Build the 1.4.8 packages
 
 From the repository root, run:
 
@@ -230,8 +236,9 @@ python3 scripts/package-extension.py --out ./dist
 
 | ZIP | Use |
 | --- | --- |
-| `SnapDrop-1.4.6-chromium.zip` | Unpacked development on Chromium browsers |
-| `SnapDrop-1.4.6-edge.zip` | Microsoft Edge Add-ons submission |
-| `SnapDrop-1.4.6-firefox.zip` | Mozilla Add-ons submission or temporary local testing |
+| `SnapDrop-1.4.8-chromium.zip` | Unpacked development on Chromium browsers |
+| `SnapDrop-1.4.8-chrome-store.zip` | Chrome Web Store submission for Chrome, Brave, and Ulaa |
+| `SnapDrop-1.4.8-edge.zip` | Microsoft Edge Add-ons submission |
+| `SnapDrop-1.4.8-firefox.zip` | Mozilla Add-ons submission or temporary local testing |
 
 See [Studio deployment and store distribution](docs/STUDIO-RELEASE.md) for publisher setup and signing.

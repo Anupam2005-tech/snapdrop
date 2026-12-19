@@ -105,6 +105,7 @@ async function mockExtension(context, authenticated = true) {
             case 'ACCOUNT_ACTION_STATUS': return { pending: false };
             case 'GET_SETTINGS': return { success: true, settings: { defaultFolder: 'QA/Checkout', defaultFormat: 'image/jpg' } };
             case 'GET_HISTORY': return { success: true, captures };
+            case 'OPEN_AREA':
             case 'OPEN_EDITOR': {
               const canvas = document.createElement('canvas');
               [canvas.width, canvas.height] = state.captureSize || [240, 160];
@@ -112,7 +113,7 @@ async function mockExtension(context, authenticated = true) {
               ctx.fillStyle = 'white';
               ctx.fillRect(0, 0, canvas.width, canvas.height);
               const claim = crypto.randomUUID();
-              localStorage.setItem('fixture-capture-' + claim, canvas.toDataURL('image/png'));
+              localStorage.setItem('fixture-capture-' + claim, JSON.stringify({ image: canvas.toDataURL('image/png'), area: message.type === 'OPEN_AREA' }));
               return new Promise(resolve => {
                 for (const listener of listeners) listener({ type: 'SNAPDROP_EDITOR_OPEN', claim }, {}, resolve);
               }).then(result => ({ success: result.opened }));
@@ -121,7 +122,7 @@ async function mockExtension(context, authenticated = true) {
               const key = 'fixture-capture-' + message.claim;
               const image = localStorage.getItem(key);
               localStorage.removeItem(key);
-              return { image };
+              return image ? JSON.parse(image) : {};
             }
             case 'EDITOR_CLOSE': return { ok: true };
             case 'OPEN_RECORDER': {
@@ -462,7 +463,8 @@ test('report form requires a reply address and keeps the draft after a delivery 
 }, async (t) => {
   const { page, context } = await open(t);
   let widgetEnabled = false;
-  await context.route('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit', route => route.fulfill({
+  await context.route(url => url.origin === 'https://challenges.cloudflare.com'
+    && url.pathname === '/turnstile/v0/api.js' && url.searchParams.get('render') === 'explicit', route => route.fulfill({
     contentType: 'text/javascript',
     body: `
       window.turnstile = {
@@ -636,4 +638,40 @@ test('a delayed old auth check cannot unlock the popup after logout',async t=>{
   await page.evaluate(()=>window.signOutWhileChecking());
   await page.getByRole('button',{name:'Sign in with Google'}).waitFor();
   assert.equal(await page.getByRole('button',{name:'Capture Screenshot'}).count(),0);
+});
+
+test('area capture exports only the selected pixels and allows opaque circle covers', async (t) => {
+  const { page, context } = await open(t, { width: 1100, height: 800 });
+  await mockExtension(context);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(`${origin}/screenshare-ext/popup/popup.html`);
+  await mountPanelFixture(page);
+  await page.getByRole('button', { name: 'Capture area', exact: true }).click();
+  const editor = page.frameLocator('iframe[title="Edit screenshot"]');
+  const image = editor.locator('#image');
+  await image.waitFor();
+  assert.equal(await editor.locator('#export').evaluate(el => el.disabled), true);
+  await image.press('ArrowRight');
+  await image.press('Enter');
+  await image.evaluate(el => {
+    if (el.width === 240) return new Promise(resolve => {
+      const observer = new MutationObserver(() => {
+        if (el.width < 240) { observer.disconnect(); resolve(); }
+      });
+      observer.observe(el, { attributes: true });
+    });
+  });
+  assert.deepEqual(await image.evaluate(el => [el.width, el.height]), [120, 80]);
+  await editor.getByRole('button', { name: 'Cover', exact: true }).click();
+  await editor.getByLabel('Cover shape').selectOption('circle');
+  const box = await image.boundingBox();
+  await page.mouse.move(box.x + box.width * .2, box.y + box.height * .2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * .7, box.y + box.height * .8);
+  await page.mouse.up();
+  const pixels = await image.evaluate(el => {
+    const ctx = el.getContext('2d');
+    return [ctx.getImageData(25, 17, 1, 1).data[0], ctx.getImageData(45, 37, 1, 1).data[0]];
+  });
+  assert.deepEqual(pixels, [255, 0]);
 });

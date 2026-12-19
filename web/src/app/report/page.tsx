@@ -1,3 +1,4 @@
+import { TURNSTILE_SITE_KEY } from '@/config/turnstile';
 import Link from 'next/link';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { SITE_META } from '@/config/site';
@@ -18,7 +19,7 @@ export default function ReportPage() {
         <li>Include your browser and extension version, the steps you tried, and what you expected to happen.</li>
         <li>Quote any relevant error message and omit passwords, tokens, and private file links.</li>
       </ul>
-      <ReportForm turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || ''} />
+      <ReportForm turnstileSiteKey={TURNSTILE_SITE_KEY} />
       <p>For a public discussion, use <a {...publicIssues}>GitHub Issues</a>.</p>
       <p>
         {SITE_META.supportEmail

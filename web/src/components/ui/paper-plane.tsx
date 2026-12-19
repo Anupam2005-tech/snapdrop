@@ -1,10 +1,11 @@
 "use client";
 
+import { TURNSTILE_SITE_KEY } from '@/config/turnstile';
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { useTurnstile } from "@/components/useTurnstile";
 
-const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || "";
+
 
 /* ──────────────────────────────────────────────────────────────────────────
    Paper Plane — a contact form that folds itself into a plane and flies.
@@ -676,6 +677,7 @@ export function PaperPlane({
   const [busy, setBusy] = React.useState(false);
   const { token, resetWidget, widget } = useTurnstile(
     siteKey,
+    "contact",
     "pp-turnstile",
   );
   const cardRef = React.useRef(null as HTMLFormElement | null);

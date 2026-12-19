@@ -10,6 +10,7 @@ interface TurnstileApi {
     container: HTMLElement,
     options: {
       sitekey: string;
+      action: 'report' | 'contact';
       theme?: 'light' | 'dark' | 'auto';
       size?: 'normal' | 'compact';
       callback?: (token: string) => void;
@@ -27,7 +28,7 @@ declare global {
   }
 }
 
-export function useTurnstile(siteKey: string, className = "report-turnstile") {
+export function useTurnstile(siteKey: string, action: 'report' | 'contact', className = "report-turnstile") {
   const [turnstileToken, setTurnstileToken] = useState('');
   const [scriptReady, setScriptReady] = useState(false);
   const [verificationStatus, setVerificationStatus] = useState('');
@@ -49,6 +50,7 @@ export function useTurnstile(siteKey: string, className = "report-turnstile") {
     try {
       widgetId.current = api.render(widgetContainer.current, {
         sitekey: siteKey,
+        action,
         theme: 'light',
         size: widgetContainer.current.clientWidth < 300 ? 'compact' : 'normal',
         callback: (token) => {
@@ -78,7 +80,7 @@ export function useTurnstile(siteKey: string, className = "report-turnstile") {
         widgetId.current = null;
       }
     };
-  }, [siteKey, scriptReady]);
+  }, [siteKey, scriptReady, action]);
 
   function resetWidget() {
     if (siteKey) {

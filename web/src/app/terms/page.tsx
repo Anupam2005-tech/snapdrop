@@ -106,7 +106,8 @@ export default function TermsPage() {
         <h2 id="disclaimers-heading">6. Availability and disclaimers</h2>
         <p>
           SnapDrop relies on browser APIs and third-party services such as
-          Google Drive, Vercel, Upstash Redis, Cloudflare Workers AI, and
+          Google Drive, Cloudflare Workers, Cloudflare D1, Cloudflare Workers AI,
+          Vercel and Upstash Redis during the migration, and
           Resend. Features may change, pause, or become unavailable without
           notice. To the extent permitted by law, SnapDrop is provided &ldquo;as
           is&rdquo; and &ldquo;as available&rdquo; without warranties of

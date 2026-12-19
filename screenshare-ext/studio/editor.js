@@ -23,6 +23,7 @@ const mode = new URLSearchParams(location.search);
 const embedded = mode.has('embedded') && window.top !== window;
 const fallback = mode.has('fallback') && window.top === window;
 let claim;
+let selectingArea = false;
 
 function editorMessage(type) {
   return chrome.runtime.sendMessage({ type, claim });
@@ -52,7 +53,10 @@ async function loadCapture() {
   if (embedded && !claim) await receiveClaim();
   for (let attempt = 0; attempt < (fallback ? 15 : 1); attempt++) {
     const response = await editorMessage('EDITOR_CAPTURE');
-    if (response?.image) return imageFromDataUrl(response.image);
+    if (response?.image) {
+      selectingArea = response.area === true;
+      return imageFromDataUrl(response.image);
+    }
     if (fallback) await new Promise(resolve => setTimeout(resolve, 40));
   }
   throw Error('This image is no longer available. Capture the tab again.');
@@ -92,6 +96,7 @@ const hints = {
   pen: 'Drag to draw on the image. Adjust Size above to change brush thickness.',
   arrow: 'Drag from the tail to the tip of the arrow.',
   text: 'Enter an annotation below, adjust Text size, then click where it should appear.',
+  shape: 'Drag to draw the selected outline shape.',
   cover: 'Drag to cover part of the image with an opaque black box.',
 };
 
@@ -269,7 +274,7 @@ window.addEventListener('message', event => {
       event.data.type === 'SNAPDROP_EDITOR_ESCAPE') closeEditor();
 });
 
-const keyboardTools = { v: 'cursor', c: 'crop', d: 'pen', a: 'arrow', t: 'text', x: 'cover' };
+const keyboardTools = { v: 'cursor', c: 'crop', d: 'pen', a: 'arrow', t: 'text', x: 'cover', s: 'shape' };
 document.addEventListener('keydown', event => {
   if (event.defaultPrevented) return;
   const dialog = document.querySelector('dialog[open]');
@@ -284,6 +289,24 @@ document.addEventListener('keydown', event => {
     return;
   }
   if (dialog) return;
+  if (selectingArea && event.key === 'Escape') {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    void dismissEditor();
+    return;
+  }
+  if (selectingArea && event.target === canvas && event.key.startsWith('Arrow')) {
+    event.preventDefault();
+    nudgeArea(event.key, event.shiftKey);
+    return;
+  }
+  if (selectingArea && event.key !== 'Tab') {
+    if (event.key === 'Enter' && event.target === canvas && cropSelection) {
+      event.preventDefault();
+      $('crop-apply').click();
+    }
+    return;
+  }
   const input = event.target.closest?.('input, textarea, select, [contenteditable="true"]');
   if (event.key === 'Escape') {
     if (input && (input.closest('.ai-edit-form') || textEditing)) return;
@@ -536,12 +559,18 @@ for (const button of document.querySelectorAll('[data-tool]')) {
     button.setAttribute('aria-pressed', 'true');
     canvas.dataset.tool = tool;
     $('hint').textContent = hints[tool];
+    $('shape-options').hidden = tool !== 'shape' && tool !== 'cover';
+    $('cover-shape').hidden = tool !== 'cover';
+    $('markup-shape').hidden = tool !== 'shape';
     const isText = tool === 'text';
     $('text-bar').hidden = !isText;
     $('text-label').hidden = !isText;
     if (isText) $('note').focus();
   };
 }
+
+$('cover-shape').onchange = () => document.querySelector('[data-tool="cover"]').click();
+$('markup-shape').onchange = () => document.querySelector('[data-tool="shape"]').click();
 
 canvas.onpointerdown = event => {
   if (gesture || textDrag || aiResize || event.button !== 0) return;
@@ -577,7 +606,8 @@ canvas.onpointerdown = event => {
     const handle = nearestHandle(point, rect);
     if (handle) resizing = { rect, direction: handle.slice(2) };
   }
-  gesture = { tool, text, color: $('ink').value, size, points: resizing ? cropSelection.points : [point] };
+  const shape = tool === 'cover' ? $('cover-shape').value : tool === 'shape' ? $('markup-shape').value : undefined;
+  gesture = { tool, text, shape, color: $('ink').value, size, points: resizing ? cropSelection.points : [point] };
   if (!resizing) changeCrop(null);
   preview();
 };
@@ -647,7 +677,7 @@ canvas.onpointerup = event => {
     preview();
     return;
   }
-  if (action.tool === 'cover' && (!w || !h)) { preview(); return; }
+  if ((action.tool === 'cover' || action.tool === 'shape') && (!w || !h)) { preview(); return; }
   remember();
   actions.push(action);
   apply(action);
@@ -693,8 +723,41 @@ canvas.onlostpointercapture = event => {
   gesture = resizing = aiResize = textDrag = null;
   preview();
 };
+function nudgeArea(key, resize) {
+  const { x, y, w, h } = cropSelection ? getActionBounds(cropSelection.points) : {
+    x: Math.floor(canvas.width / 4), y: Math.floor(canvas.height / 4),
+    w: Math.ceil(canvas.width / 2), h: Math.ceil(canvas.height / 2),
+  };
+  const dx = key === 'ArrowLeft' ? -8 : key === 'ArrowRight' ? 8 : 0;
+  const dy = key === 'ArrowUp' ? -8 : key === 'ArrowDown' ? 8 : 0;
+  const left = resize ? x : Math.max(0, Math.min(canvas.width - w, x + dx));
+  const top = resize ? y : Math.max(0, Math.min(canvas.height - h, y + dy));
+  const width = resize ? Math.max(1, Math.min(canvas.width - x, w + dx)) : w;
+  const height = resize ? Math.max(1, Math.min(canvas.height - y, h + dy)) : h;
+  changeCrop({ tool: 'crop', color: '#fff', size: 2, points: [
+    { x: left, y: top }, { x: left + width, y: top + height },
+  ] });
+  preview();
+}
+
+async function captureArea() {
+  const { x, y, w, h } = getActionBounds(cropSelection.points);
+  const image = original;
+  const selected = await createImageBitmap(image, x, y, w, h);
+  image.close();
+  original = selected;
+  selectingArea = false;
+  changeCrop(null);
+  rebuild();
+  $('tools').disabled = $('export').disabled = false;
+  document.querySelector('[data-tool="cursor"]').click();
+  canvas.focus({ preventScroll: true });
+  showStatus('Selected area captured.');
+  analyzeImage();
+}
+
 function applyCrop() {
-  if (!cropSelection) return;
+  if (!cropSelection || selectingArea) return;
   remember();
   actions.push(cropSelection);
   cropToUndo = cropSelection;
@@ -703,7 +766,15 @@ function applyCrop() {
   refresh();
   showStatus('Crop applied.');
 }
-$('crop-apply').onclick = () => {
+$('crop-apply').onclick = async () => {
+  if (selectingArea) {
+    if (!cropSelection || $('crop-apply').disabled) return;
+    $('crop-apply').disabled = true;
+    try { await captureArea(); }
+    catch (error) { showStatus(error.message); }
+    finally { $('crop-apply').disabled = false; }
+    return;
+  }
   applyCrop();
   canvas.focus({ preventScroll: true });
 };
@@ -715,6 +786,7 @@ $('status-undo').onclick = () => {
   }
 };
 $('crop-cancel').onclick = () => {
+  if (selectingArea) { void dismissEditor(); return; }
   changeCrop(null);
   preview();
   canvas.focus({ preventScroll: true });
@@ -848,7 +920,7 @@ $('upload').onclick = async () => {
 };
 
 function analyzeImage() {
-  if (!original) return;
+  if (!original || selectingArea) return;
   const snapshot = [...actions];
   void vision.analyze(base, () => actions.length === snapshot.length && actions.every((action,i) => action === snapshot[i]), action => {
     remember();
@@ -899,6 +971,14 @@ async function initialize() {
     void populateFolderSuggestions($('folders'), m => chrome.runtime.sendMessage(m));
     rebuild();
     canvas.hidden = false;
+    if (selectingArea) {
+      $('tools').disabled = false;
+      document.querySelector('[data-tool="crop"]').click();
+      $('tools').disabled = true;
+      showStatus('Drag to select an area, or use arrow keys to move and Shift + arrows to resize. Enter captures and Esc cancels.');
+      canvas.focus({ preventScroll: true });
+      return;
+    }
     $('export').disabled = $('tools').disabled = false;
     document.querySelector('[data-tool="cursor"]')?.focus();
     showStatus(fallback ? 'This page blocks the overlay. SnapDrop opened in a small window.' : 'Your screenshot is ready to edit.');

@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import { handleReport } from '../web/src/app/api/report/handler.ts';
 
 const origin = 'https://snapdrop.test';
+const siteverify = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+const validProof = { success: true, hostname: 'sdrop.org', action: 'report' };
 const redis = 'https://snapdrop.upstash.io';
 const env = {
   UPSTASH_REDIS_REST_URL: redis,
@@ -10,9 +12,10 @@ const env = {
   CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32),
   CLOUDFLARE_API_TOKEN: 'ai-secret',
   RESEND_API_KEY: 're_fixture',
+  TURNSTILE_SECRET: 'turnstile-secret-fixture',
   REPORT_EMAIL_TO: 'maintainer@example.test',
 };
-const send = { action: 'send', text: 'Broken capture', email: 'reporter@example.com' };
+const send = { action: 'send', text: 'Broken capture', email: 'reporter@example.com', turnstileToken: 'fixture-token' };
 const polish = { action: 'polish', text: 'it fail' };
 
 function request(data, headers = {}) {
@@ -45,7 +48,7 @@ test('canonical, Vercel preview and loopback browser origins survive Next URL no
       body: JSON.stringify(send),
     }), options);
     assert.equal(result.status, 503);
-    assert.match((await result.json()).error, /Report delivery is unavailable/);
+    assert.match((await result.json()).error, /Verification service is unavailable/);
   }
 });
 
@@ -62,6 +65,7 @@ test('Resend delivery works without AI and keeps the key and recipient private',
       assert.equal(ttl, 60);
       return Response.json({ result: 1 });
     }
+    if (url === siteverify) return Response.json(validProof);
     assert.equal(url, 'https://api.resend.com/emails');
     assert.equal(init.method, 'POST');
     assert.equal(init.headers['Content-Type'], 'application/json');
@@ -82,6 +86,7 @@ test('Resend delivery works without AI and keeps the key and recipient private',
     REPORT_EMAIL_FROM: 'SnapDrop <notifications@example.test>',
     KV_REST_API_URL: redis,
     KV_REST_API_TOKEN: 'redis-secret',
+    TURNSTILE_SECRET: env.TURNSTILE_SECRET,
   };
   assert.deepEqual(await (await handleReport(request(data), marketplaceEnv, (url, init) => fetcher(url, init, marketplaceEnv))).json(), { accepted: true });
 });
@@ -90,6 +95,7 @@ test('delivery failures keep provider details private and never claim the report
   for (const [status, expected] of [[200, 502], [403, 502], [429, 429]]) {
     const response = await handleReport(request(send), env, async url => url === redis
       ? Response.json({ result: 1 })
+      : url === siteverify ? Response.json(validProof)
       : Response.json({ success: false, message: 'inbox@example.test' }, { status }));
     assert.equal(response.status, expected);
     assert.doesNotMatch(await response.text(), /@example\.test|accepted/);
@@ -101,14 +107,14 @@ test('report endpoint refuses AI actions without contacting providers', async ()
 });
 
 test('Turnstile enforces human verification when TURNSTILE_SECRET_KEY is configured', async () => {
-  const guardedEnv = { ...env, TURNSTILE_SECRET_KEY: 'turnstile-secret-fixture' };
+  const guardedEnv = { ...env, TURNSTILE_SECRET: undefined, TURNSTILE_SECRET_KEY: 'turnstile-secret-fixture' };
   const fetcherNoCall = async () => assert.fail('Unverified request should not reach providers');
 
-  const siteKeyOnly = { ...env, NEXT_PUBLIC_TURNSTILE_SITE_KEY: 'turnstile-site-key-fixture' };
+  const siteKeyOnly = { ...env, TURNSTILE_SECRET: undefined, NEXT_PUBLIC_TURNSTILE_SITE_KEY: 'turnstile-site-key-fixture' };
   assert.equal((await handleReport(request(send), siteKeyOnly, fetcherNoCall)).status, 503);
 
   // Missing or empty Turnstile token -> 400 before external calls
-  assert.equal((await handleReport(request(send), guardedEnv, fetcherNoCall)).status, 400);
+  assert.equal((await handleReport(request({ ...send, turnstileToken: undefined }), guardedEnv, fetcherNoCall)).status, 400);
   assert.equal((await handleReport(request({ ...send, turnstileToken: '   ' }), guardedEnv, fetcherNoCall)).status, 400);
 
   // Rejected verification token -> 403 before Resend
@@ -140,7 +146,7 @@ test('Turnstile enforces human verification when TURNSTILE_SECRET_KEY is configu
         assert.equal(body.remoteip, '203.0.113.5');
         assert.ok(body.idempotency_key);
         verified = true;
-        return Response.json({ success: true });
+        return Response.json(validProof);
       }
       if (url === 'https://api.resend.com/emails') {
         emailed = true;
@@ -158,8 +164,8 @@ test('contact requires Turnstile and sends a distinct contact email', async () =
   const payload = { ...send, name: 'SnapDrop User', text: 'A question about local exports' };
   const protectedEnv = { ...env, NEXT_PUBLIC_TURNSTILE_SITE_KEY: 'site-fixture', TURNSTILE_SECRET_KEY: 'secret-fixture' };
   const noProvider = async () => assert.fail('Unverified contact contacted a provider');
-  assert.equal((await handleReport(request(payload), env, noProvider, 'contact')).status, 503);
-  assert.equal((await handleReport(request(payload), protectedEnv, noProvider, 'contact')).status, 400);
+  assert.equal((await handleReport(request(payload), { ...env, TURNSTILE_SECRET: undefined }, noProvider, 'contact')).status, 503);
+  assert.equal((await handleReport(request({ ...payload, turnstileToken: undefined }), protectedEnv, noProvider, 'contact')).status, 400);
 
   const calls = [];
   const result = await handleReport(request({ ...payload, turnstileToken: 'contact-token' }), protectedEnv, async (url, init) => {
@@ -167,7 +173,7 @@ test('contact requires Turnstile and sends a distinct contact email', async () =
     if (url === redis) return Response.json({ result: 1 });
     if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
       assert.equal(JSON.parse(init.body).response, 'contact-token');
-      return Response.json({ success: true });
+      return Response.json({ ...validProof, action: 'contact' });
     }
     assert.equal(url, 'https://api.resend.com/emails');
     const message = JSON.parse(init.body);
@@ -179,4 +185,22 @@ test('contact requires Turnstile and sends a distinct contact email', async () =
   assert.equal(result.status, 200);
   assert.equal(calls.length, 3);
   assert.deepEqual(await result.json(), { accepted: true });
+});
+
+test('Siteverify rejects tokens for another form or hostname, and rejects a replay before delivery', async () => {
+  for (const proof of [
+    { ...validProof, action: 'contact' },
+    { ...validProof, hostname: 'localhost' },
+    { success: false, 'error-codes': ['timeout-or-duplicate'] },
+  ]) {
+    let called = false;
+    const response = await handleReport(request(send), env, async url => {
+      if (url === redis) return Response.json({ result: 1 });
+      assert.equal(url, siteverify);
+      called = true;
+      return Response.json(proof);
+    });
+    assert.equal(response.status, 403);
+    assert.ok(called);
+  }
 });

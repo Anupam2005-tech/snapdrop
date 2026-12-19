@@ -177,7 +177,7 @@ function captureFixture(options = {}) {
       { type, claim }, { url: 'studio/editor.html?embedded=1', tab: { id: 7, windowId: 3 }, frameId }, resolve,
     )),
     history: () => history,
-    shortcut: () => command('capture'),
+    shortcut: (name = 'capture') => command(name),
     record: share => new Promise(resolve => captureMessage({ type: 'SAVE_RECORDING', key: 'video', folder: 'recordings', share }, {}, resolve)),
     openPanel: (type = 'OPEN_EDITOR') => new Promise(resolve => captureMessage({ type }, {}, resolve)),
     capture: (data = {}) => new Promise(resolve => captureMessage({ type: 'SAVE_EDITED_IMAGE', key: 'edited', data }, {}, resolve)),
@@ -275,8 +275,13 @@ test('shortcut opens an editor and recorder opens without capturing a screenshot
   assert.equal(editor.calls.editor.type, 'SNAPDROP_EDITOR_OPEN');
   assert.equal(editor.calls.uploads.length, 0);
 
+  const area = captureFixture();
+  await area.shortcut('capture-area');
+  assert.equal((await area.editor(area.calls.editor.claim)).area, true);
+  assert.equal(area.calls.uploads.length, 0);
+
   const recorder = captureFixture();
-  assert.equal((await recorder.openPanel('OPEN_RECORDER')).success, true);
+  await recorder.shortcut('record');
   assert.equal(recorder.calls.panel.mode, 'recorder');
   assert.equal(recorder.calls.captures, 0);
   assert.equal((await recorder.openPanel('OPEN_EDITOR')).success, false);

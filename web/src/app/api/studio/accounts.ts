@@ -1,4 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { currentStore, type Session } from "../../../lib/d1-store.ts";
 import { upstashCredentials } from "../../../lib/upstash-config.ts";
 
 const deletionSeconds = 8 * 86400;
@@ -52,7 +53,6 @@ export function openRefreshToken(sealed: string, account: string) {
   return Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]).toString("utf8");
 }
 
-type Session = { account: string; issued: number; tokenHash: string; legacy: boolean };
 const tombstoneKey = (account: string) => accountKey(account) + ":deleted";
 const sessionIndex = (account: string) => accountKey(account) + ":active-sessions";
 type Deletion = { at: number; phase: number; cursor: string };
@@ -69,6 +69,8 @@ export async function sessionFor(token: string, deleting = false): Promise<Sessi
 }
 
 export async function sessionForHash(tokenHash: string, deleting = false): Promise<Session | null> {
+  const store = currentStore();
+  if (store) return store.session(tokenHash);
   const value = await redis("GET", "session:" + tokenHash);
   if (typeof value !== "string") return null;
   const legacy = !value.startsWith("{");
@@ -79,6 +81,11 @@ export async function sessionForHash(tokenHash: string, deleting = false): Promi
 }
 
 export async function createSession(account: string, issued: number) {
+  const store = currentStore();
+  if (store) {
+    const token = secret();
+    return await store.createSession(account, hash(account), issued, hash(token)) ? token : null;
+  }
   const deletion = await deletionState(account);
   if (deletion && (deletion.phase < 3 || issued <= deletion.at)) return null;
   const token = secret();
@@ -100,12 +107,16 @@ export async function createSession(account: string, issued: number) {
 }
 
 export async function revokeSession(account: string, tokenHash: string) {
+  const store = currentStore();
+  if (store) return store.revoke(account, tokenHash);
   await redis("DEL", "session:" + tokenHash);
   await redis("DEL", sessionRecord(account, tokenHash));
   await redis("SREM", sessionIndex(account), tokenHash);
 }
 
 export async function saveCredential(session: Session, sealed: string) {
+  const store = currentStore();
+  if (store) return store.saveCredential(session, sealed);
   const script = "local marker=redis.call('GET',KEYS[1]); if marker and cjson.decode(marker).at>=tonumber(ARGV[1]) then return 0 end if tonumber(ARGV[3])==-1 then return redis.call('SET',KEYS[2],ARGV[2]) end if tonumber(ARGV[3])<=0 then return 0 end return redis.call('SET',KEYS[2],ARGV[2],'EX',ARGV[3])";
   const ttl = await redis("TTL", "session:" + session.tokenHash);
   if (ttl !== -1 && ttl <= 0) return;
@@ -117,11 +128,15 @@ export async function saveCredential(session: Session, sealed: string) {
 }
 
 export async function saveFeedback(session: Session, id: string, text: string) {
+  const store = currentStore();
+  if (store) return store.saveFeedback(session, hash(session.account), id, text);
   const script = "local marker=redis.call('GET',KEYS[1]); if marker and cjson.decode(marker).at>=tonumber(ARGV[1]) then return 0 end redis.call('SET',KEYS[2],ARGV[2],'EX',7776000); return 1";
   return redis("EVAL", script, 2, tombstoneKey(session.account), accountKey(session.account) + ":feedback:" + id, session.issued, text);
 }
 
 export async function deleteAccount(session: Session) {
+  const store = currentStore();
+  if (store) return store.deleteAccount(session, hash(session.account));
   const lock = accountKey(session.account) + ":deleting";
   const nonce = secret();
   if (!(await redis("SET", lock, nonce, "EX", 35, "NX"))) return false;
@@ -162,4 +177,32 @@ async function deleteAccountBatch(session: Session, lock: string) {
   await redis("EXPIRE", "session:" + session.tokenHash, 900, "LT");
   await redis("EXPIRE", marker, deletionSeconds);
   return true;
+}
+
+export async function issueTemporaryToken(key: string, payload: string, ttl: number) {
+  const store = currentStore();
+  if (store) return store.putToken(key, payload, ttl);
+  await redis("SET", key, payload, "EX", ttl);
+}
+
+export async function takeTemporaryToken(key: string) {
+  const store = currentStore();
+  return store ? store.consumeToken(key) : redis("GETDEL", key);
+}
+
+export async function readCredential(session: Session) {
+  const store = currentStore();
+  return store ? store.credential(session) : redis("GET", sessionRecord(session.account, session.tokenHash));
+}
+
+export async function clearCredential(session: Session) {
+  const store = currentStore();
+  return store ? store.saveCredential(session, null) : redis("DEL", sessionRecord(session.account, session.tokenHash));
+}
+
+export async function withdrawFeedback(account: string, id: string) {
+  const store = currentStore();
+  if (store) return store.withdraw(hash(account), id);
+  await redis("DEL", accountKey(account) + ":feedback:" + id);
+  await redis("DEL", "feedback:" + account + ":" + id);
 }

@@ -5,9 +5,11 @@ import {
 } from "../../../../lib/vision-model.ts";
 import { pickerPage } from "../picker.ts";
 import {
-  accountKey, createSession, deleteAccount, hash, openRefreshToken, redis,
-  revokeSession, saveCredential, saveFeedback, sealRefreshToken, secret, sessionFor, sessionForHash, sessionRecord,
+  createSession, deleteAccount, hash, openRefreshToken, redis,
+  revokeSession, saveCredential, saveFeedback, sealRefreshToken, secret, sessionFor, sessionForHash,
+  issueTemporaryToken, takeTemporaryToken, readCredential, clearCredential, withdrawFeedback,
 } from "../accounts.ts";
+import { currentStore, withStorage } from "../../../../lib/d1-store.ts";
 import { OAuth2Client } from "google-auth-library";
 
 export const runtime = "nodejs";
@@ -15,7 +17,7 @@ export const maxDuration = 30;
 
 const env = process.env;
 const site = () =>
-  (env.NEXT_PUBLIC_SITE_URL || "https://sdrop.org").replace(
+  (env.STUDIO_OAUTH_ORIGIN || env.NEXT_PUBLIC_SITE_URL || "https://sdrop.org").replace(
     /\/$/,
     "",
   );
@@ -42,7 +44,7 @@ function destination(redirect: string, values: Record<string, string>) {
 }
 
 async function driveAccess(session: NonNullable<Awaited<ReturnType<typeof sessionFor>>>) {
-  const sealed = await redis("GET", sessionRecord(session.account, session.tokenHash));
+  const sealed = await readCredential(session);
   if (!sealed) return null;
   const refreshToken = openRefreshToken(sealed, session.account);
   if (!refreshToken) return null;
@@ -53,12 +55,12 @@ async function driveAccess(session: NonNullable<Awaited<ReturnType<typeof sessio
     return credentials.access_token ? { token: credentials.access_token, expires: credentials.expiry_date } : null;
   } catch (error) {
     if ((error as { response?: { data?: { error?: string } } }).response?.data?.error !== "invalid_grant") throw error;
-    await redis("DEL", sessionRecord(session.account, session.tokenHash));
+    await clearCredential(session);
     return null;
   }
 }
 type Context = { params: Promise<{ operation: string }> };
-export async function GET(req: Request, ctx: Context) {
+async function handleGet(req: Request, ctx: Context) {
   const q = new URL(req.url).searchParams;
   try {
     const { operation } = await ctx.params;
@@ -73,11 +75,9 @@ export async function GET(req: Request, ctx: Context) {
       const picker = q.get("purpose") === "picker";
       const combined = q.get("purpose") === "login-drive";
       const drive = combined || picker || q.get("purpose") === "drive";
-      await redis(
-        "SET",
+      await issueTemporaryToken(
         "oauth:" + state,
         JSON.stringify({ redirect, challenge, verifier, drive, picker, combined, issued: Date.now() }),
-        "EX",
         300,
       );
       const url = new URL(
@@ -97,7 +97,7 @@ export async function GET(req: Request, ctx: Context) {
     if (operation === "picker") {
       const ticket = q.get("ticket");
       if (!validProof(ticket)) return reply({ error: "Folder picker expired" }, 400);
-      const packed = await redis("GETDEL", "picker:" + hash(ticket!));
+      const packed = await takeTemporaryToken("picker:" + hash(ticket!));
       if (!packed) return reply({ error: "Folder picker expired" }, 400);
       const { tokenHash, redirect } = JSON.parse(packed);
       if (!registered(redirect)) return reply({}, 403);
@@ -111,7 +111,7 @@ export async function GET(req: Request, ctx: Context) {
     if (operation !== "callback") return reply({}, 404);
     const state = q.get("state") || "";
     if (!/^[\w-]{43}$/.test(state)) return reply({}, 400);
-    const saved = await redis("GETDEL", "oauth:" + state);
+    const saved = await takeTemporaryToken("oauth:" + state);
     if (!saved) return reply({ error: "Sign-in expired or cancelled" }, 400);
     const { redirect, challenge, verifier, drive, picker, combined, issued } = JSON.parse(saved);
     if (!registered(redirect)) return reply({}, 403);
@@ -130,8 +130,7 @@ export async function GET(req: Request, ctx: Context) {
     const granted = drive && tokens.scope?.split(/\s+/).includes(driveScope) && tokens.access_token;
     if (picker) return granted ? pickerPage(tokens.access_token!, redirect) : destination(redirect, { error: "access_denied" });
     const code = secret();
-    await redis(
-      "SET",
+    await issueTemporaryToken(
       "exchange:" + hash(code) + ":" + challenge,
       JSON.stringify({
         account, issued: issued || 0, driveOnly: drive && !combined,
@@ -141,7 +140,6 @@ export async function GET(req: Request, ctx: Context) {
           refresh: sealRefreshToken(tokens.refresh_token ?? undefined, account),
         } : {}),
       }),
-      "EX",
       60,
     );
     return destination(redirect, { code });
@@ -166,7 +164,7 @@ async function payload(req: Request) {
   }
   return JSON.parse(Buffer.concat(chunks).toString());
 }
-export async function POST(req: Request, ctx: Context) {
+async function handlePost(req: Request, ctx: Context) {
   let data;
   try {
     data = await payload(req);
@@ -179,7 +177,7 @@ export async function POST(req: Request, ctx: Context) {
     if (operation === "exchange") {
       if (typeof data.code !== "string" || typeof data.verifier !== "string" || data.verifier.length > 128)
         return reply({}, 400);
-      const packed = await redis("GETDEL", "exchange:" + hash(data.code) + ":" + hash(data.verifier));
+      const packed = await takeTemporaryToken("exchange:" + hash(data.code) + ":" + hash(data.verifier));
       if (!packed) return reply({}, 401);
       const { account, issued = 0, driveOnly, driveToken, expires, refresh } = JSON.parse(packed);
       if (driveOnly ?? Boolean(driveToken && !issued)) {
@@ -196,7 +194,12 @@ export async function POST(req: Request, ctx: Context) {
       return reply({ token, account, ...(driveToken ? { drive: { account, token: driveToken, expires } } : {}) });
     }
     const session = await sessionFor(bearer, operation === "delete");
-    if (!session) return reply({}, 401);
+    if (!session) {
+      if (operation === 'delete' && data.confirm === 'delete' && bearer) {
+        if (await currentStore()?.deleted(hash(bearer))) return reply({ ok: true });
+      }
+      return reply({}, 401);
+    }
     const { account, tokenHash } = session;
     if (operation === "session") return reply({ account });
     if (operation === "logout") {
@@ -219,9 +222,9 @@ export async function POST(req: Request, ctx: Context) {
         return reply({ error: "Choose existing folder is unavailable. Enter the Drive folder manually." }, 503);
       if (!registered(data.redirect)) return reply({}, 403);
       const ticket = secret();
-      await redis("SET", "picker:" + hash(ticket), JSON.stringify({
+      await issueTemporaryToken("picker:" + hash(ticket), JSON.stringify({
         tokenHash, redirect: data.redirect,
-      }), "EX", 60);
+      }), 60);
       return reply({ ticket });
     }
     if (operation === "feedback") {
@@ -232,20 +235,22 @@ export async function POST(req: Request, ctx: Context) {
       )
         return reply({}, 400);
       const window = Math.floor(Date.now() / 86400000);
-      const count = await redis(
+      const store = currentStore();
+      const allowed = store ? await store.takeBudget((window + 1) * 86400000, [
+        { scope: 'feedback', bucket: account, limit: 20 },
+      ], session) : (await redis(
         "EVAL",
         "local n=redis.call('INCR',KEYS[1]);if n==1 then redis.call('EXPIRE',KEYS[1],86400) end return n",
         1,
         "feedback-count:" + account + ":" + window,
-      );
-      if (count > 20) return reply({ error: "Feedback limit reached" }, 429);
+      )) <= 20;
+      if (!allowed) return reply({ error: "Feedback limit reached" }, 429);
       const id = secret();
       if (!(await saveFeedback(session, id, data.text.trim()))) return reply({}, 401);
       return reply({ id });
     }
     if (operation === "withdraw" && typeof data.id === "string" && validProof(data.id)) {
-      await redis("DEL", accountKey(account) + ":feedback:" + data.id);
-      await redis("DEL", "feedback:" + account + ":" + data.id);
+      await withdrawFeedback(account, data.id);
       return reply({ ok: true });
     }
     if (operation !== "analyze") return reply({}, 404);
@@ -263,17 +268,15 @@ export async function POST(req: Request, ctx: Context) {
     const day = Math.floor(Date.now() / 86400000);
     const script =
       "for i,k in ipairs(KEYS) do if tonumber(redis.call('GET',k) or '0')>=tonumber(ARGV[i]) then return 0 end end for i,k in ipairs(KEYS) do if redis.call('INCR',k)==1 then redis.call('EXPIRE',k,86400) end end return 1";
-    if (
-      !(await redis(
-        "EVAL",
-        script,
-        2,
-        "{vision}:day:" + day,
-        "{vision}:" + account + ":" + day,
-        limit,
-        Math.min(limit, 120),
-      ))
-    )
+    const store = currentStore();
+    const allowed = store ? await store.takeBudget((day + 1) * 86400000, [
+      { scope: 'ai-global', bucket: '*', limit },
+      { scope: 'ai-account', bucket: account, limit: Math.min(limit, 120) },
+    ], session) : await redis(
+      "EVAL", script, 2, "{vision}:day:" + day, "{vision}:" + account + ":" + day,
+      limit, Math.min(limit, 120),
+    );
+    if (!allowed)
       return reply({ error: "AI limit reached" }, 429);
     try {
       return reply(await inspectFrame(data.image, credentials, env.VISION_REVIEWED_GUIDANCE));
@@ -288,4 +291,24 @@ export async function POST(req: Request, ctx: Context) {
   } catch {
     return reply({ error: "Service unavailable" }, 503);
   }
+}
+
+export async function GET(request: Request, context: Context) {
+  if (process.env.SNAPDROP_MAINTENANCE === '1') {
+    return Response.json({ error: 'SnapDrop is switching storage. Try again shortly.' }, {
+      status: 503, headers: { 'Retry-After': '300', 'Cache-Control': 'no-store' },
+    });
+  }
+  try { return await withStorage(() => handleGet(request, context)); }
+  catch { return reply({ error: 'Service unavailable' }, 503); }
+}
+
+export async function POST(request: Request, context: Context) {
+  if (process.env.SNAPDROP_MAINTENANCE === '1') {
+    return Response.json({ error: 'SnapDrop is switching storage. Try again shortly.' }, {
+      status: 503, headers: { 'Retry-After': '300', 'Cache-Control': 'no-store' },
+    });
+  }
+  try { return await withStorage(() => handlePost(request, context)); }
+  catch { return reply({ error: 'Service unavailable' }, 503); }
 }

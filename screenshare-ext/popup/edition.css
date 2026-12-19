@@ -271,3 +271,5 @@ dialog h2 { margin: 0 0 8px; font-size: 16px; }
   .onboarding-content > *, .logo-mark img { animation: none; }
   .consent-row:hover { transform: none; }
 }
+
+.capture-card { flex-wrap: wrap; }

@@ -1,47 +1,10 @@
-const DRIVE_ICON_SVG = `
-  <svg width="15" height="15" viewBox="0 0 87.3 78" aria-hidden="true">
-    <path d="M6.6 66.85l3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8H0c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/>
-    <path d="M43.65 25L29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3L1.2 48.5A9.06 9.06 0 000 53h27.5z" fill="#00ac47"/>
-    <path d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5H59.8l5.85 11.4z" fill="#ea4335"/>
-    <path d="M43.65 25L57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/>
-    <path d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/>
-    <path d="M73.4 26.5l-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/>
-  </svg>
-`;
-
-const DOWNLOAD_ICON_SVG = `
-  <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-    <path d="M9 2.5v9m0 0l-3.5-3.5M9 11.5l3.5-3.5M3 13.5v1a1 1 0 001 1h10a1 1 0 001-1v-1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-  </svg>
-`;
-
-const MIC_ICON_SVG = `
-  <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-    <rect x="6.5" y="2" width="5" height="9" rx="2.5" stroke="currentColor" stroke-width="1.6"/>
-    <path d="M4 8.5a5 5 0 0010 0M9 13.5V16M6.5 16h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-  </svg>
-`;
-
-/**
- * Render the unified zero-build editor shell for screenshot ('image') or recording ('video') review.
- * Keeps DOM IDs and layout identical across both modes.
- */
-export function mountEditorShell(main, { mode = 'image' } = {}) {
-  const isVideo = mode === 'video';
-  const defaultFolder = isVideo ? 'snapdrop/recordings' : 'snapdrop/photos';
-  const stageNoun = isVideo ? 'recording' : 'screenshot';
-
-  main.dataset.mode = mode;
-  main.dataset.stage = isVideo ? 'capture' : 'review';
-
-  main.innerHTML = `
-    ${isVideo
-      ? '<div class="recorder-ai"><label><input id="ai-enabled" type="checkbox"> AI Agent</label> <span id="ai-status" role="status"></span> <button type="button" id="ai-edit">Edit suggestion</button> <button type="button" id="ai-share">Share correction</button></div>'
-      : '<input id="ai-enabled" type="checkbox" hidden>'
-    }
+// Bundled markup shared by the screenshot editor and recorder.
+const shellMarkup = `<body>
+    <template data-only="video"><div class="recorder-ai"><label><input id="ai-enabled" type="checkbox"> AI Agent</label> <span id="ai-status" role="status"></span> <button type="button" id="ai-edit">Edit suggestion</button> <button type="button" id="ai-share">Share correction</button></div></template>
+    <template data-only="image"><input id="ai-enabled" type="checkbox" hidden></template>
 
     <header class="editor-topbar">
-      ${isVideo ? `
+      <template data-only="video">
         <fieldset id="capture-controls" class="recorder-controls" aria-label="Recording controls">
           <button type="button" id="start" class="saas-btn saas-btn-primary primary">
             <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/></svg>
@@ -57,13 +20,16 @@ export function mountEditorShell(main, { mode = 'image' } = {}) {
           </button>
           <span class="toolbar-divider" aria-hidden="true"></span>
           <button type="button" id="live-mic" class="tool-btn mic-btn" aria-pressed="false" title="Include live microphone voice while recording">
-            ${MIC_ICON_SVG}
+            <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+              <rect x="6.5" y="2" width="5" height="9" rx="2.5" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M4 8.5a5 5 0 0010 0M9 13.5V16M6.5 16h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
             <span id="live-mic-label">Mic off</span>
           </button>
         </fieldset>
-      ` : ''}
+      </template>
 
-      <fieldset id="tools" class="toolbar" aria-label="Annotation tools" ${isVideo ? 'hidden' : 'disabled'}>
+      <fieldset id="tools" class="toolbar" aria-label="Annotation tools" disabled>
         <div class="tool-group" role="group" aria-label="Drawing tools">
           <button type="button" class="tool-btn" data-tool="cursor" title="Cursor (V)" aria-label="Cursor" aria-pressed="true">
             <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5l9.5 6.2-4.3 1.2-2.2 4.3L4 2.5z"/></svg>
@@ -89,6 +55,7 @@ export function mountEditorShell(main, { mode = 'image' } = {}) {
             <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="9" height="9" rx="2"/><path d="M11 4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2"/></svg>
             <span>Cover</span>
           </button>
+          <button type="button" class="tool-btn" data-tool="shape" title="Shape (S)" aria-pressed="false">Shape</button>
         </div>
 
         <span class="toolbar-divider" aria-hidden="true"></span>
@@ -110,8 +77,11 @@ export function mountEditorShell(main, { mode = 'image' } = {}) {
 
         <span class="toolbar-divider" aria-hidden="true"></span>
 
-        <button type="button" class="tool-btn mic-btn" id="mic-btn" aria-label="Voice note" title="Record voice note to embed with ${stageNoun}">
-          ${MIC_ICON_SVG}
+        <button type="button" class="tool-btn mic-btn" id="mic-btn" aria-label="Voice note" title="Record voice note to embed with screenshot">
+          <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <rect x="6.5" y="2" width="5" height="9" rx="2.5" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M4 8.5a5 5 0 0010 0M9 13.5V16M6.5 16h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
           <span id="mic-label">Voice note</span>
           <i id="mic-wave" class="mic-wave" hidden aria-hidden="true"><i></i><i></i><i></i><i></i></i>
         </button>
@@ -174,7 +144,12 @@ export function mountEditorShell(main, { mode = 'image' } = {}) {
         <button type="button" id="voice-clear" class="tool-btn">Remove</button>
       </div>
 
-      <p id="hint" class="editor-hint sr-only">${isVideo ? 'Click a tool to annotate or crop your recording.' : 'Select a tool to crop or annotate your screenshot.'}</p>
+      <div class="shape-options" id="shape-options" hidden>
+          <select id="cover-shape" aria-label="Cover shape" title="Cover shape" hidden><option value="rectangle">Rectangle</option><option value="square">Square</option><option value="circle">Circle</option><option value="ellipse">Ellipse</option><option value="triangle">Triangle</option></select>
+          <select id="markup-shape" aria-label="Outline shape" title="Outline shape" hidden><option value="rectangle">Rectangle</option><option value="square">Square</option><option value="circle">Circle</option><option value="ellipse">Ellipse</option><option value="triangle">Triangle</option></select>
+      </div>
+
+      <p id="hint" class="editor-hint sr-only">Select a tool to crop or annotate your screenshot.</p>
 
       <div id="crop-actions" class="crop-actions" hidden>
         <output id="crop-size" aria-label="Crop dimensions"></output>
@@ -189,7 +164,7 @@ export function mountEditorShell(main, { mode = 'image' } = {}) {
       </div>
     </header>
 
-    ${!isVideo ? `
+    <template data-only="image">
       <div class="editor-ai-wrap">
         <div id="editor-ai-bar" class="editor-ai-bar" hidden>
           <details id="ai-picker" class="ai-popover">
@@ -203,32 +178,34 @@ export function mountEditorShell(main, { mode = 'image' } = {}) {
           </details>
         </div>
       </div>
-    ` : ''}
+    </template>
 
-    <div id="stage-wrap" class="sheet" ${isVideo ? 'hidden' : ''}>
+    <div id="stage-wrap" class="sheet">
       <div id="canvas-space" class="canvas-space">
         <div id="stage-zoom" class="stage-zoom">
-          ${isVideo ? `
+          <template data-only="video">
             <div id="video-stage" class="video-stage">
               <video id="preview" controls playsinline hidden></video>
               <canvas id="overlay" class="video-overlay" aria-label="Video annotation surface" hidden></canvas>
               <div id="video-crop-frame" class="video-crop-mask" aria-hidden="true" hidden></div>
             </div>
-          ` : `
+          </template>
+          <template data-only="image">
             <canvas id="image" tabindex="0" aria-label="Screenshot editing surface" hidden></canvas>
             <div id="canvas-ai" class="canvas-ai" hidden></div>
-          `}
+          </template>
         </div>
       </div>
     </div>
 
-    <footer id="editor-footer" class="editor-footer" ${isVideo ? 'hidden' : ''}>
-      <fieldset id="export" class="export-bar" aria-label="Save ${stageNoun}" ${isVideo ? '' : 'disabled'}>
-        ${isVideo ? `
+    <footer id="editor-footer" class="editor-footer">
+      <fieldset id="export" class="export-bar" aria-label="Save screenshot" disabled>
+        <template data-only="video">
           <div class="editor-formats--locked" aria-label="Export format">
             <span class="format-badge" aria-pressed="true">WebM</span>
           </div>
-        ` : `
+        </template>
+        <template data-only="image">
           <label class="format-field" for="format">
             <span class="control-caption">Format</span>
             <select id="format" class="saas-select" hidden>
@@ -242,37 +219,56 @@ export function mountEditorShell(main, { mode = 'image' } = {}) {
             <button type="button" value="image/png" aria-pressed="false">PNG</button>
             <button type="button" value="image/jpeg" aria-pressed="false">JPG</button>
           </div>
-        `}
+        </template>
 
-        ${isVideo ? `
+        <template data-only="video">
           <a class="saas-btn saas-btn-secondary" id="download" aria-label="Download recording" title="Download recording" hidden>
-            ${DOWNLOAD_ICON_SVG}
+            <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+              <path d="M9 2.5v9m0 0l-3.5-3.5M9 11.5l3.5-3.5M3 13.5v1a1 1 0 001 1h10a1 1 0 001-1v-1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
             <span>Download recording</span>
           </a>
-        ` : `
+        </template>
+        <template data-only="image">
           <button type="button" id="download" class="saas-btn saas-btn-secondary" aria-label="Download image" title="Download image">
-            ${DOWNLOAD_ICON_SVG}
+            <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+              <path d="M9 2.5v9m0 0l-3.5-3.5M9 11.5l3.5-3.5M3 13.5v1a1 1 0 001 1h10a1 1 0 001-1v-1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
             <span>Download</span>
           </button>
-        `}
+        </template>
 
-        <details id="drive" class="drive-drawer" ${isVideo ? 'hidden' : ''}>
+        <details id="drive" class="drive-drawer">
           <summary class="saas-btn saas-btn-primary saas-btn-drive">
-            ${DRIVE_ICON_SVG}
+            <svg width="15" height="15" viewBox="0 0 87.3 78" aria-hidden="true">
+              <path d="M6.6 66.85l3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8H0c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/>
+              <path d="M43.65 25L29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3L1.2 48.5A9.06 9.06 0 000 53h27.5z" fill="#00ac47"/>
+              <path d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5H59.8l5.85 11.4z" fill="#ea4335"/>
+              <path d="M43.65 25L57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/>
+              <path d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/>
+              <path d="M73.4 26.5l-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/>
+            </svg>
             <span>Save to Drive ▾</span>
           </summary>
           <div class="drive-options">
             <label class="folder-field">
               <span class="control-caption">Drive folder</span>
-              <input id="folder" class="shadcn-input" value="${defaultFolder}" list="folders" autocomplete="off">
+              <input id="folder" class="shadcn-input" value="snapdrop/photos" list="folders" autocomplete="off">
             </label>
             <datalist id="folders"></datalist>
             <label class="share-toggle">
               <input type="checkbox" id="share">
-              <span>Let anyone with the link view this ${stageNoun}</span>
+              <span>Let anyone with the link view this screenshot</span>
             </label>
             <button type="button" id="upload" class="saas-btn saas-btn-primary primary upload-submit">
-              <span class="upload-submit__icon">${DRIVE_ICON_SVG}</span>
+              <span class="upload-submit__icon"><svg width="15" height="15" viewBox="0 0 87.3 78" aria-hidden="true">
+                <path d="M6.6 66.85l3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8H0c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/>
+                <path d="M43.65 25L29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3L1.2 48.5A9.06 9.06 0 000 53h27.5z" fill="#00ac47"/>
+                <path d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5H59.8l5.85 11.4z" fill="#ea4335"/>
+                <path d="M43.65 25L57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/>
+                <path d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/>
+                <path d="M73.4 26.5l-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/>
+              </svg></span>
               <span class="upload-submit__spinner" aria-hidden="true"></span>
               <span class="upload-submit__label">Save to Drive</span>
             </button>
@@ -281,12 +277,49 @@ export function mountEditorShell(main, { mode = 'image' } = {}) {
       </fieldset>
 
       <div class="status-row">
-        <p role="status" id="status">${isVideo ? 'Start recording to choose a tab, window or screen.' : 'Loading screenshot…'}</p>
-        ${!isVideo ? '<p role="status" id="ai-status" class="editor-ai-status"></p>' : ''}
+        <p role="status" id="status">Loading screenshot…</p>
+        <template data-only="image"><p role="status" id="ai-status" class="editor-ai-status"></p></template>
         <button type="button" id="status-undo" hidden>Undo crop</button>
       </div>
     </footer>
-  `;
+</body>`;
+
+/**
+ * Render the unified zero-build editor shell for screenshot ('image') or recording ('video') review.
+ * Keeps DOM IDs and layout identical across both modes.
+ */
+export function mountEditorShell(main, { mode = 'image' } = {}) {
+  const isVideo = mode === 'video';
+
+  main.dataset.mode = mode;
+  main.dataset.stage = isVideo ? 'capture' : 'review';
+
+  const shell = new DOMParser().parseFromString(shellMarkup, 'text/html').body;
+  const activeMode = isVideo ? 'video' : 'image';
+  for (const template of shell.querySelectorAll('template[data-only]')) {
+    if (template.dataset.only === activeMode) {
+      template.replaceWith(template.content);
+    } else {
+      template.remove();
+    }
+  }
+  if (isVideo) {
+    const tools = shell.querySelector('#tools');
+    tools.hidden = true;
+    tools.disabled = false;
+    shell.querySelector('#stage-wrap').hidden = true;
+    shell.querySelector('#editor-footer').hidden = true;
+    shell.querySelector('#drive').hidden = true;
+    const exports = shell.querySelector('#export');
+    exports.disabled = false;
+    exports.setAttribute('aria-label', 'Save recording');
+    shell.querySelector('#folder').defaultValue = 'snapdrop/recordings';
+    shell.querySelector('#share + span').textContent = 'Let anyone with the link view this recording';
+    shell.querySelector('#mic-btn').title = 'Record voice note to embed with recording';
+    shell.querySelector('#hint').textContent = 'Click a tool to annotate or crop your recording.';
+    shell.querySelector('#status').textContent = 'Start recording to choose a tab, window or screen.';
+  }
+  main.replaceChildren(...shell.childNodes);
 }
 
 /**
@@ -301,10 +334,10 @@ export function createZoomController({ zoomEl, zoomInBtn, zoomOutBtn, onChange }
   const sync = () => {
     if (zoomEl) {
       zoomEl.style.setProperty('--stage-zoom', String(scale));
-      zoomEl.dataset.zoomed = scale > 1 ? 'true' : 'false';
+      zoomEl.dataset.zoomed = scale> 1 ? 'true' : 'false';
     }
     if (zoomOutBtn) zoomOutBtn.disabled = scale <= MIN;
-    if (zoomInBtn) zoomInBtn.disabled = scale >= MAX;
+    if (zoomInBtn) zoomInBtn.disabled = scale>= MAX;
     onChange?.(scale);
   };
 
@@ -338,7 +371,7 @@ export async function populateFolderSuggestions(datalistEl, sendMessage) {
     const res = await sendMessage({ type: 'LIST_FOLDERS' });
     const folders = Array.isArray(res?.folders) ? res.folders : [];
     const seen = new Set();
-    datalistEl.innerHTML = '';
+    datalistEl.replaceChildren();
     for (const folder of folders) {
       const name = String(folder?.name || '').trim();
       if (!name || seen.has(name)) continue;

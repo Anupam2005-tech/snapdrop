@@ -9,7 +9,11 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "lint": "node scripts/security-check.mjs",
-    "security-check": "node scripts/security-check.mjs"
+    "security-check": "node scripts/security-check.mjs",
+    "build:cloudflare": "opennextjs-cloudflare build",
+    "preview:cloudflare": "opennextjs-cloudflare preview",
+    "d1:local": "wrangler d1 migrations apply SNAPDROP_DB --local",
+    "deploy:cloudflare": "opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
@@ -21,15 +25,17 @@
     "gsap": "^3.15.1",
     "lucide-react": "^1.94.0",
     "motion": "^15.0.3",
-    "next": "16.4.5",
+    "next": "16.5.2",
     "radix-ui": "^1.8.4",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "1.21.2",
     "@types/node": "25.0.3",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "wrangler": "4.176.0"
   }
 }

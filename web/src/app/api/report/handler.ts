@@ -1,11 +1,13 @@
 import { createHmac, randomUUID } from 'node:crypto';
+import { currentStore } from '../../../lib/d1-store.ts';
 import { upstashCredentials } from '../../../lib/upstash-config.ts';
 
 interface ReportEnv extends Record<string, string | undefined> {
   RESEND_API_KEY?: string;
   REPORT_EMAIL_TO?: string;
   REPORT_EMAIL_FROM?: string;
-  NEXT_PUBLIC_TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_SECRET?: string;
+  TURNSTILE_HOSTNAMES?: string;
   TURNSTILE_SECRET_KEY?: string;
 }
 
@@ -92,6 +94,8 @@ async function verifyTurnstile(
   secret: string,
   token: string,
   request: Request,
+  action: 'report' | 'contact',
+  hostnames: string[],
 ): Promise<'ok' | 'rejected' | 'unavailable'> {
   const remoteip = clientIp(request);
   try {
@@ -109,7 +113,11 @@ async function verifyTurnstile(
     if (!response.ok) return 'unavailable';
     const result = await response.json().catch(() => null);
     if (!result || typeof result.success !== 'boolean') return 'unavailable';
-    return result.success ? 'ok' : 'rejected';
+    const codes = result['error-codes'];
+    if (Array.isArray(codes) && codes.some(code =>
+      code === 'invalid-input-secret' || code === 'missing-input-secret' || code === 'internal-error'
+    )) return 'unavailable';
+    return result.success && result.action === action && hostnames.includes(result.hostname) ? 'ok' : 'rejected';
   } catch {
     return 'unavailable';
   }
@@ -161,13 +169,13 @@ export async function handleReport(request: Request, env: ReportEnv, fetcher = f
   const name = contact && typeof data?.name === 'string' ? data.name.trim() : '';
   if (name.length > 120) return fail('Enter a name of up to 120 characters.', 400);
 
-  const turnstileSecret = env.TURNSTILE_SECRET_KEY?.trim();
-  const siteKey = env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
-  if ((contact && !siteKey) || ((contact || siteKey) && !turnstileSecret)) {
+  const turnstileSecret = env.TURNSTILE_SECRET?.trim() || env.TURNSTILE_SECRET_KEY?.trim();
+  const hostnames = (env.TURNSTILE_HOSTNAMES ?? 'sdrop.org').split(',').map(host => host.trim()).filter(Boolean);
+  if (!turnstileSecret || !hostnames.length) {
     return fail(`Verification service is unavailable. ${draftNotice}`, 503);
   }
   const turnstileToken = typeof data?.turnstileToken === 'string' ? data.turnstileToken.trim() : '';
-  if (turnstileSecret && (!turnstileToken || turnstileToken.length > 2048)) {
+  if (!turnstileToken || turnstileToken.length > 2048) {
     return fail('Complete the verification check before sending.', 400);
   }
 
@@ -179,26 +187,31 @@ export async function handleReport(request: Request, env: ReportEnv, fetcher = f
   if (!accessKey || !recipient) {
     return fail(`${contact ? 'Message' : 'Report'} delivery is unavailable. ${draftNotice}`, 503);
   }
-  if (!credentials) {
+  const store = currentStore();
+  if (!store && !credentials) {
     return fail(serviceUnavailable, 503);
   }
 
   try {
-    if (!await checkRateLimit(fetcher, credentials.url, credentials.token, request)) {
+    const allowed = credentials && !store
+      ? await checkRateLimit(fetcher, credentials.url, credentials.token, request)
+      : await store?.takeBudget((Math.floor(Date.now() / 60000) + 1) * 60000, [{
+        scope: 'report', limit: 3,
+        bucket: createHmac('sha256', turnstileSecret).update(clientIp(request)).digest('hex'),
+      }]);
+    if (!allowed) {
       return fail('Please try again in a minute.', 429, 60);
     }
   } catch {
     return fail(serviceUnavailable, 503);
   }
 
-  if (turnstileSecret) {
-    const check = await verifyTurnstile(fetcher, turnstileSecret, turnstileToken, request);
-    if (check === 'rejected') {
-      return fail('Verification failed or expired. Please complete the check again.', 403);
-    }
-    if (check === 'unavailable') {
-      return fail(`Verification service is unavailable. ${draftNotice}`, 503);
-    }
+  const check = await verifyTurnstile(fetcher, turnstileSecret, turnstileToken, request, kind, hostnames);
+  if (check === 'rejected') {
+    return fail('Verification failed or expired. Please complete the check again.', 403);
+  }
+  if (check === 'unavailable') {
+    return fail(`Verification service is unavailable. ${draftNotice}`, 503);
   }
 
   const unconfirmed = `${contact ? 'Message' : 'Report'} delivery could not be confirmed. ${draftNotice}`;

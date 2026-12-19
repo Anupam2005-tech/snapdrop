@@ -344,7 +344,7 @@ async function captureForEditor(tab) {
   return image;
 }
 
-async function openEditor(tab, owner, epoch) {
+async function openEditor(tab, owner, epoch, area) {
   const existing = await chrome.tabs.sendMessage(tab.id, { type: 'SNAPDROP_EDITOR_QUERY' }, { frameId: 0 }).catch(() => null);
   if (existing?.opened) return;
   const recorder = await chrome.tabs.sendMessage(tab.id, { type: 'SNAPDROP_PANEL', peek: true }, { frameId: 0 }).catch(() => null);
@@ -352,7 +352,7 @@ async function openEditor(tab, owner, epoch) {
   const image = await captureForEditor(tab);
   if (epoch !== sessionEpoch) throw Error('Session changed.');
   const claim = crypto.randomUUID();
-  const draft = { image, claim, owner, epoch, mode: 'embedded', expires: Date.now() + 30000 };
+  const draft = { image, claim, owner, epoch, area, mode: 'embedded', expires: Date.now() + 30000 };
   editorCaptures.set(tab.id, draft);
   setTimeout(() => {
     if (editorCaptures.get(tab.id) === draft && draft.image) editorCaptures.delete(tab.id);
@@ -417,9 +417,9 @@ async function editorRequest(message, sender) {
         frame: draft.frame, session: studioSession.token,
       } });
     }
-    return { image };
+    return { image, area: draft.area };
   }
-  if (draft.frame === undefined || !embedded) return {};
+  if (draft.area || draft.frame === undefined || !embedded) return {};
   const visibility = visible => chrome.tabs.sendMessage(tabId, {
     type: 'SNAPDROP_EDITOR_VISIBILITY', claim: draft.claim, visible,
   }, { frameId: 0 });
@@ -438,7 +438,7 @@ async function editorRequest(message, sender) {
   }
 }
 
-async function openPanel(mode, tab) {
+async function openPanel(mode, tab, area = false) {
   const epoch=sessionEpoch;
   const owner=(await requireSession()).account;
   tab ??= (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
@@ -446,7 +446,7 @@ async function openPanel(mode, tab) {
   if (openingPanels.has(tab.id)) return;
   openingPanels.add(tab.id);
   if (mode === 'editor') {
-    try { return await openEditor(tab, owner, epoch); }
+    try { return await openEditor(tab, owner, epoch, area); }
     finally { openingPanels.delete(tab.id); }
   }
   try {
@@ -654,9 +654,10 @@ function handleMessage(message, sender, sendResponse) {
         .then(sendResponse).catch(error => sendResponse({ error: error.message }));
       return true;
 
+    case 'OPEN_AREA':
     case 'OPEN_EDITOR':
     case 'OPEN_RECORDER':
-      openPanel(message.type === 'OPEN_EDITOR' ? 'editor' : 'recorder')
+      openPanel(message.type === 'OPEN_RECORDER' ? 'recorder' : 'editor', undefined, message.type === 'OPEN_AREA')
         .then(() => sendResponse({ success: true }))
         .catch(error => sendResponse({ success: false, error: error.message }));
       return true;
@@ -709,9 +710,9 @@ chrome.runtime.onMessage.addListener(handleMessage);
 chrome.runtime.onStartup.addListener(() => clearExpired().catch(() => {}));
 
 chrome.commands.onCommand.addListener(async (command, tab) => {
-  if (command !== 'capture') return;
+  if (!['capture', 'capture-area', 'record'].includes(command)) return;
   try {
-    await openPanel('editor', tab);
+    await openPanel(command === 'record' ? 'recorder' : 'editor', tab, command === 'capture-area');
   } catch (error) {
     chrome.notifications.create({
       type: 'basic', iconUrl: 'icons/icon48.png',

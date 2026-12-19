@@ -132,17 +132,17 @@ export default function PrivacyPage() {
               <tr>
                 <td><strong>Google account basics</strong> (unique <code>sub</code> identifier)</td>
                 <td>Google Sign-In (<code>openid</code> ID token)</td>
-                <td>Identify your account session in the extension and enforce daily AI and feedback limits</td>
-                <td>Hashed session token + ID in Upstash Redis; session token + ID in extension local storage</td>
-                <td>Google (OAuth sign-in), Vercel &amp; Upstash Redis (session hosting)</td>
-                <td>Until sign-out, account deletion, or session revocation (OAuth state 5 min; exchange code 60 sec)</td>
-                <td>Click Sign out / Disconnect in SnapDrop or revoke at Google Account Permissions</td>
+                <td>Identify your account session, track the number of SnapDrop accounts, and enforce daily AI and feedback limits</td>
+                <td>Hashed session token and account ID in the SnapDrop backend. Cloudflare D1 also records the first and most recent observed sign-in. The session token and ID are kept in extension local storage.</td>
+                <td>Google (OAuth sign-in), Cloudflare Workers and D1 (hosting and storage), and Vercel and Upstash Redis during the migration</td>
+                <td>Sessions last until sign-out, revocation, expiry, or account deletion. The D1 account record stays until account deletion. OAuth state lasts 5 minutes and exchange codes last 60 seconds.</td>
+                <td>Choose Delete account to remove your SnapDrop account and all sessions. Sign out ends the current session. You can revoke Google access in Google Account Permissions.</td>
               </tr>
               <tr>
                 <td><strong>Google Drive files &amp; folders created or selected</strong></td>
                 <td>Google Drive API (<code>drive.file</code>) &amp; Google Picker</td>
                 <td>Create destination folders, verify folder privacy, upload your chosen capture, and set link sharing only if you opt in</td>
-                <td>Your Google Drive. A short-lived access token is in extension session storage and can appear for up to 60 seconds in a one-time Redis exchange. Encrypted refresh credentials stay in Redis for the SnapDrop session so Google Drive access can renew without another prompt.</td>
+                <td>Your Google Drive. A short-lived access token is in extension session storage and can appear for up to 60 seconds in a one-time exchange. Encrypted refresh credentials stay in the SnapDrop backend for the SnapDrop session so Google Drive access can renew without another prompt.</td>
                 <td>Google Drive API directly from your browser</td>
                 <td>Until you delete the files in Google Drive</td>
                 <td>Delete files in Google Drive; revoke <code>drive.file</code> at Google Account Permissions</td>
@@ -169,8 +169,8 @@ export default function PrivacyPage() {
                 <td><strong>Optional AI input &amp; text corrections</strong></td>
                 <td>Single scaled JPEG frame (opt-in) &amp; optional correction text you submit</td>
                 <td>Suggest short text labels/boxes for visible UI errors; optional corrections help maintainers improve prompts</td>
-                <td>Frames: not stored; text corrections: Upstash Redis (keyed to account ID)</td>
-                <td>Cloudflare Workers AI (inference), Upstash Redis &amp; Vercel (backend)</td>
+                <td>Frames are discarded. Text corrections are stored in the SnapDrop backend and associated with a hash of the account ID in D1.</td>
+                <td>Cloudflare Workers AI (inference), SnapDrop backend (feedback storage)</td>
                 <td>Images: 0 retention on SnapDrop backend; text corrections: up to 90 days</td>
                 <td>Withdraw corrections inside the editor or disable AI annotations in popup</td>
               </tr>
@@ -178,8 +178,8 @@ export default function PrivacyPage() {
                 <td><strong>Bug report submissions</strong></td>
                 <td>Email address and message entered in the bug report or contact form, plus an optional name for contact messages</td>
                 <td>Investigate bugs and reply to the reporter</td>
-                <td>Rate-limit keyed IP hash in Upstash Redis; message delivered to maintainer inbox</td>
-                <td>Resend (email delivery), Upstash Redis (rate limit)</td>
+                <td>Keyed IP hash used for the rate limit. The message is delivered to the maintainer inbox.</td>
+                <td>Resend (email delivery), SnapDrop backend (rate limit)</td>
                 <td>Rate-limit hash: ~1 min; delivered reports are stored in the maintainer’s inbox</td>
                 <td>Request deletion via the contact form</td>
               </tr>
@@ -278,7 +278,7 @@ export default function PrivacyPage() {
         <p>
           Separately, if you click <strong>Share correction</strong> on an AI
           suggestion and confirm, only the edited text snippet (up to 400
-          characters) is stored in Upstash Redis for up to 90 days so it can be
+          characters) is stored in the SnapDrop backend for up to 90 days so it can be
           reviewed to improve prompt guidance; you can withdraw a correction at
           any time from the editor.
         </p>
@@ -296,7 +296,7 @@ export default function PrivacyPage() {
             <strong>Transport &amp; token security:</strong> Authentication uses
             OAuth 2.0 Authorization Code flow with PKCE (<code>S256</code>) over
             HTTPS. Session tokens and OAuth exchange keys are hashed with SHA-256
-            before storage in Upstash Redis.
+            before storage in the SnapDrop backend.
           </li>
           <li>
             <strong>Private by default:</strong> Before uploading a private
@@ -321,7 +321,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Extension data:</strong> Sign out in SnapDrop to clear your
-            session token and delete it from Redis. Uninstall SnapDrop or clear
+            session token and remove it from the SnapDrop backend. Uninstall SnapDrop or clear
             extension storage to delete local settings and the 10-item history.
           </li>
           <li>
@@ -352,8 +352,8 @@ export default function PrivacyPage() {
         <h2 id="sharing-heading">11. Sharing and disclosure</h2>
         <p>
           SnapDrop shares data only as necessary to provide the features you
-          invoke (Google OAuth &amp; Google Drive APIs, Vercel hosting, Upstash
-          Redis session/rate-limit storage, Cloudflare Workers AI when you opt
+          invoke (Google OAuth &amp; Google Drive APIs, Cloudflare Workers and D1 for hosting and storage,
+          Vercel and Upstash Redis during the migration, Cloudflare Workers AI when you opt
           in, Cloudflare Turnstile and Resend for bug reports and contact messages, and Google Analytics for website measurement), or when
           required to comply with applicable law or protect the security and
           safety of users and the service.

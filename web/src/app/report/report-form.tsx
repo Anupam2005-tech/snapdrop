@@ -9,7 +9,7 @@ export function ReportForm({ turnstileSiteKey: siteKey }: { turnstileSiteKey: st
   const [busy, wait] = useState(false);
   const [status, say] = useState('');
   const [sent, setSent] = useState(false);
-  const { token: turnstileToken, resetWidget, widget } = useTurnstile(siteKey);
+  const { token: turnstileToken, resetWidget, widget } = useTurnstile(siteKey, 'report');
 
   async function submit() {
     if (busy || !text.trim() || !email.trim()) return;
